@@ -1,0 +1,21 @@
+name = "agentwatch-edge-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-06-09"
+
+# Set these with `wrangler secret put`:
+# - SUPABASE_URL
+# - OPENAI_API_KEY
+# - ANTHROPIC_API_KEY
+# - SUPABASE_SERVICE_ROLE_KEY
+# - RESEND_API_KEY
+# - TENANT_TOKEN_MAP
+
+
+[vars]
+ANTHROPIC_VERSION = "2023-06-01"
+REPORT_FROM_EMAIL = "ShadowTrace <reports@agentwatch.ai>"
+REPORT_RECIPIENT_MAP = "{\"your_tenant\":\"recipient@example.com\"}"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "<YOUR_KV_NAMESPACE_ID>"

@@ -1,0 +1,18 @@
+# Local Development Secrets for Cloudflare Wrangler
+# Replace these placeholders with your actual keys.
+
+# 1. Your OpenAI API Key (used by the proxy to make the actual LLM call)
+OPENAI_API_KEY="sk-<YOUR_OPENAI_API_KEY>"
+# Optional: Set this to another provider if not using OpenAI
+# OPENAI_BASE_URL="https://api.groq.com/openai"
+
+# 2. Your Supabase Configuration (found in Supabase Dashboard -> Project Settings -> API)
+SUPABASE_URL="<YOUR_SUPABASE_URL>"
+SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>"
+
+# 3. AgentWatch Authentication Mapping
+# This maps the token you use in the SDK ("aw_test_token") to a tenant ID ("tenant_test")
+TENANT_TOKEN_MAP='{"YOUR_TOKEN_HERE": "your_tenant_id"}'
+
+# 4. Optional: Slack Webhook for Anomaly Detection Alerts
+SLACK_WEBHOOK_URL=""
