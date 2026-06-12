@@ -134,8 +134,7 @@ const worker: ExportedHandler<Env> = {
         return new Response("Method Not Allowed", { status: 405 });
       }
 
-      // This endpoint handles payment webhooks (Stripe/Gumroad/LemonSqueezy)
-      // to automate the onboarding flow so you never have to do it manually.
+      // Handles Stripe payment webhooks for automated customer onboarding.
       
       let payload: any;
       try {
@@ -145,10 +144,7 @@ const worker: ExportedHandler<Env> = {
       }
 
       // Extract the customer's email from the payment event
-      // (This example checks common fields across payment providers)
       const customerEmail = payload?.data?.object?.customer_email // Stripe Checkout Session
-        || payload?.email // Gumroad ping
-        || payload?.data?.attributes?.user_email; // LemonSqueezy
 
       if (customerEmail && env.RESEND_API_KEY) {
         // Auto-generate a tenant token for them
@@ -175,7 +171,7 @@ const worker: ExportedHandler<Env> = {
               "Content-Type": "application/json"
             },
             body: JSON.stringify({
-              from: env.REPORT_FROM_EMAIL || "AgentWatch Onboarding <onboarding@agentwatch.ai>",
+              from: env.REPORT_FROM_EMAIL || "AgentWatch Onboarding <onboarding@agent-watch.dev>",
               to: [customerEmail],
               subject: "Welcome to AgentWatch - Your API Key Inside",
               html: emailHtml

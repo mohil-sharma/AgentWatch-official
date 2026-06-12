@@ -2,6 +2,10 @@ name = "agentwatch-edge-proxy"
 main = "src/index.ts"
 compatibility_date = "2026-06-09"
 
+[[routes]]
+pattern = "agent-watch.dev"
+custom_domain = true
+
 # Set these with `wrangler secret put`:
 # - SUPABASE_URL
 # - OPENAI_API_KEY
@@ -13,7 +17,7 @@ compatibility_date = "2026-06-09"
 
 [vars]
 ANTHROPIC_VERSION = "2023-06-01"
-REPORT_FROM_EMAIL = "ShadowTrace <reports@agentwatch.ai>"
+REPORT_FROM_EMAIL = "AgentWatch <hello@agentwatch.dev>"
 REPORT_RECIPIENT_MAP = "{\"your_tenant\":\"recipient@example.com\"}"
 
 [[kv_namespaces]]
