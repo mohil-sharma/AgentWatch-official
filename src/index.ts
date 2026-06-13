@@ -76,6 +76,9 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 100;
 const rateLimitCounters = new Map<string, { count: number; resetAt: number }>();
 
+const MAX_INGEST_PAYLOAD_BYTES = 1024 * 1024; // 1MB
+const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini"]);
+
 let tenantCache: { raw: string; tokens: Map<string, string> } | undefined;
 const encoderCache = new Map<string, Tiktoken>();
 
@@ -119,9 +122,9 @@ const worker: ExportedHandler<Env> = {
         return jsonError(429, "Rate limit exceeded. Try again later.");
       }
 
-      const sessionKey = `session:${sessionId}:tokens`;
+      const sessionKey = `t:${tenantId}:s:${sessionId}:tokens`;
       const currentTotalTokens = parseInt(await env.KV.get(sessionKey) || "0", 10);
-      const spentUsd = currentTotalTokens * 0.000003; // Using a blended rate of $3 per 1M tokens
+      const spentUsd = currentTotalTokens * 0.000003;
 
       const exceeded = limitUsd > 0 && spentUsd >= limitUsd;
 
@@ -140,55 +143,67 @@ const worker: ExportedHandler<Env> = {
       if (request.method === "GET") {
         return new Response("Webhook endpoint is live and ready to receive POST requests.", { status: 200 });
       }
-      
+
       if (request.method !== "POST") {
         return new Response("Method Not Allowed", { status: 405 });
       }
 
-      // Handles Stripe payment webhooks for automated customer onboarding.
-      
-      let payload: any;
-      try {
-        payload = await request.json();
-      } catch (err) {
-        return new Response("Invalid JSON", { status: 400 });
+      const stripeSignature = request.headers.get("stripe-signature");
+      if (!stripeSignature) {
+        return new Response("Missing stripe-signature header", { status: 400 });
       }
 
-      // Extract the customer's email from the payment event
-      const customerEmail = payload?.data?.object?.customer_email // Stripe Checkout Session
+      let rawBody: string;
+      try {
+        rawBody = await request.text();
+      } catch {
+        return new Response("Failed to read request body", { status: 400 });
+      }
 
-      if (customerEmail && env.RESEND_API_KEY) {
-        // Auto-generate a tenant token for them
-        const newTenantToken = `aw_live_${crypto.randomUUID().replace(/-/g, "")}`;
-        
-        const emailHtml = `
-          <h2>Welcome to AgentWatch</h2>
-          <p>Your subscription is active. Here is your AgentWatch API key:</p>
-          <p><code>${newTenantToken}</code></p>
-          <p><strong>Next steps:</strong></p>
-          <ol>
-            <li>Install the SDK: <code>pip install aw-sdk</code></li>
-            <li>Pass your API key into <code>WatchedOpenAI(agentwatch_api_key="${newTenantToken}", ...)</code></li>
-            <li>Run your agent. Your dashboard and weekly reports will begin generating automatically.</li>
-          </ol>
-          <p>If you have any questions, reply to this email.</p>
-        `;
+      if (!env.STRIPE_WEBHOOK_SECRET) {
+        return new Response("Stripe webhook secret not configured", { status: 500 });
+      }
 
-        ctx.waitUntil(
-          fetch("https://api.resend.com/emails", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${env.RESEND_API_KEY}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              from: env.REPORT_FROM_EMAIL || "AgentWatch Onboarding <onboarding@agent-watch.dev>",
-              to: [customerEmail],
-              subject: "Welcome to AgentWatch - Your API Key Inside",
-              html: emailHtml
-            })
-          }).catch(e => console.error("Failed to send onboarding email", e))
-        );
+      const event = await verifyStripeWebhook(rawBody, stripeSignature, env.STRIPE_WEBHOOK_SECRET);
+      if (!event) {
+        return new Response("Invalid webhook signature", { status: 401 });
+      }
+
+      if (event.type === "checkout.session.completed") {
+        const customerEmail = event.data?.object?.customer_email;
+
+        if (customerEmail && env.RESEND_API_KEY) {
+          const newTenantToken = `aw_live_${crypto.randomUUID().replace(/-/g, "")}`;
+
+          const emailHtml = `
+            <h2>Welcome to AgentWatch</h2>
+            <p>Your subscription is active. Here is your AgentWatch API key:</p>
+            <p><code>${newTenantToken}</code></p>
+            <p><strong>Next steps:</strong></p>
+            <ol>
+              <li>Install the SDK: <code>pip install aw-sdk</code></li>
+              <li>Pass your API key into <code>WatchedOpenAI(agentwatch_api_key="${newTenantToken}", ...)</code></li>
+              <li>Run your agent. Your dashboard and weekly reports will begin generating automatically.</li>
+            </ol>
+            <p>If you have any questions, reply to this email.</p>
+          `;
+
+          ctx.waitUntil(
+            fetch("https://api.resend.com/emails", {
+              method: "POST",
+              headers: {
+                "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+                "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                from: env.REPORT_FROM_EMAIL || "AgentWatch Onboarding <onboarding@agentwatch.dev>",
+                to: [customerEmail],
+                subject: "Welcome to AgentWatch - Your API Key Inside",
+                html: emailHtml
+              })
+            }).catch(() => {})
+          );
+        }
       }
 
       return new Response("Webhook processed", { status: 200 });
@@ -196,7 +211,7 @@ const worker: ExportedHandler<Env> = {
 
     if (request.method === "POST" && new URL(request.url).pathname === "/v1/ingest") {
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
-        return new Response(JSON.stringify({ error: "AgentWatch Proxy: Supabase config is missing." }), { status: 500, headers: { "content-type": "application/json" } });
+        return jsonError(500, "Supabase config is missing.");
       }
 
       const tenantId = authenticateTenant(request, env);
@@ -211,28 +226,42 @@ const worker: ExportedHandler<Env> = {
         return jsonError(429, "Rate limit exceeded. Try again later.");
       }
 
-      let payload: any;
+      const contentLength = parseInt(request.headers.get("content-length") || "0", 10);
+      if (contentLength > MAX_INGEST_PAYLOAD_BYTES) {
+        return jsonError(413, "Payload too large. Maximum size is 1MB.");
+      }
+
+      let rawBody: string;
       try {
-        payload = await request.json();
-      } catch (err) {
-        return new Response(JSON.stringify({ error: "Invalid JSON payload" }), { status: 400, headers: { "content-type": "application/json" } });
+        rawBody = await request.text();
+      } catch {
+        return jsonError(400, "Failed to read request body.");
+      }
+
+      if (rawBody.length > MAX_INGEST_PAYLOAD_BYTES) {
+        return jsonError(413, "Payload too large. Maximum size is 1MB.");
+      }
+
+      let payload: Record<string, unknown>;
+      try {
+        payload = JSON.parse(rawBody) as Record<string, unknown>;
+      } catch {
+        return jsonError(400, "Invalid JSON payload.");
       }
 
       let sessionId = typeof payload.session_id === "string" ? payload.session_id.slice(0, 100) : null;
-      let iterationIndex = typeof payload.iteration_index === "number" ? payload.iteration_index : null;
-      let cumulativeTokens = null;
-      let promptTokens = typeof payload.prompt_tokens === "number" ? payload.prompt_tokens : 0;
-      let completionTokens = typeof payload.completion_tokens === "number" ? payload.completion_tokens : 0;
+      let iterationIndex = typeof payload.iteration_index === "number" && Number.isFinite(payload.iteration_index) ? payload.iteration_index : null;
+      let cumulativeTokens: number | null = null;
+      let promptTokens = typeof payload.prompt_tokens === "number" && Number.isFinite(payload.prompt_tokens) && payload.prompt_tokens >= 0 ? Math.floor(payload.prompt_tokens) : 0;
+      let completionTokens = typeof payload.completion_tokens === "number" && Number.isFinite(payload.completion_tokens) && payload.completion_tokens >= 0 ? Math.floor(payload.completion_tokens) : 0;
 
       if (sessionId) {
-        const sessionKey = `session:${sessionId}:tokens`;
+        const sessionKey = `t:${tenantId}:s:${sessionId}:tokens`;
         const currentTotal = parseInt(await env.KV.get(sessionKey) || "0", 10);
         cumulativeTokens = currentTotal + promptTokens + completionTokens;
-        // Expire session token trackers after 24 hours of inactivity
         await env.KV.put(sessionKey, cumulativeTokens.toString(), { expirationTtl: 86400 });
 
-        // Inline Anomaly Detection (Day 3)
-        const historyKey = `session:${sessionId}:history`;
+        const historyKey = `t:${tenantId}:s:${sessionId}:history`;
         const historyStr = await env.KV.get(historyKey);
         let recentIterations: number[] = historyStr ? JSON.parse(historyStr) : [];
         recentIterations.push(promptTokens);
@@ -244,27 +273,30 @@ const worker: ExportedHandler<Env> = {
         if (recentIterations.length >= 4) {
           const growthRatios = recentIterations
             .slice(1)
-            .map((tokens, i) => tokens / (recentIterations[i] || 1));
-          
+            .map((tokens, i) => {
+              const prev = recentIterations[i];
+              return prev > 0 ? tokens / prev : 0;
+            });
+
           const quadraticSignature = growthRatios
             .slice(-3)
             .every(ratio => ratio > 1.4);
-          
+
           if (quadraticSignature && env.SLACK_WEBHOOK_URL) {
-            const alertKey = `session:${sessionId}:alerted`;
+            const alertKey = `t:${tenantId}:s:${sessionId}:alerted`;
             if (!(await env.KV.get(alertKey))) {
               await env.KV.put(alertKey, "1", { expirationTtl: 86400 });
-              
+
               const slackPayload = JSON.stringify({
                 text: `🚨 *Runaway Agent Detected* 🚨\nSession \`${sessionId}\` showed quadratic growth signature.\nRecent prompt tokens: ${JSON.stringify(recentIterations)}`
               });
-              
+
               ctx.waitUntil(
                 fetch(env.SLACK_WEBHOOK_URL, {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   body: slackPayload
-                }).catch(e => console.error("Slack webhook failed", e))
+                }).catch(() => {})
               );
             }
           }
@@ -272,9 +304,16 @@ const worker: ExportedHandler<Env> = {
       }
 
       try {
-        const sanitizedRecord = {
+        const rawRisks = Array.isArray(payload.identified_risks) ? payload.identified_risks : [];
+        const sanitizedRisks: string[] = Array.from(new Set(
+          rawRisks.filter((tag: unknown): tag is string => typeof tag === "string" && VALID_RISK_TAGS.has(tag))
+        ));
+
+        const providerStr = typeof payload.provider === "string" && ALLOWED_PROVIDERS.has(payload.provider) ? payload.provider : "openai";
+
+        const sanitizedRecord: LogRecord = {
           tenant_id: tenantId,
-          provider: (["anthropic", "groq", "xai", "gemini"].includes(payload.provider) ? payload.provider : "openai") as Provider,
+          provider: providerStr as Provider,
           upstream_path: typeof payload.upstream_path === "string" ? payload.upstream_path.slice(0, 255) : "/v1/chat/completions",
           model: typeof payload.model === "string" && payload.model.length > 0 ? payload.model.slice(0, 255) : "unknown",
           request_started_at: new Date().toISOString(),
@@ -282,10 +321,10 @@ const worker: ExportedHandler<Env> = {
           is_stream: false,
           prompt_tokens: promptTokens,
           completion_tokens: completionTokens,
-          upstream_ttfb_ms: typeof payload.latency_ms === "number" ? payload.latency_ms : 0,
-          total_latency_ms: typeof payload.latency_ms === "number" ? payload.latency_ms : 0,
+          upstream_ttfb_ms: typeof payload.latency_ms === "number" && Number.isFinite(payload.latency_ms) ? payload.latency_ms : 0,
+          total_latency_ms: typeof payload.latency_ms === "number" && Number.isFinite(payload.latency_ms) ? payload.latency_ms : 0,
           upstream_request_id: null,
-          identified_risks: Array.isArray(payload.identified_risks) ? (Array.from(new Set(payload.identified_risks.filter((tag: string) => VALID_RISK_TAGS.has(tag)))) as string[]) : [],
+          identified_risks: sanitizedRisks,
           project: typeof payload.project === "string" ? payload.project.slice(0, 100) : null,
           team: typeof payload.team === "string" ? payload.team.slice(0, 100) : null,
           session_id: sessionId,
@@ -294,12 +333,12 @@ const worker: ExportedHandler<Env> = {
           error: null
         };
 
-        // Hand off to writeSupabaseLog which handles queue buffering
         ctx.waitUntil(writeSupabaseLog(env, sanitizedRecord));
 
         return new Response("Success", { status: 200, headers: { "content-type": "text/plain" } });
-      } catch (err: any) {
-        return new Response(JSON.stringify({ error: err.message }), { status: 500, headers: { "content-type": "application/json" } });
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : "Unknown error";
+        return new Response(JSON.stringify({ error: message }), { status: 500, headers: { "content-type": "application/json" } });
       }
     }
 
@@ -398,8 +437,8 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   const rest = url.pathname.slice(prefix.length);
   const [providerSegment, ...pathParts] = rest.split("/").filter(Boolean);
 
-  const allowedProviders = ["openai", "anthropic", "groq", "xai", "gemini"];
-  if (!allowedProviders.includes(providerSegment as any) || pathParts.length === 0) {
+  const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini"]);
+  if (!allowedProviders.has(providerSegment) || pathParts.length === 0) {
     return null;
   }
 
@@ -1078,4 +1117,62 @@ function corsHeaders(env: Env): Record<string, string> {
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
   };
+}
+
+interface StripeEvent {
+  id: string;
+  type: string;
+  data: { object: Record<string, unknown> };
+}
+
+async function verifyStripeWebhook(
+  body: string,
+  signature: string,
+  secret: string
+): Promise<StripeEvent | null> {
+  const parts = signature.split(",").reduce<Record<string, string>>((acc, part) => {
+    const [key, val] = part.split("=");
+    if (key && val) acc[key] = val;
+    return acc;
+  }, {});
+
+  const timestamp = parts.t;
+  const sig = parts.v1;
+
+  if (!timestamp || !sig) return null;
+
+  const tolerance = 300;
+  const eventAge = Math.floor(Date.now() / 1000) - parseInt(timestamp, 10);
+  if (eventAge > tolerance) return null;
+
+  const signedPayload = `${timestamp}.${body}`;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signatureBuffer = await crypto.subtle.sign("HMAC", key, encoder.encode(signedPayload));
+  const expectedSig = Array.from(new Uint8Array(signatureBuffer))
+    .map(b => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  if (!timingSafeEqualStrings(sig, expectedSig)) return null;
+
+  try {
+    return JSON.parse(body) as StripeEvent;
+  } catch {
+    return null;
+  }
+}
+
+function timingSafeEqualStrings(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return result === 0;
 }

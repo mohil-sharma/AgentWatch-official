@@ -20,5 +20,6 @@ export interface Env {
   REPORT_DEFAULT_RECIPIENT?: string;
   CORS_ALLOWED_ORIGIN?: string;
   SLACK_WEBHOOK_URL?: string;
+  STRIPE_WEBHOOK_SECRET?: string;
   TELEMETRY_QUEUE?: Queue<any>;
 }

@@ -1,93 +1,281 @@
-# AgentWatch: Proactive LLM Governance Platform
+# AgentWatch
 
-AgentWatch is an ultra-low latency API proxy and SDK designed to solve the "runaway agent" problem for enterprise engineering teams. It intercepts, manages, and enforces budget constraints on LLM API requests at the edge, acting as a proactive governance layer between your application and upstream providers like OpenAI and Anthropic.
+**Proactive LLM Governance Platform** — Prevent runaway agent loops from burning your budget.
 
-## The Problem It Solves
+AgentWatch is an ultra-low latency API proxy and SDK that intercepts, manages, and enforces budget constraints on LLM API requests at the edge. It acts as a proactive governance layer between your application and upstream providers like OpenAI and Anthropic.
 
-As engineering teams adopt autonomous LLM agents (e.g., coding assistants, research bots, recursive planners), they face a critical financial vulnerability: **the runaway loop**. 
+## The Problem
 
-If an agent gets stuck in a recursive error-correction loop, it can execute hundreds of API calls per minute. Because each iteration typically appends the previous output to the context window, the token size grows quadratically. This can result in a single stuck agent burning thousands of dollars in minutes—a scenario that passive monitoring tools will only report *after* the budget is already gone.
+As engineering teams adopt autonomous LLM agents — coding assistants, research bots, recursive planners — they face a critical financial vulnerability: **the runaway loop**.
 
-AgentWatch was built from the ground up to prevent this.
+If an agent gets stuck in a recursive error-correction loop, it can execute hundreds of API calls per minute. Because each iteration appends the previous output to the context window, token size grows quadratically. A single stuck agent can burn thousands of dollars in minutes. Passive monitoring tools only report this *after* the budget is gone.
+
+AgentWatch was built to prevent this.
 
 ## Core Features
 
-### 1. Session-Aware Identity Tracking
-Instead of treating API requests as isolated events, AgentWatch tracks iterative agent loops as **Sessions**.
-- Every request is tagged with a `session_id` and an `iteration_index`.
-- The cumulative token count for a session is securely computed and maintained server-side in the AgentWatch Global Distributed State. This ensures that even if a local agent process crashes, restarts, or runs in parallel, the session's financial state cannot be bypassed or reset.
+### Session-Aware Identity Tracking
 
-### 2. Synchronous Pre-Call Budget Enforcement
-AgentWatch acts as a strict financial gatekeeper for agent sessions.
-- Developers define a budget ceiling (e.g., `$2.00`) per session via the AgentWatch Python SDK.
-- Before any upstream LLM call is made, the SDK performs a sub-millisecond synchronous pre-flight check to the AgentWatch Edge Engine.
-- If the session's cumulative token cost exceeds the limit, the SDK instantly blocks the execution and raises an `AgentBudgetExceeded` exception.
-- **Fail-Open Resilience:** By default, if the AgentWatch infrastructure experiences downtime, the budget check silently fails open. This ensures our infrastructure never causes a hard outage for your production traffic.
+Every request is tagged with a `session_id` and `iteration_index`. The cumulative token count is maintained server-side in Cloudflare KV edge storage — even if a local agent process crashes, restarts, or runs in parallel, the session's financial state cannot be bypassed or reset.
 
-### 3. Inline Anomaly Detection
-AgentWatch heuristically detects runaway behavior before the budget is even exhausted.
-- The AgentWatch Edge Engine maintains a rolling window of the last 5 iterations for every active session.
-- It calculates the token growth ratio synchronously on every ingest request.
-- If three consecutive iterations show a `>1.4x` prompt growth—a hallmark signature of a context-appending loop—it asynchronously fires a webhook alert to your security team, adding zero latency to the critical API path.
+### Synchronous Pre-Call Budget Enforcement
 
-### 4. Zero-Latency Proxying & Resilient Telemetry
-- **Ultra-Low Latency:** The hot path of the proxy only handles authentication, routing, and credential management. 
-- **Asynchronous Telemetry:** Payload logging and risk scanning are offloaded to our Async Telemetry Pipeline. The client receives the provider's response immediately.
-- **Data Security & Compliance:** Strict data retention policies automatically purge payloads according to your enterprise compliance requirements.
+Developers define a budget ceiling (e.g., `$2.00`) per session. Before any upstream LLM call, the SDK performs a sub-millisecond pre-flight check. If the session exceeds the limit, execution is blocked instantly and an `AgentBudgetExceeded` exception is raised.
 
-## Python SDK Integration
+**Fail-Open Resilience:** If AgentWatch infrastructure experiences downtime, budget checks silently fail open. Our infrastructure never causes a hard outage for your production traffic.
 
-Install the SDK via pip:
+### Inline Anomaly Detection
+
+A rolling window of the last 5 iterations is maintained for every active session. If three consecutive iterations show `>1.4x` prompt growth — the hallmark of a context-appending loop — an alert is fired asynchronously via Slack webhook, adding zero latency to the critical API path.
+
+### Zero-Latency Proxying
+
+The hot path handles only authentication, routing, and credential management. Payload logging and risk scanning are offloaded to the Async Telemetry Pipeline. The client receives the provider's response immediately.
+
+## Quick Start
+
+### Install the SDK
+
 ```bash
 pip install aw-sdk
 ```
 
-AgentWatch integrates seamlessly via composition with standard OpenAI client wrappers:
+### Basic Usage
+
+```python
+from agentwatch import WatchedOpenAI, AgentBudgetExceeded
+
+client = WatchedOpenAI(
+    api_key="your-openai-key",
+    agentwatch_api_key="your_aw_key",
+    agentwatch_project="checkout-service",
+    agentwatch_team="payments-eng",
+    agentwatch_session_id="ci-run-123",
+    agentwatch_session_budget_usd=2.00,
+    agentwatch_enforcement_mode=True,
+)
+
+try:
+    response = client.chat.completions.create(
+        model="gpt-4o",
+        messages=[{"role": "user", "content": "Refactor this module..."}]
+    )
+except AgentBudgetExceeded as e:
+    print(f"Blocked: spent ${e.spent:.4f}, limit ${e.limit:.4f}")
+```
+
+### Runaway Loop Demo
+
+```python
+from agentwatch import WatchedOpenAI, AgentBudgetExceeded
+
+client = WatchedOpenAI(
+    api_key="your-openai-key",
+    agentwatch_api_key="your_aw_key",
+    agentwatch_session_id="demo-loop",
+    agentwatch_session_budget_usd=0.05,
+    agentwatch_enforcement_mode=True,
+)
+
+for i in range(10):
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[{"role": "user", "content": f"Iteration {i+1}: explain recursion"}]
+        )
+        print(f"[{i+1}] {response.choices[0].message.content[:80]}...")
+    except AgentBudgetExceeded as e:
+        print(f"\n[BLOCKED] Budget exceeded at iteration {i+1}.")
+        print(f"  Spent: ${e.spent:.4f} | Limit: ${e.limit:.4f}")
+        break
+```
+
+## Supported Providers
+
+AgentWatch acts as a unified proxy. Your API key is never forwarded upstream — AgentWatch handles authentication to the target provider.
+
+| Provider | Status |
+|----------|--------|
+| OpenAI | Supported |
+| Anthropic | Supported |
+| Groq | Supported |
+| xAI (Grok) | Supported |
+| Gemini | Supported |
+
+## Self-Hosting Guide
+
+### Prerequisites
+
+- Cloudflare account (Workers paid plan recommended)
+- Supabase project (free tier works for development)
+- Node.js 18+ and Python 3.9+
+
+### Step 1: Set Up Supabase
+
+Run these SQL files in the Supabase SQL Editor **in order**:
+
+1. `supabase/schema.sql` — Creates the `llm_request_logs` table
+2. `supabase/session_tracking.sql` — Adds session tracking columns
+3. `supabase/attribution.sql` — Adds project/team attribution
+4. `supabase/hardening.sql` — Adds model pricing, RLS, retention function
+5. `supabase/retention_cron.sql` — Schedules daily log purge (90-day retention)
+6. `supabase/rpc.sql` — Creates the weekly summary RPC function
+
+### Step 2: Configure Cloudflare
+
+1. Create a KV namespace:
+   ```bash
+   wrangler kv namespace create "agentwatch-kv"
+   ```
+
+2. Update `wrangler.toml` with the KV namespace ID.
+
+3. Set secrets:
+   ```bash
+   wrangler secret put SUPABASE_URL
+   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+   wrangler secret put OPENAI_API_KEY
+   wrangler secret put ANTHROPIC_API_KEY
+   wrangler secret put TENANT_TOKEN_MAP
+   ```
+
+   `TENANT_TOKEN_MAP` format:
+   ```json
+   {"aw_test_token": "tenant_test", "aw_prod_token": "tenant_prod"}
+   ```
+
+4. Optional secrets:
+   ```bash
+   wrangler secret put SLACK_WEBHOOK_URL
+   wrangler secret put RESEND_API_KEY
+   wrangler secret put STRIPE_WEBHOOK_SECRET
+   ```
+
+### Step 3: Deploy
+
+```bash
+npm install
+wrangler deploy
+```
+
+### Step 4: Install and Configure the SDK
+
+```bash
+pip install aw-sdk
+```
 
 ```python
 from agentwatch import WatchedOpenAI
 
 client = WatchedOpenAI(
-    agentwatch_api_key="your_aw_key",
-    agentwatch_project="checkout-service",
-    agentwatch_team="payments-eng",
-    agentwatch_session_id="ci-run-123",
-    agentwatch_session_budget_usd=2.00,  # Strict $2 limit
-    agentwatch_enforcement_mode=True
-)
-
-# Standard OpenAI API usage
-response = client.chat.completions.create(
-    model="gpt-4o",
-    messages=[{"role": "user", "content": "Refactor this module..."}]
+    api_key="your-openai-key",
+    agentwatch_api_key="aw_test_token",
+    agentwatch_session_id="my-session",
+    agentwatch_session_budget_usd=2.00,
+    agentwatch_enforcement_mode=True,
 )
 ```
 
-## AgentWatch Cloud — Managed Enterprise
+### Step 5: Verify
 
-The open-source proxy handles session tracking and budget enforcement.
-The managed cloud adds what cannot be self-hosted:
+```bash
+# Check health
+curl https://your-worker.workers.dev/healthz
+# Should return: ok
 
-→ SOC 2 CC6.1 evidence export — pre-formatted audit packages, timestamped and control-mapped for your auditor
-→ Anomaly models trained on aggregate session data across the entire AgentWatch network — not just your sessions  
-→ SSO (Okta, Google Workspace, Azure AD)
-→ EU AI Act compliance module (2026)
+# Test budget check
+curl -H "Authorization: Bearer aw_test_token" \
+  "https://your-worker.workers.dev/v1/budget-check?session_id=test&limit_usd=1.00"
+# Should return JSON with exceeded: false
+```
 
-*AgentWatch runs on Cloudflare's global edge infrastructure with built-in redundancy. No uptime SLA is offered at current pricing tiers.*
+## Architecture
 
-Pricing starts at $299/month (Growth) to $3,000/month (Enterprise).
+```
+┌─────────────┐     ┌──────────────────┐     ┌─────────────┐
+│  Python SDK  │────▶│  Cloudflare Edge  │────▶│  LLM Provider│
+│ (WatchedOpenAI)│   │  (AgentWatch)    │     │  (OpenAI,    │
+└─────────────┘     └──────────────────┘     │   Anthropic) │
+                            │                 └─────────────┘
+                            │ KV (session state)
+                            │ Queue (telemetry buffer)
+                            ▼
+                    ┌──────────────────┐
+                    │    Supabase       │
+                    │  (Postgres logs)  │
+                    └──────────────────┘
+```
 
+## Python SDK API
 
-## Supported Providers
+### `WatchedOpenAI`
 
-AgentWatch acts as a unified proxy. The client token is never forwarded upstream; AgentWatch seamlessly authenticates the request to the target provider.
+Drop-in replacement for `openai.OpenAI` with built-in telemetry and budget enforcement.
 
-- **OpenAI:** Supported fully.
-- **Anthropic:** Supported fully.
-- **Groq (Meta AI, Llama 3):** Supported fully.
-- **Grok (xAI):** Supported fully.
-- **Gemini:** Supported fully.
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `agentwatch_api_key` | `str` | required | Your AgentWatch API key |
+| `agentwatch_project` | `str` | `None` | Project name for attribution |
+| `agentwatch_team` | `str` | `None` | Team name for attribution |
+| `agentwatch_session_id` | `str` | random UUID | Session identifier |
+| `agentwatch_session_budget_usd` | `float` | `None` | Per-session budget ceiling |
+| `agentwatch_enforcement_mode` | `bool` | `False` | Enable pre-call budget checks |
+| `agentwatch_enforcement_fail_open` | `bool` | `True` | Fail open on check failure |
+| `ingest_url` | `str` | default | AgentWatch ingest endpoint |
+| `timeout_seconds` | `float` | `2.0` | HTTP timeout for AgentWatch calls |
 
-## Self-Hosting
+### `wrap()`
 
-Self-hosting documentation is coming soon. AgentWatch relies on Cloudflare Workers and Supabase.
+Wrap an existing OpenAI client with AgentWatch telemetry via composition.
+
+```python
+from openai import OpenAI
+from agentwatch import wrap
+
+client = OpenAI(api_key="your-key")
+watched = wrap(client, agentwatch_api_key="aw_key", ...)
+```
+
+### Exceptions
+
+- `AgentBudgetExceeded` — Raised when session budget is exceeded. Attributes: `session_id`, `spent`, `limit`.
+- `AgentBudgetCheckUnavailable` — Raised when `enforcement_fail_open=False` and budget check fails. Attributes: `session_id`, `reason`.
+
+## Pricing
+
+| Plan | Price | Projects | Features |
+|------|-------|----------|----------|
+| Starter | $299/mo | 1 | Unlimited sessions, weekly reports |
+| Growth | $699/mo | 5 | Advanced anomaly rules, Slack alerts |
+| Scale | $1,499/mo | Unlimited | SOC 2 exports, priority support |
+
+## AgentWatch Cloud
+
+The open-source proxy handles session tracking and budget enforcement. The managed cloud adds:
+
+- SOC 2 CC6.1 evidence export — pre-formatted audit packages
+- Anomaly models trained on aggregate network data
+- SSO (Okta, Google Workspace, Azure AD)
+- EU AI Act compliance module (2026)
+
+## Security
+
+- **Prompt content is never stored.** Only token counts and metadata are logged.
+- **Tenant isolation** — KV keys are namespaced by tenant ID.
+- **Timing-safe token validation** — Constant-time comparison prevents timing attacks.
+- **Fail-open architecture** — AgentWatch downtime never causes customer outages.
+- **Stripe webhook verification** — Webhook signatures are cryptographically verified.
+- **Input validation** — All endpoints validate payload size and field types.
+- **90-day retention** — Logs are automatically purged after 90 days.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+MIT License. See [LICENSE](LICENSE).
+
+## Contact
+
+hello@agentwatch.dev

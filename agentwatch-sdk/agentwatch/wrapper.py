@@ -345,43 +345,80 @@ class WatchedOpenAI(_OpenAI):
         self._enforcement_mode = agentwatch_enforcement_mode
         self._enforcement_fail_open = agentwatch_enforcement_fail_open
         self._iteration_index = 0
+        self._iteration_lock = threading.Lock()
         self._orig_create = self.chat.completions.create
         self.chat.completions.create = self._watched_create
 
-    def _watched_create(self, *args: Any, **kwargs: Any) -> Any:
-        if self._enforcement_mode and self._session_id and self._session_budget_usd is not None:
-            base_url = self._logger._ingest_url.rsplit("/", 1)[0]
-            budget_url = f"{base_url}/budget-check?session_id={self._session_id}&limit_usd={self._session_budget_usd}"
-            try:
-                resp = httpx.get(
-                    budget_url,
-                    headers={"Authorization": f"Bearer {self._logger._api_key}"},
-                    timeout=self._logger._timeout,
+    def _next_iteration(self) -> int:
+        with self._iteration_lock:
+            self._iteration_index += 1
+            return self._iteration_index
+
+    def _check_budget(self) -> None:
+        if not (self._enforcement_mode and self._session_id and self._session_budget_usd is not None):
+            return
+        base_url = self._logger._ingest_url.rsplit("/", 1)[0]
+        budget_url = f"{base_url}/budget-check?session_id={self._session_id}&limit_usd={self._session_budget_usd}"
+        try:
+            resp = httpx.get(
+                budget_url,
+                headers={"Authorization": f"Bearer {self._logger._api_key}"},
+                timeout=self._logger._timeout,
+            )
+            resp.raise_for_status()
+            status = resp.json()
+            if status.get("exceeded"):
+                raise AgentBudgetExceeded(
+                    session_id=self._session_id,
+                    spent=status.get("spent_usd", 0.0),
+                    limit=status.get("limit_usd", self._session_budget_usd),
                 )
-                resp.raise_for_status()
-                status = resp.json()
-                if status.get("exceeded"):
-                    raise AgentBudgetExceeded(
-                        session_id=self._session_id,
-                        spent=status.get("spent_usd", 0.0),
-                        limit=status.get("limit_usd", self._session_budget_usd),
-                    )
-            except AgentBudgetExceeded:
-                raise
-            except Exception as e:
-                if not self._enforcement_fail_open:
-                    raise AgentBudgetCheckUnavailable(session_id=self._session_id, reason=str(e)) from e
-                else:
-                    _log.debug("agentwatch: budget check failed, failing open", exc_info=True)
+        except AgentBudgetExceeded:
+            raise
+        except Exception as e:
+            if not self._enforcement_fail_open:
+                raise AgentBudgetCheckUnavailable(session_id=self._session_id, reason=str(e)) from e
+            else:
+                _log.debug("agentwatch: budget check failed, failing open", exc_info=True)
+
+    def _build_payload(
+        self,
+        model: str,
+        latency_ms: int,
+        prompt_tokens: int,
+        completion_tokens: int,
+        risks: List[str],
+    ) -> Dict[str, Any]:
+        payload: Dict[str, Any] = {
+            "model": model,
+            "latency_ms": latency_ms,
+            "prompt_tokens": prompt_tokens,
+            "completion_tokens": completion_tokens,
+            "identified_risks": risks,
+        }
+        if self._project:
+            payload["project"] = self._project
+        if self._team:
+            payload["team"] = self._team
+        if self._session_id:
+            payload["session_id"] = self._session_id
+            payload["iteration_index"] = self._next_iteration()
+        return payload
+
+    def _watched_create(self, *args: Any, **kwargs: Any) -> Any:
+        self._check_budget()
 
         prompt_text = _extract_messages_text(kwargs.get("messages"))
         prompt_risks = set(analyze_text(prompt_text))
+        is_stream = kwargs.get("stream", False)
 
         t0 = time.time()
         response = self._orig_create(*args, **kwargs)
         latency = int((time.time() - t0) * 1000)
 
-        # Scan completion text for leaked PII/secrets
+        if is_stream:
+            return self._wrap_stream(response, kwargs.get("model", "unknown"), latency, prompt_risks)
+
         completion_text = _extract_completion_text(response)
         completion_risks = set(analyze_text(completion_text))
         combined_risks = [tag for tag in TAG_ORDER if tag in (prompt_risks | completion_risks)]
@@ -390,25 +427,49 @@ class WatchedOpenAI(_OpenAI):
         prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
         completion_tokens = getattr(usage, "completion_tokens", 0) or 0
 
-        payload: Dict[str, Any] = {
-            "model": kwargs.get("model", "unknown"),
-            "latency_ms": latency,
-            "prompt_tokens": prompt_tokens,
-            "completion_tokens": completion_tokens,
-            "identified_risks": combined_risks,
-        }
-        if self._project:
-            payload["project"] = self._project
-        if self._team:
-            payload["team"] = self._team
-        if self._session_id:
-            payload["session_id"] = self._session_id
-            self._iteration_index += 1
-            payload["iteration_index"] = self._iteration_index
-
+        payload = self._build_payload(
+            model=kwargs.get("model", "unknown"),
+            latency_ms=latency,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            risks=combined_risks,
+        )
         self._logger.submit(payload)
-
         return response
+
+    def _wrap_stream(
+        self,
+        stream: Any,
+        model: str,
+        start_latency: int,
+        prompt_risks: Set[str],
+    ) -> Any:
+        def _iter_with_telemetry():
+            collected_text: List[str] = []
+            t0 = time.time()
+            try:
+                for chunk in stream:
+                    delta = getattr(getattr(chunk, "choices", [None])[0], "delta", None) if getattr(chunk, "choices", None) else None
+                    if delta is not None:
+                        content = getattr(delta, "content", None)
+                        if isinstance(content, str):
+                            collected_text.append(content)
+                    yield chunk
+            finally:
+                latency = int((time.time() - t0) * 1000) + start_latency
+                completion_text = "".join(collected_text)
+                completion_risks = set(analyze_text(completion_text))
+                combined_risks = [tag for tag in TAG_ORDER if tag in (prompt_risks | completion_risks)]
+                payload = self._build_payload(
+                    model=model,
+                    latency_ms=latency,
+                    prompt_tokens=0,
+                    completion_tokens=0,
+                    risks=combined_risks,
+                )
+                self._logger.submit(payload)
+
+        return _iter_with_telemetry()
 
 
 def wrap(
@@ -430,57 +491,55 @@ def wrap(
     _project = agentwatch_project
     _team = agentwatch_team
     _session_id = agentwatch_session_id or str(uuid.uuid4())
-    # Use a mutable list so the inner function can modify the iteration count
     _state = {"iteration_index": 0}
+    _lock = threading.Lock()
     orig_create = openai_client.chat.completions.create
 
-    def watched_create(*args: Any, **kwargs: Any) -> Any:
-        if agentwatch_enforcement_mode and _session_id and agentwatch_session_budget_usd is not None:
-            base_url = logger._ingest_url.rsplit("/", 1)[0]
-            budget_url = f"{base_url}/budget-check?session_id={_session_id}&limit_usd={agentwatch_session_budget_usd}"
-            try:
-                resp = httpx.get(
-                    budget_url,
-                    headers={"Authorization": f"Bearer {logger._api_key}"},
-                    timeout=logger._timeout,
+    def _next_iteration() -> int:
+        with _lock:
+            _state["iteration_index"] += 1
+            return _state["iteration_index"]
+
+    def _check_budget() -> None:
+        if not (agentwatch_enforcement_mode and _session_id and agentwatch_session_budget_usd is not None):
+            return
+        base_url = logger._ingest_url.rsplit("/", 1)[0]
+        budget_url = f"{base_url}/budget-check?session_id={_session_id}&limit_usd={agentwatch_session_budget_usd}"
+        try:
+            resp = httpx.get(
+                budget_url,
+                headers={"Authorization": f"Bearer {logger._api_key}"},
+                timeout=logger._timeout,
+            )
+            resp.raise_for_status()
+            status = resp.json()
+            if status.get("exceeded"):
+                raise AgentBudgetExceeded(
+                    session_id=_session_id,
+                    spent=status.get("spent_usd", 0.0),
+                    limit=status.get("limit_usd", agentwatch_session_budget_usd),
                 )
-                resp.raise_for_status()
-                status = resp.json()
-                if status.get("exceeded"):
-                    raise AgentBudgetExceeded(
-                        session_id=_session_id,
-                        spent=status.get("spent_usd", 0.0),
-                        limit=status.get("limit_usd", agentwatch_session_budget_usd),
-                    )
-            except AgentBudgetExceeded:
-                raise
-            except Exception as e:
-                if not agentwatch_enforcement_fail_open:
-                    raise AgentBudgetCheckUnavailable(session_id=_session_id, reason=str(e)) from e
-                else:
-                    _log.debug("agentwatch: budget check failed, failing open", exc_info=True)
+        except AgentBudgetExceeded:
+            raise
+        except Exception as e:
+            if not agentwatch_enforcement_fail_open:
+                raise AgentBudgetCheckUnavailable(session_id=_session_id, reason=str(e)) from e
+            else:
+                _log.debug("agentwatch: budget check failed, failing open", exc_info=True)
 
-        prompt_text = _extract_messages_text(kwargs.get("messages"))
-        prompt_risks = set(analyze_text(prompt_text))
-
-        t0 = time.time()
-        response = orig_create(*args, **kwargs)
-        latency = int((time.time() - t0) * 1000)
-
-        completion_text = _extract_completion_text(response)
-        completion_risks = set(analyze_text(completion_text))
-        combined_risks = [tag for tag in TAG_ORDER if tag in (prompt_risks | completion_risks)]
-
-        usage = getattr(response, "usage", None)
-        prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
-        completion_tokens_val = getattr(usage, "completion_tokens", 0) or 0
-
+    def _build_payload(
+        model: str,
+        latency_ms: int,
+        prompt_tokens: int,
+        completion_tokens: int,
+        risks: List[str],
+    ) -> Dict[str, Any]:
         payload: Dict[str, Any] = {
-            "model": kwargs.get("model", "unknown"),
-            "latency_ms": latency,
+            "model": model,
+            "latency_ms": latency_ms,
             "prompt_tokens": prompt_tokens,
-            "completion_tokens": completion_tokens_val,
-            "identified_risks": combined_risks,
+            "completion_tokens": completion_tokens,
+            "identified_risks": risks,
         }
         if _project:
             payload["project"] = _project
@@ -488,12 +547,76 @@ def wrap(
             payload["team"] = _team
         if _session_id:
             payload["session_id"] = _session_id
-            _state["iteration_index"] += 1
-            payload["iteration_index"] = _state["iteration_index"]
+            payload["iteration_index"] = _next_iteration()
+        return payload
 
+    def watched_create(*args: Any, **kwargs: Any) -> Any:
+        _check_budget()
+
+        prompt_text = _extract_messages_text(kwargs.get("messages"))
+        prompt_risks = set(analyze_text(prompt_text))
+        is_stream = kwargs.get("stream", False)
+
+        t0 = time.time()
+        response = orig_create(*args, **kwargs)
+        latency = int((time.time() - t0) * 1000)
+
+        if is_stream:
+            return _wrap_stream(response, kwargs.get("model", "unknown"), latency, prompt_risks, logger, _build_payload)
+
+        completion_text = _extract_completion_text(response)
+        completion_risks = set(analyze_text(completion_text))
+        combined_risks = [tag for tag in TAG_ORDER if tag in (prompt_risks | completion_risks)]
+
+        usage = getattr(response, "usage", None)
+        prompt_tokens = getattr(usage, "prompt_tokens", 0) or 0
+        completion_tokens = getattr(usage, "completion_tokens", 0) or 0
+
+        payload = _build_payload(
+            model=kwargs.get("model", "unknown"),
+            latency_ms=latency,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            risks=combined_risks,
+        )
         logger.submit(payload)
-
         return response
 
     openai_client.chat.completions.create = watched_create
     return openai_client
+
+
+def _wrap_stream(
+    stream: Any,
+    model: str,
+    start_latency: int,
+    prompt_risks: Set[str],
+    logger: _AsyncLogger,
+    build_payload: Any,
+) -> Any:
+    def _iter_with_telemetry():
+        collected_text: List[str] = []
+        t0 = time.time()
+        try:
+            for chunk in stream:
+                delta = getattr(getattr(chunk, "choices", [None])[0], "delta", None) if getattr(chunk, "choices", None) else None
+                if delta is not None:
+                    content = getattr(delta, "content", None)
+                    if isinstance(content, str):
+                        collected_text.append(content)
+                yield chunk
+        finally:
+            latency = int((time.time() - t0) * 1000) + start_latency
+            completion_text = "".join(collected_text)
+            completion_risks = set(analyze_text(completion_text))
+            combined_risks = [tag for tag in TAG_ORDER if tag in (prompt_risks | completion_risks)]
+            payload = build_payload(
+                model=model,
+                latency_ms=latency,
+                prompt_tokens=0,
+                completion_tokens=0,
+                risks=combined_risks,
+            )
+            logger.submit(payload)
+
+    return _iter_with_telemetry()
