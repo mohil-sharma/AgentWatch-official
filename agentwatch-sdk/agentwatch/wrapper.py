@@ -406,11 +406,20 @@ class WatchedOpenAI(_OpenAI):
         return payload
 
     def _watched_create(self, *args: Any, **kwargs: Any) -> Any:
-        self._check_budget()
+        is_stream = kwargs.get("stream", False)
+
+        if is_stream and self._enforcement_mode:
+            _log.warning(
+                "agentwatch: budget enforcement is not available for streaming calls "
+                "(token counts are unavailable until stream completion). "
+                "Streaming calls will not count toward session budget."
+            )
+
+        if not is_stream:
+            self._check_budget()
 
         prompt_text = _extract_messages_text(kwargs.get("messages"))
         prompt_risks = set(analyze_text(prompt_text))
-        is_stream = kwargs.get("stream", False)
 
         t0 = time.time()
         response = self._orig_create(*args, **kwargs)
@@ -551,11 +560,20 @@ def wrap(
         return payload
 
     def watched_create(*args: Any, **kwargs: Any) -> Any:
-        _check_budget()
+        is_stream = kwargs.get("stream", False)
+
+        if is_stream and agentwatch_enforcement_mode:
+            _log.warning(
+                "agentwatch: budget enforcement is not available for streaming calls "
+                "(token counts are unavailable until stream completion). "
+                "Streaming calls will not count toward session budget."
+            )
+
+        if not is_stream:
+            _check_budget()
 
         prompt_text = _extract_messages_text(kwargs.get("messages"))
         prompt_risks = set(analyze_text(prompt_text))
-        is_stream = kwargs.get("stream", False)
 
         t0 = time.time()
         response = orig_create(*args, **kwargs)

@@ -110,7 +110,7 @@ const worker: ExportedHandler<Env> = {
       const limitUsd = parseFloat(url.searchParams.get("limit_usd") || "0");
       if (!sessionId) return jsonError(400, "Missing session_id");
 
-      const tenantId = authenticateTenant(request, env);
+      const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") {
         return jsonError(500, "Tenant token map is not valid JSON.");
       }
@@ -170,38 +170,56 @@ const worker: ExportedHandler<Env> = {
       }
 
       if (event.type === "checkout.session.completed") {
-        const customerEmail = event.data?.object?.customer_email;
+        const customerEmail = event.data?.object?.customer_email as string | undefined;
+        const customerId = event.data?.object?.customer as string | undefined;
+        const subscriptionId = event.data?.object?.subscription as string | undefined;
 
-        if (customerEmail && env.RESEND_API_KEY) {
+        if (customerEmail) {
+          const newTenantId = `tenant_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
           const newTenantToken = `aw_live_${crypto.randomUUID().replace(/-/g, "")}`;
 
-          const emailHtml = `
-            <h2>Welcome to AgentWatch</h2>
-            <p>Your subscription is active. Here is your AgentWatch API key:</p>
-            <p><code>${newTenantToken}</code></p>
-            <p><strong>Next steps:</strong></p>
-            <ol>
-              <li>Install the SDK: <code>pip install aw-sdk</code></li>
-              <li>Pass your API key into <code>WatchedOpenAI(agentwatch_api_key="${newTenantToken}", ...)</code></li>
-              <li>Run your agent. Your dashboard and weekly reports will begin generating automatically.</li>
-            </ol>
-            <p>If you have any questions, reply to this email.</p>
-          `;
-
           ctx.waitUntil(
-            fetch("https://api.resend.com/emails", {
-              method: "POST",
-              headers: {
-                "Authorization": `Bearer ${env.RESEND_API_KEY}`,
-                "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
-                from: env.REPORT_FROM_EMAIL || "AgentWatch Onboarding <onboarding@agentwatch.dev>",
-                to: [customerEmail],
-                subject: "Welcome to AgentWatch - Your API Key Inside",
-                html: emailHtml
-              })
-            }).catch(() => {})
+            (async () => {
+              await env.KV.put(
+                `tenant:token:${newTenantToken}`,
+                JSON.stringify({
+                  tenantId: newTenantId,
+                  email: customerEmail,
+                  customerId: customerId || null,
+                  subscriptionId: subscriptionId || null,
+                  createdAt: new Date().toISOString(),
+                }),
+              );
+
+              if (env.RESEND_API_KEY) {
+                const emailHtml = `
+                  <h2>Welcome to AgentWatch</h2>
+                  <p>Your subscription is active. Here is your AgentWatch API key:</p>
+                  <p><code>${newTenantToken}</code></p>
+                  <p><strong>Next steps:</strong></p>
+                  <ol>
+                    <li>Install the SDK: <code>pip install aw-sdk</code></li>
+                    <li>Pass your API key into <code>WatchedOpenAI(agentwatch_api_key="${newTenantToken}", ...)</code></li>
+                    <li>Run your agent. Your dashboard and weekly reports will begin generating automatically.</li>
+                  </ol>
+                  <p>If you have any questions, reply to this email.</p>
+                `;
+
+                await fetch("https://api.resend.com/emails", {
+                  method: "POST",
+                  headers: {
+                    "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+                    "Content-Type": "application/json"
+                  },
+                  body: JSON.stringify({
+                    from: env.REPORT_FROM_EMAIL || "AgentWatch Onboarding <mohil.sharma@agent-watch.dev>",
+                    to: [customerEmail],
+                    subject: "Welcome to AgentWatch - Your API Key Inside",
+                    html: emailHtml
+                  })
+                }).catch(() => {});
+              }
+            })()
           );
         }
       }
@@ -214,7 +232,7 @@ const worker: ExportedHandler<Env> = {
         return jsonError(500, "Supabase config is missing.");
       }
 
-      const tenantId = authenticateTenant(request, env);
+      const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") {
         return jsonError(500, "Tenant token map is not valid JSON.");
       }
@@ -347,7 +365,7 @@ const worker: ExportedHandler<Env> = {
       return jsonError(404, "No AgentWatch proxy route matched this request.");
     }
 
-    const tenantId = authenticateTenant(request, env);
+    const tenantId = await authenticateTenant(request, env);
     if (tenantId === "CONFIG_ERROR") {
       return jsonError(500, "Tenant token map is not valid JSON.");
     }
@@ -461,15 +479,27 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   };
 }
 
-function authenticateTenant(request: Request, env: Env): string | null | "CONFIG_ERROR" {
+async function authenticateTenant(request: Request, env: Env): Promise<string | null | "CONFIG_ERROR"> {
   const token = parseBearerToken(request.headers.get("authorization"));
   if (!token) {
     return null;
   }
 
+  const kvResult = await env.KV.get(`tenant:token:${token}`);
+  if (kvResult) {
+    try {
+      const record = JSON.parse(kvResult) as { tenantId: string };
+      if (typeof record.tenantId === "string" && record.tenantId.length > 0) {
+        return record.tenantId;
+      }
+    } catch {
+      // Fall through to static map
+    }
+  }
+
   const tenantTokens = getTenantTokens(env);
   if (!tenantTokens) {
-    return "CONFIG_ERROR";
+    return kvResult ? null : "CONFIG_ERROR";
   }
 
   return constantTimeLookup(token, tenantTokens);

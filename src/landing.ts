@@ -467,7 +467,7 @@ response = client.chat.completions.<span class="func">create</span>(
                             <li class="flex items-center gap-3 text-sm text-gray-300"><svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg> Weekly Reports</li>
                             <li class="flex items-center gap-3 text-sm text-gray-300"><svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg> Anomaly Alerts</li>
                         </ul>
-                        <button onclick="alert('Stripe Integration Pending')" class="btn-magnetic w-full py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 font-semibold transition-all duration-300 hover:border-white/20">Select Starter</button>
+                        <a href="mailto:mohil.sharma@agent-watch.dev?subject=AgentWatch%20Starter%20Plan" class="btn-magnetic w-full py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 font-semibold transition-all duration-300 hover:border-white/20 text-center block">Select Starter</a>
                     </div>
 
                     <!-- Growth (Featured) -->
@@ -490,7 +490,7 @@ response = client.chat.completions.<span class="func">create</span>(
                             <li class="flex items-center gap-3 text-sm text-gray-300"><svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg> Advanced Anomaly Rules</li>
                             <li class="flex items-center gap-3 text-sm text-gray-300"><svg class="w-4 h-4 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg> Slack Webhook Alerts</li>
                         </ul>
-                        <button onclick="alert('Stripe Integration Pending')" class="btn-magnetic w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 font-semibold transition-all duration-300 shadow-lg shadow-blue-600/30 hover:shadow-blue-600/50 hover:-translate-y-0.5">Select Growth</button>
+                        <a href="mailto:mohil.sharma@agent-watch.dev?subject=AgentWatch%20Growth%20Plan" class="btn-magnetic w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 font-semibold transition-all duration-300 shadow-lg shadow-blue-600/30 hover:shadow-blue-600/50 hover:-translate-y-0.5 text-center block">Select Growth</a>
                     </div>
 
                     <!-- Scale -->
@@ -510,7 +510,7 @@ response = client.chat.completions.<span class="func">create</span>(
                             <li class="flex items-center gap-3 text-sm text-gray-300"><svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg> SOC 2 CC6.1 Audit Exports</li>
                             <li class="flex items-center gap-3 text-sm text-gray-300"><svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg> Custom Anomaly Models</li>
                         </ul>
-                        <button onclick="alert('Stripe Integration Pending')" class="btn-magnetic w-full py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 font-semibold transition-all duration-300 hover:border-white/20">Select Scale</button>
+                        <a href="mailto:mohil.sharma@agent-watch.dev?subject=AgentWatch%20Scale%20Plan" class="btn-magnetic w-full py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 font-semibold transition-all duration-300 hover:border-white/20 text-center block">Select Scale</a>
                     </div>
                 </div>
             </div>
@@ -529,7 +529,7 @@ response = client.chat.completions.<span class="func">create</span>(
                                 Start Free Audit
                                 <svg class="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
                             </a>
-                            <a href="mailto:hello@agentwatch.dev" class="px-8 py-4 rounded-2xl glass text-white font-semibold text-lg hover:bg-white/5 transition-all duration-300">Talk to Sales</a>
+                            <a href="mailto:mohil.sharma@agent-watch.dev" class="px-8 py-4 rounded-2xl glass text-white font-semibold text-lg hover:bg-white/5 transition-all duration-300">Talk to Sales</a>
                         </div>
                     </div>
                 </div>
@@ -557,7 +557,7 @@ response = client.chat.completions.<span class="func">create</span>(
                         <li><a href="#features" class="hover:text-white transition-colors">Features</a></li>
                         <li><a href="#pricing" class="hover:text-white transition-colors">Pricing</a></li>
                         <li><a href="#how-it-works" class="hover:text-white transition-colors">How it Works</a></li>
-                        <li><a href="mailto:hello@agentwatch.dev" class="hover:text-white transition-colors">Contact</a></li>
+                        <li><a href="mailto:mohil.sharma@agent-watch.dev" class="hover:text-white transition-colors">Contact</a></li>
                     </ul>
                 </div>
                 <div>
@@ -572,7 +572,7 @@ response = client.chat.completions.<span class="func">create</span>(
             <div class="w-full h-px bg-white/5 mb-6"></div>
             <div class="flex flex-col md:flex-row justify-between items-center gap-4">
                 <p class="text-xs text-gray-600">&copy; 2026 Mohil Sharma. All rights reserved.</p>
-                <p class="text-xs text-gray-600">Contact: <a href="mailto:mohil.sharma@agent-watch.dev" class="text-blue-400/60 hover:text-blue-400 transition-colors">hello@agentwatch.dev</a></p>
+                <p class="text-xs text-gray-600">Contact: <a href="mailto:mohil.sharma@agent-watch.dev" class="text-blue-400/60 hover:text-blue-400 transition-colors">mohil.sharma@agent-watch.dev</a></p>
             </div>
         </div>
     </footer>
@@ -630,7 +630,7 @@ response = client.chat.completions.<span class="func">create</span>(
                 <h3>1. Cancellations</h3>
                 <p>You may cancel your monthly or annual subscription at any time via the Stripe Billing Portal. Your service will remain active until the end of your current billing cycle.</p>
                 <h3>2. Refunds</h3>
-                <p>Because AgentWatch provisions high-availability infrastructure globally, we do not offer pro-rated refunds for mid-cycle cancellations. If you experience critical technical failures directly attributed to our proxy within your first 14 days, please contact hello@agentwatch.dev for a manual refund review.</p>
+                <p>Because AgentWatch provisions high-availability infrastructure globally, we do not offer pro-rated refunds for mid-cycle cancellations. If you experience critical technical failures directly attributed to our proxy within your first 14 days, please contact mohil.sharma@agent-watch.dev for a manual refund review.</p>
             </div>
         </div>
     </div>

@@ -17,7 +17,7 @@ custom_domain = true
 
 [vars]
 ANTHROPIC_VERSION = "2023-06-01"
-REPORT_FROM_EMAIL = "AgentWatch <hello@agentwatch.dev>"
+REPORT_FROM_EMAIL = "AgentWatch <mohil.sharma@agent-watch.dev>"
 REPORT_RECIPIENT_MAP = "{\"your_tenant\":\"recipient@example.com\"}"
 
 [[kv_namespaces]]

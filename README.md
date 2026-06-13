@@ -241,6 +241,28 @@ watched = wrap(client, agentwatch_api_key="aw_key", ...)
 - `AgentBudgetExceeded` — Raised when session budget is exceeded. Attributes: `session_id`, `spent`, `limit`.
 - `AgentBudgetCheckUnavailable` — Raised when `enforcement_fail_open=False` and budget check fails. Attributes: `session_id`, `reason`.
 
+## Known Limitations
+
+### Streaming Calls and Budget Enforcement
+
+Budget enforcement (`agentwatch_enforcement_mode=True`) is **not available for streaming calls** (`stream=True`). When streaming, token counts are only available after the stream completes, so the SDK cannot perform a pre-call budget check. Streaming calls will:
+
+- Still fire telemetry (model, latency, risks) — but with `prompt_tokens=0, completion_tokens=0`
+- **Not count toward the session budget**
+- Log a warning if `enforcement_mode=True`
+
+If you need budget enforcement, use non-streaming calls. This is an honest limitation of the architecture — token counts cannot be known before the LLM finishes generating.
+
+### Token Cost Estimation
+
+The budget check uses a conservative blended rate of **$3 per million tokens** for cost estimation. This means:
+
+- **gpt-4o-mini** ($0.15/MTok input) is overestimated by ~20x
+- **gpt-4o** ($2.50/MTok input) is estimated within ~1.2x
+- **claude-3-5-sonnet** ($3.00/MTok input) is estimated accurately
+
+For models cheaper than the blended rate, budget enforcement will trigger earlier than the actual dollar spend. This is by design — it is safer to over-enforce than under-enforce. If precise per-model pricing is required, use AgentWatch Cloud (managed tier).
+
 ## Pricing
 
 | Plan | Price | Projects | Features |
