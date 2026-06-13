@@ -4,6 +4,7 @@ import o200kBase from "js-tiktoken/ranks/o200k_base";
 import { analyzePayload } from "./classifier";
 import { handleScheduled } from "./cron";
 import { landingHtml } from "./landing";
+import { robotsTxt, sitemapXml, logoSocialSvg, faviconSvg } from "./seo";
 
 import { type Provider, type Env } from "./types";
 
@@ -102,6 +103,22 @@ const worker: ExportedHandler<Env> = {
           ...corsHeaders(env)
         }
       });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/robots.txt") {
+      return new Response(robotsTxt, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/sitemap.xml") {
+      return new Response(sitemapXml, { status: 200, headers: { "Content-Type": "application/xml; charset=utf-8" } });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/logo_social.svg") {
+      return new Response(logoSocialSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/favicon.svg") {
+      return new Response(faviconSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
     }
 
     if (request.method === "GET" && new URL(request.url).pathname === "/v1/budget-check") {

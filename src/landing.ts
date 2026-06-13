@@ -4,8 +4,25 @@ export const landingHtml = `<!DOCTYPE html>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AgentWatch | Prevent runaway LLM agent loops</title>
-    <meta name="description" content="AgentWatch stops runaway LLM agent loops from burning budget before it starts. Session tracking, budget enforcement, and anomaly detection.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="description" content="AgentWatch is an edge-deployed LLM governance platform that prevents runaway agent loops. Enforce strict API budgets, manage AI costs, and ensure compliance.">
     <meta name="theme-color" content="#080A12">
+    
+    <link rel="canonical" href="https://agent-watch.dev/">
+    
+    <!-- OpenGraph -->
+    <meta property="og:title" content="AgentWatch | Prevent runaway LLM agent loops">
+    <meta property="og:description" content="AgentWatch is an edge-deployed LLM governance platform that prevents runaway agent loops. Enforce strict API budgets, manage AI costs, and ensure compliance.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://agent-watch.dev/">
+    <meta property="og:image" content="https://agent-watch.dev/logo_social.svg">
+    
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="AgentWatch | Prevent runaway LLM agent loops">
+    <meta name="twitter:description" content="AgentWatch is an edge-deployed LLM governance platform that prevents runaway agent loops. Enforce strict API budgets, manage AI costs, and ensure compliance.">
+    <meta name="twitter:image" content="https://agent-watch.dev/logo_social.svg">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -80,6 +97,49 @@ export const landingHtml = `<!DOCTYPE html>
         .ticker-feed .ts { color: var(--text-muted); }
 
         .glass { background: rgba(13,17,23,0.65); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid var(--border); }
+        .glass:hover { border-color: var(--border-hover); }
+
+        .hero-glow { position: absolute; width: 500px; height: 500px; border-radius: 50%; filter: blur(120px); opacity: 0.12; pointer-events: none; }
+        .hero-glow-blue { background: var(--blue); top: 10%; left: -10%; animation: heroFloat 8s ease-in-out infinite; }
+        .hero-glow-purple { background: var(--purple); bottom: 10%; right: -5%; opacity: 0.08; animation: heroFloat 8s ease-in-out 3s infinite; }
+        @keyframes heroFloat { 0%,100% { transform: translate(0, 0); } 50% { transform: translate(15px, -10px); } }
+
+        .gradient-text { background: linear-gradient(135deg, var(--blue) 0%, var(--cyan) 40%, var(--purple) 70%, var(--blue) 100%); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: gradientShift 4s ease-in-out infinite; }
+        @keyframes gradientShift { 0%,100% { background-position: 0% center; } 50% { background-position: 200% center; } }
+
+        .hero-badge { position: relative; overflow: hidden; }
+        .hero-badge::after { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(63,185,80,0.15), transparent); animation: badgeShine 3s ease-in-out infinite; }
+        @keyframes badgeShine { 0% { left: -100%; } 50%,100% { left: 100%; } }
+
+        .hero-float { animation: heroFloatSoft 6s ease-in-out infinite; }
+        @keyframes heroFloatSoft { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
+
+        .hero-line { width: 60px; height: 2px; background: linear-gradient(90deg, var(--blue), var(--purple)); border-radius: 1px; opacity: 0; animation: lineReveal 0.8s ease-out 0.6s forwards; }
+        @keyframes lineReveal { to { opacity: 1; width: 60px; } }
+
+        .btn-glow { position: relative; overflow: hidden; }
+        .btn-glow::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%); opacity: 0; transition: opacity 0.3s; }
+        .btn-glow:hover::after { opacity: 1; }
+
+        .terminal-float { animation: terminalFloat 7s ease-in-out infinite; }
+        @keyframes terminalFloat { 0%,100% { transform: translateY(0px) rotate(0deg); } 50% { transform: translateY(-5px) rotate(0.3deg); } }
+
+        .card-accent { position: relative; }
+        .card-accent::before { content: ''; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent-color, var(--blue)), transparent); opacity: 0; transition: opacity 0.4s; }
+        .card-accent:hover::before { opacity: 0.6; }
+
+        @keyframes budgetPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(88,166,255,0.3); } 50% { box-shadow: 0 0 12px 2px rgba(88,166,255,0.15); } }
+        .budget-bar-active { animation: budgetPulse 3s ease-in-out infinite; }
+
+        .section-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 0 auto; max-width: 200px; }
+
+        .provider-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 6px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--text-dim); transition: all 0.3s; }
+        @media (hover: hover) { .provider-pill:hover { border-color: var(--border-hover); color: var(--text); background: rgba(255,255,255,0.05); } }
+
+        .cta-glow { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(ellipse at 50% 0%, rgba(88,166,255,0.08) 0%, transparent 60%); pointer-events: none; }
+
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        .float-subtle { animation: float 6s ease-in-out infinite; }
 
         .data-readout { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-dim); letter-spacing: 0.02em; }
         .data-readout .val { color: var(--text); font-weight: 600; }
@@ -119,6 +179,49 @@ export const landingHtml = `<!DOCTYPE html>
 
         .pricing-highlight { position: relative; }
         .pricing-highlight::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, var(--blue), var(--purple)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+        .pricing-glow { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(ellipse at 50% 0%, rgba(88,166,255,0.06) 0%, transparent 50%); pointer-events: none; }
+
+        .btn-primary { display: inline-flex; align-items: center; justify-content: center; padding: 10px 24px; border-radius: 6px; font-size: 13px; font-weight: 600; background: #fff; color: #000; transition: all 0.25s cubic-bezier(0.16,1,0.3,1); position: relative; overflow: hidden; }
+        .btn-primary:hover { background: #f0f0f0; transform: translateY(-1px); box-shadow: 0 4px 20px -4px rgba(255,255,255,0.15); }
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-secondary { display: inline-flex; align-items: center; justify-content: center; padding: 10px 24px; border-radius: 6px; font-size: 13px; font-weight: 500; background: transparent; color: var(--text-dim); border: 1px solid var(--border); transition: all 0.25s; }
+        .btn-secondary:hover { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,0.03); }
+
+        .btn-ghost { display: inline-flex; align-items: center; justify-content: center; padding: 10px 24px; border-radius: 6px; font-size: 13px; font-weight: 500; background: rgba(255,255,255,0.05); color: var(--text-dim); transition: all 0.25s; }
+        .btn-ghost:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+
+        .check-icon { color: var(--cyan); }
+
+        .price-tag { font-size: 3rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+        .price-tag .currency { font-size: 1.5rem; font-weight: 700; vertical-align: super; margin-right: 2px; opacity: 0.6; }
+        .price-tag .period { font-size: 0.875rem; font-weight: 400; color: var(--text-muted); margin-left: 4px; }
+
+        .founding-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 4px; font-size: 10px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; background: rgba(57,210,192,0.08); border: 1px solid rgba(57,210,192,0.15); color: var(--cyan); }
+
+        .pricing-divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 16px 0; }
+
+        .step-badge { transition: all 0.4s cubic-bezier(0.16,1,0.3,1); }
+        .step-card:hover .step-badge { box-shadow: 0 0 20px -4px var(--badge-glow, var(--blue)); transform: scale(1.1); }
+
+        .flow-line { position: relative; overflow: hidden; }
+        .flow-line::after { content: ''; position: absolute; top: 0; left: -30%; width: 30%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent); animation: flowPulse 2.5s ease-in-out infinite; }
+        .flow-line-d1::after { animation-delay: 0.8s; }
+        .flow-line-d2::after { animation-delay: 1.6s; }
+        @keyframes flowPulse { 0% { left: -30%; } 100% { left: 130%; } }
+
+        .arch-stat { opacity: 0; transform: translateY(8px); transition: all 0.5s cubic-bezier(0.16,1,0.3,1); }
+        .arch-stat.visible { opacity: 1; transform: translateY(0); }
+        .arch-stat-d1 { transition-delay: 0.15s; }
+        .arch-stat-d2 { transition-delay: 0.3s; }
+
+        .nav-scrolled { box-shadow: 0 4px 30px -8px rgba(0,0,0,0.4); }
+
+        .footer-link { position: relative; display: inline-block; }
+        .footer-link::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 0; height: 1px; background: var(--text-dim); transition: width 0.3s; }
+        .footer-link:hover::after { width: 100%; }
+
+        .section-gap { height: 1px; background: linear-gradient(90deg, transparent 0%, var(--border) 50%, transparent 100%); }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -132,52 +235,92 @@ export const landingHtml = `<!DOCTYPE html>
     <!-- ─── NAV ─── -->
     <nav class="fixed top-0 left-0 right-0 z-50" style="backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);background:rgba(8,10,18,0.82);border-bottom:1px solid var(--border);">
         <div class="max-w-6xl mx-auto px-5 md:px-6 h-14 flex items-center justify-between">
-            <a href="/" class="flex items-center gap-2.5 group">
-                <div class="w-7 h-7 rounded-md flex items-center justify-center" style="background:linear-gradient(135deg,var(--blue),var(--purple));">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <a href="/" class="flex items-center gap-3 group transition-transform duration-300 hover:scale-[1.02]">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center relative shadow-[0_0_15px_rgba(96,165,250,0.1)] group-hover:shadow-[0_0_20px_rgba(96,165,250,0.25)] transition-shadow duration-300" style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
+                    <svg width="26" height="26" viewBox="0 0 120 120" fill="none">
+                        <defs>
+                            <linearGradient id="ns" x1="20" y1="10" x2="100" y2="110" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#60A5FA"/>
+                                <stop offset="40%" stop-color="#A78BFA"/>
+                                <stop offset="100%" stop-color="#34D399"/>
+                            </linearGradient>
+                            <linearGradient id="nsf" x1="20" y1="10" x2="100" y2="110" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.12"/>
+                                <stop offset="50%" stop-color="#A78BFA" stop-opacity="0.08"/>
+                                <stop offset="100%" stop-color="#34D399" stop-opacity="0.05"/>
+                            </linearGradient>
+                            <linearGradient id="ne" x1="35" y1="45" x2="85" y2="75" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#34D399"/>
+                                <stop offset="50%" stop-color="#38BDF8"/>
+                                <stop offset="100%" stop-color="#A78BFA"/>
+                            </linearGradient>
+                            <radialGradient id="np" cx="50%" cy="45%" r="50%">
+                                <stop offset="0%" stop-color="#34D399"/>
+                                <stop offset="60%" stop-color="#06B6D4"/>
+                                <stop offset="100%" stop-color="#3B82F6"/>
+                            </radialGradient>
+                            <linearGradient id="npl" x1="15" y1="90" x2="105" y2="90" gradientUnits="userSpaceOnUse">
+                                <stop offset="0%" stop-color="#60A5FA" stop-opacity="0"/>
+                                <stop offset="20%" stop-color="#60A5FA"/>
+                                <stop offset="50%" stop-color="#A78BFA"/>
+                                <stop offset="80%" stop-color="#34D399"/>
+                                <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+                            </linearGradient>
+                            <filter id="ng"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        </defs>
+                        <path d="M60 12L18 30v24c0 24 17 40 42 48 25-8 42-24 42-48V30L60 12z" fill="url(#nsf)" stroke="url(#ns)" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M32 58c0 0 11-16 28-16s28 16 28 16-11 16-28 16-28-16-28-16z" fill="none" stroke="url(#ne)" stroke-width="2.5" stroke-linecap="round" filter="url(#ng)"/>
+                        <circle cx="60" cy="58" r="7" fill="url(#np)" opacity="0.9"/>
+                        <circle cx="60" cy="58" r="3.5" fill="#080A12"/>
+                        <circle cx="57" cy="55" r="1.5" fill="white" opacity="0.7"/>
+                        <path d="M18 92h12l4-8 6 16 6-12 4 8 6-6 4 4h16" stroke="url(#npl)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#ng)"/>
+                    </svg>
                 </div>
-                <span class="text-sm font-bold tracking-tight">AgentWatch</span>
+                <span class="text-[17px] font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-white/80 group-hover:to-white transition-colors drop-shadow-sm">AgentWatch</span>
             </a>
             <div class="hidden md:flex items-center gap-7">
                 <a href="#features" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Features</a>
                 <a href="#how-it-works" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">How it Works</a>
                 <a href="#pricing" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Pricing</a>
             </div>
-            <a href="#pricing" class="px-4 py-1.5 rounded-md text-[13px] font-semibold transition-all" style="background:var(--blue);color:#000;" data-cursor-hover>Get Started</a>
+            <button onclick="openModal('accessModal')" class="btn-primary" data-cursor-hover>Get Started</button>
         </div>
     </nav>
 
     <main class="flex-grow relative z-10">
 
         <!-- ═══ HERO ═══ -->
-        <section class="relative min-h-screen flex items-center pt-16 pb-20 px-5 md:px-6">
-            <div class="max-w-6xl mx-auto w-full grid lg:grid-cols-[1fr,420px] gap-10 lg:gap-16 items-center">
+        <section class="relative min-h-screen flex items-center pt-16 pb-20 px-5 md:px-6 overflow-hidden">
+            <div class="hero-glow hero-glow-blue"></div>
+            <div class="hero-glow hero-glow-purple"></div>
+            <div class="max-w-6xl mx-auto w-full grid lg:grid-cols-[1fr,420px] gap-10 lg:gap-16 items-center relative z-10">
                 <!-- Left: copy -->
                 <div>
-                    <div class="reveal section-label mb-6" style="color:var(--green);">
+                    <div class="reveal section-label mb-6 hero-badge" style="color:var(--green);">
                         <span class="dot" style="background:var(--green);"></span>
                         Edge Network Live
                     </div>
+                    <div class="hero-line mb-5"></div>
                     <h1 class="reveal reveal-d1 text-[2rem] sm:text-[2.6rem] md:text-[3.2rem] lg:text-[3.8rem] font-black leading-[1.08] tracking-tight mb-5">
-                        Stop runaway LLM agents from <span class="glitch" data-text="burning your budget." style="color:var(--blue);">burning your budget.</span>
+                        Stop runaway LLM agents from <span class="gradient-text">burning your budget.</span>
                     </h1>
                     <p class="reveal reveal-d2 text-[15px] md:text-base text-[var(--text-dim)] leading-relaxed max-w-lg mb-8">
                         Agent loops fail exponentially, not linearly. AgentWatch enforces strict server-side session budgets <strong class="text-[var(--text)]">before</strong> the API calls are ever made.
                     </p>
                     <div class="reveal reveal-d3 flex flex-col sm:flex-row gap-3">
-                        <a href="#pricing" class="px-6 py-3 rounded-md text-sm font-bold text-center transition-all" style="background:var(--blue);color:#000;" data-cursor-hover>
+                        <button onclick="openModal('accessModal')" class="btn-primary btn-glow" data-cursor-hover>
                             Start 48-Hour Audit →
-                        </a>
-                        <a href="#how-it-works" class="px-6 py-3 rounded-md text-sm font-semibold text-center glass text-[var(--text-dim)] hover:text-white transition-colors" data-cursor-hover>
+                        </button>
+                        <a href="#how-it-works" class="btn-secondary" data-cursor-hover>
                             See How It Works
                         </a>
                     </div>
                 </div>
 
                 <!-- Right: code + live feed -->
-                <div class="reveal reveal-d2 space-y-3">
+                <div class="reveal reveal-d2 space-y-3 hero-float">
                     <!-- Code block -->
-                    <div class="terminal-block">
+                    <div class="terminal-block terminal-float">
                         <div class="terminal-header">
                             <div class="terminal-dot" style="background:#FF5F57;"></div>
                             <div class="terminal-dot" style="background:#FEBC2E;"></div>
@@ -270,7 +413,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                 <div class="grid md:grid-cols-[1fr,1fr] gap-4 md:gap-5">
                     <!-- Left column: 2 stacked cards -->
                     <div class="space-y-4 md:space-y-5">
-                        <div class="reveal glass rounded-lg p-6 md:p-7 hover-lift" data-cursor-hover>
+                        <div class="reveal glass rounded-lg p-6 md:p-7 hover-lift card-accent" style="--accent-color:var(--blue);" data-cursor-hover>
                             <div class="flex items-start gap-4">
                                 <div class="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style="background:rgba(88,166,255,0.1);border:1px solid rgba(88,166,255,0.2);">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -281,7 +424,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                                 </div>
                             </div>
                         </div>
-                        <div class="reveal reveal-d1 glass rounded-lg p-6 md:p-7 hover-lift" data-cursor-hover>
+                        <div class="reveal reveal-d1 glass rounded-lg p-6 md:p-7 hover-lift card-accent" style="--accent-color:var(--purple);" data-cursor-hover>
                             <div class="flex items-start gap-4">
                                 <div class="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style="background:rgba(188,140,255,0.1);border:1px solid rgba(188,140,255,0.2);">
                                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
@@ -294,7 +437,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                         </div>
                     </div>
                     <!-- Right column: dashboard mockup -->
-                    <div class="reveal reveal-d2 glass rounded-lg p-5 md:p-6 hover-lift relative overflow-hidden" data-cursor-hover>
+                    <div class="reveal reveal-d2 glass rounded-lg p-5 md:p-6 hover-lift relative overflow-hidden card-accent" style="--accent-color:var(--cyan);" data-cursor-hover>
                         <div class="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px]" style="background:rgba(88,166,255,0.06);"></div>
                         <div class="relative z-10">
                             <div class="flex items-center justify-between mb-4">
@@ -306,19 +449,19 @@ response = client.chat.completions.<span class="fn">create</span>(
                             </div>
                             <div class="mb-4">
                                 <div class="flex justify-between text-[11px] text-[var(--text-muted)] mb-1.5">
-                                    <span>Budget</span><span class="text-[var(--text-dim)]">$1.42 / $2.00</span>
+                                    <span>Budget</span><span class="text-[var(--text-dim)]" id="budgetLabel">$1.42 / $2.00</span>
                                 </div>
-                                <div class="metric-bar">
-                                    <div class="metric-bar-fill" style="width:71%;background:linear-gradient(90deg,var(--blue),var(--purple));"></div>
+                                <div class="metric-bar budget-bar-active">
+                                    <div class="metric-bar-fill" id="budgetFill" style="width:0%;background:linear-gradient(90deg,var(--blue),var(--purple));"></div>
                                 </div>
                             </div>
                             <div class="grid grid-cols-3 gap-2 mb-4">
                                 <div class="rounded p-2 text-center" style="background:rgba(255,255,255,0.03);">
-                                    <div class="text-sm font-bold" style="color:var(--blue);">147</div>
+                                    <div class="text-sm font-bold" style="color:var(--blue);" id="iterCount">0</div>
                                     <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider">Iters</div>
                                 </div>
                                 <div class="rounded p-2 text-center" style="background:rgba(255,255,255,0.03);">
-                                    <div class="text-sm font-bold" style="color:var(--purple);">284K</div>
+                                    <div class="text-sm font-bold" style="color:var(--purple);" id="tokenCount">0</div>
                                     <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider">Tokens</div>
                                 </div>
                                 <div class="rounded p-2 text-center" style="background:rgba(255,255,255,0.03);">
@@ -337,7 +480,7 @@ response = client.chat.completions.<span class="fn">create</span>(
 
                 <!-- Bottom row: 2 cards -->
                 <div class="grid md:grid-cols-2 gap-4 md:gap-5 mt-4 md:mt-5">
-                    <div class="reveal glass rounded-lg p-6 md:p-7 flex items-start gap-4 hover-lift" data-cursor-hover>
+                    <div class="reveal glass rounded-lg p-6 md:p-7 flex items-start gap-4 hover-lift card-accent" style="--accent-color:var(--green);" data-cursor-hover>
                         <div class="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
                         </div>
@@ -346,7 +489,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                             <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">If AgentWatch infrastructure goes down, budget checks silently fail open. Our uptime never causes your outage.</p>
                         </div>
                     </div>
-                    <div class="reveal reveal-d1 glass rounded-lg p-6 md:p-7 flex items-start gap-4 hover-lift" data-cursor-hover>
+                    <div class="reveal reveal-d1 glass rounded-lg p-6 md:p-7 flex items-start gap-4 hover-lift card-accent" style="--accent-color:var(--amber);" data-cursor-hover>
                         <div class="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style="background:rgba(210,153,34,0.1);border:1px solid rgba(210,153,34,0.2);">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                         </div>
@@ -358,7 +501,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                 </div>
 
                 <!-- Anomaly detection card — full width, different layout -->
-                <div class="reveal mt-4 md:mt-5 glass rounded-lg p-6 md:p-7 hover-lift" data-cursor-hover>
+                <div class="reveal mt-4 md:mt-5 glass rounded-lg p-6 md:p-7 hover-lift card-accent" style="--accent-color:var(--red);" data-cursor-hover>
                     <div class="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
                         <div class="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.2);">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
@@ -377,6 +520,8 @@ response = client.chat.completions.<span class="fn">create</span>(
             </div>
         </section>
 
+        <div class="section-gap"></div>
+
         <!-- ═══ HOW IT WORKS ═══ -->
         <section id="how-it-works" class="relative z-10 py-20 md:py-28 px-5 md:px-6" style="background:rgba(255,255,255,0.015);">
             <div class="max-w-6xl mx-auto">
@@ -384,27 +529,31 @@ response = client.chat.completions.<span class="fn">create</span>(
                     <!-- Left: steps -->
                     <div>
                         <div class="section-label mb-3" style="color:var(--purple);"><span class="dot" style="background:var(--purple);"></span> How it Works</div>
-                        <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-10">Three steps to <span style="color:var(--blue);">zero runaway spend.</span></h2>
-                        <div class="space-y-3">
-                            <div class="reveal glass rounded-lg p-5 flex gap-4 items-start hover-lift" data-cursor-hover>
-                                <div class="w-8 h-8 rounded flex items-center justify-center shrink-0 text-xs font-bold" style="background:var(--blue);color:#000;">01</div>
-                                <div>
-                                    <h4 class="font-bold text-sm mb-1">Install the SDK</h4>
-                                    <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Two lines of code. Drop-in replacement for standard OpenAI/Anthropic clients. Works with your existing codebase.</p>
+                        <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-10">Three steps to <span class="gradient-text">zero runaway spend.</span></h2>
+                        <div class="relative">
+                            <!-- Vertical connecting line -->
+                            <div class="absolute left-[15px] top-8 bottom-8 w-px" style="background:linear-gradient(180deg, var(--blue), var(--purple), var(--cyan)); opacity:0.15;"></div>
+                            <div class="space-y-3 relative">
+                                <div class="reveal step-card glass rounded-lg p-5 flex gap-4 items-start hover-lift card-accent" style="--accent-color:var(--blue);" data-cursor-hover>
+                                    <div class="step-badge w-8 h-8 rounded flex items-center justify-center shrink-0 text-xs font-bold relative z-10" style="background:var(--blue);color:#000;--badge-glow:var(--blue);">01</div>
+                                    <div>
+                                        <h4 class="font-bold text-sm mb-1">Install the SDK</h4>
+                                        <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Two lines of code. Drop-in replacement for standard OpenAI/Anthropic clients. Works with your existing codebase.</p>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="reveal reveal-d1 glass rounded-lg p-5 flex gap-4 items-start hover-lift" data-cursor-hover>
-                                <div class="w-8 h-8 rounded flex items-center justify-center shrink-0 text-xs font-bold" style="background:var(--purple);color:#000;">02</div>
-                                <div>
-                                    <h4 class="font-bold text-sm mb-1">Route Traffic</h4>
-                                    <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Traffic flows through our ultra-low latency Cloudflare proxy for real-time validation and budget enforcement.</p>
+                                <div class="reveal reveal-d1 step-card glass rounded-lg p-5 flex gap-4 items-start hover-lift card-accent" style="--accent-color:var(--purple);" data-cursor-hover>
+                                    <div class="step-badge w-8 h-8 rounded flex items-center justify-center shrink-0 text-xs font-bold relative z-10" style="background:var(--purple);color:#000;--badge-glow:var(--purple);">02</div>
+                                    <div>
+                                        <h4 class="font-bold text-sm mb-1">Route Traffic</h4>
+                                        <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Traffic flows through our ultra-low latency Cloudflare proxy for real-time validation and budget enforcement.</p>
+                                    </div>
                                 </div>
-                            </div>
-                            <div class="reveal reveal-d2 glass rounded-lg p-5 flex gap-4 items-start hover-lift" data-cursor-hover>
-                                <div class="w-8 h-8 rounded flex items-center justify-center shrink-0 text-xs font-bold" style="background:var(--cyan);color:#000;">03</div>
-                                <div>
-                                    <h4 class="font-bold text-sm mb-1">Receive Reports</h4>
-                                    <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Automated weekly SOC 2 CC6.1 compliance and vulnerability exports delivered directly to your inbox.</p>
+                                <div class="reveal reveal-d2 step-card glass rounded-lg p-5 flex gap-4 items-start hover-lift card-accent" style="--accent-color:var(--cyan);" data-cursor-hover>
+                                    <div class="step-badge w-8 h-8 rounded flex items-center justify-center shrink-0 text-xs font-bold relative z-10" style="background:var(--cyan);color:#000;--badge-glow:var(--cyan);">03</div>
+                                    <div>
+                                        <h4 class="font-bold text-sm mb-1">Receive Reports</h4>
+                                        <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Automated weekly SOC 2 CC6.1 compliance and vulnerability exports delivered directly to your inbox.</p>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -419,37 +568,37 @@ response = client.chat.completions.<span class="fn">create</span>(
                                 <div class="space-y-3">
                                     <div class="flex items-center gap-3">
                                         <div class="w-20 text-right text-[11px] font-mono text-[var(--text-muted)]">SDK</div>
-                                        <div class="flex-grow h-px" style="background:linear-gradient(90deg,var(--blue),transparent);"></div>
+                                        <div class="flex-grow h-px flow-line" style="background:linear-gradient(90deg,var(--blue),transparent);"></div>
                                         <div class="px-2 py-1 rounded text-[10px] font-mono font-bold" style="background:rgba(88,166,255,0.1);border:1px solid rgba(88,166,255,0.2);color:var(--blue);">budget check</div>
-                                        <div class="flex-grow h-px" style="background:linear-gradient(90deg,transparent,var(--purple));"></div>
+                                        <div class="flex-grow h-px flow-line flow-line-d1" style="background:linear-gradient(90deg,transparent,var(--purple));"></div>
                                         <div class="w-20 text-[11px] font-mono text-[var(--text-muted)]">Edge Worker</div>
                                     </div>
                                     <div class="flex items-center gap-3">
                                         <div class="w-20 text-right text-[11px] font-mono text-[var(--text-muted)]"></div>
-                                        <div class="flex-grow h-px" style="background:linear-gradient(90deg,var(--cyan),transparent);"></div>
+                                        <div class="flex-grow h-px flow-line flow-line-d1" style="background:linear-gradient(90deg,var(--cyan),transparent);"></div>
                                         <div class="px-2 py-1 rounded text-[10px] font-mono font-bold" style="background:rgba(57,210,192,0.1);border:1px solid rgba(57,210,192,0.2);color:var(--cyan);">KV state</div>
-                                        <div class="flex-grow h-px" style="background:linear-gradient(90deg,transparent,var(--green));"></div>
+                                        <div class="flex-grow h-px flow-line flow-line-d2" style="background:linear-gradient(90deg,transparent,var(--green));"></div>
                                         <div class="w-20 text-[11px] font-mono text-[var(--text-muted)]">Cloudflare KV</div>
                                     </div>
                                     <div class="flex items-center gap-3">
                                         <div class="w-20 text-right text-[11px] font-mono text-[var(--text-muted)]"></div>
-                                        <div class="flex-grow h-px" style="background:linear-gradient(90deg,var(--amber),transparent);"></div>
+                                        <div class="flex-grow h-px flow-line flow-line-d2" style="background:linear-gradient(90deg,var(--amber),transparent);"></div>
                                         <div class="px-2 py-1 rounded text-[10px] font-mono font-bold" style="background:rgba(210,153,34,0.1);border:1px solid rgba(210,153,34,0.2);color:var(--amber);">telemetry</div>
-                                        <div class="flex-grow h-px" style="background:linear-gradient(90deg,transparent,var(--purple));"></div>
+                                        <div class="flex-grow h-px flow-line" style="background:linear-gradient(90deg,transparent,var(--purple));"></div>
                                         <div class="w-20 text-[11px] font-mono text-[var(--text-muted)]">Supabase</div>
                                     </div>
                                 </div>
                                 <div class="mt-5 pt-4 border-t border-[var(--border)]">
                                     <div class="grid grid-cols-3 gap-3">
-                                        <div class="text-center">
-                                            <div class="text-lg font-bold" style="color:var(--cyan);">< 1ms</div>
+                                        <div class="text-center arch-stat">
+                                            <div class="text-lg font-bold" style="color:var(--cyan);">&lt; 1ms</div>
                                             <div class="text-[10px] text-[var(--text-muted)] uppercase">Latency</div>
                                         </div>
-                                        <div class="text-center">
+                                        <div class="text-center arch-stat arch-stat-d1">
                                             <div class="text-lg font-bold" style="color:var(--green);">Fail-Open</div>
                                             <div class="text-[10px] text-[var(--text-muted)] uppercase">Resilience</div>
                                         </div>
-                                        <div class="text-center">
+                                        <div class="text-center arch-stat arch-stat-d2">
                                             <div class="text-lg font-bold" style="color:var(--amber);">90 Days</div>
                                             <div class="text-[10px] text-[var(--text-muted)] uppercase">Retention</div>
                                         </div>
@@ -466,12 +615,27 @@ response = client.chat.completions.<span class="fn">create</span>(
         <section class="relative z-10 py-12 md:py-16 px-5 md:px-6 border-y border-[var(--border)]">
             <div class="max-w-6xl mx-auto text-center">
                 <p class="reveal text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest mb-6">Supported Providers</p>
-                <div class="reveal reveal-d1 flex flex-wrap justify-center items-center gap-6 md:gap-10">
-                    <span class="text-sm font-bold text-[var(--text-dim)] hover:text-white transition-colors">OpenAI</span>
-                    <span class="text-sm font-bold text-[var(--text-dim)] hover:text-white transition-colors">Anthropic</span>
-                    <span class="text-sm font-bold text-[var(--text-dim)] hover:text-white transition-colors">Groq</span>
-                    <span class="text-sm font-bold text-[var(--text-dim)] hover:text-white transition-colors">xAI</span>
-                    <span class="text-sm font-bold text-[var(--text-dim)] hover:text-white transition-colors">Gemini</span>
+                <div class="reveal reveal-d1 flex flex-wrap justify-center items-center gap-3 md:gap-4">
+                    <span class="provider-pill" data-cursor-hover>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>
+                        OpenAI
+                    </span>
+                    <span class="provider-pill" data-cursor-hover>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                        Anthropic
+                    </span>
+                    <span class="provider-pill" data-cursor-hover>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                        Groq
+                    </span>
+                    <span class="provider-pill" data-cursor-hover>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+                        xAI
+                    </span>
+                    <span class="provider-pill" data-cursor-hover>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                        Gemini
+                    </span>
                 </div>
             </div>
         </section>
@@ -479,64 +643,84 @@ response = client.chat.completions.<span class="fn">create</span>(
         <!-- ═══ PRICING ═══ -->
         <section id="pricing" class="relative z-10 py-20 md:py-28 px-5 md:px-6">
             <div class="max-w-5xl mx-auto">
-                <div class="flex items-center gap-3 mb-3">
-                    <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Pricing</div>
+                <div class="text-center mb-12">
+                    <div class="reveal inline-flex items-center gap-3 mb-3">
+                        <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Pricing</div>
+                    </div>
+                    <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Transparent Pricing</h2>
+                    <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] max-w-md mx-auto">No hidden overages. Lock in founding member rates for life.</p>
+                    <div class="reveal reveal-d2 mt-4">
+                        <span class="founding-badge">✦ Founding Member Pricing — Limited Time</span>
+                    </div>
                 </div>
-                <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-2">Transparent Pricing</h2>
-                <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] mb-12">No hidden overages. Lock in founding member rates for life.</p>
 
-                <div class="grid md:grid-cols-3 gap-4 md:gap-5">
+                <div class="grid md:grid-cols-3 gap-4 md:gap-5 items-start">
                     <!-- Starter -->
-                    <div class="reveal glass rounded-lg p-6 flex flex-col hover-lift" data-cursor-hover>
-                        <div class="mb-4">
-                            <h3 class="text-sm font-bold mb-0.5">Starter</h3>
+                    <div class="reveal glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent" style="--accent-color:var(--cyan);" data-cursor-hover>
+                        <div class="mb-5">
+                            <h3 class="text-sm font-bold mb-1" style="color:var(--text);">Starter</h3>
                             <p class="text-[12px] text-[var(--text-muted)]">Single-project deployments</p>
                         </div>
-                        <div class="mb-4"><span class="text-[2rem] font-black">$299</span><span class="text-[var(--text-muted)] text-sm">/mo</span></div>
-                        <div class="h-px bg-[var(--border)] mb-4"></div>
-                        <ul class="space-y-2.5 mb-6 flex-grow text-[13px]">
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> 1 Active Project</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Sessions</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Weekly Reports</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Anomaly Alerts</li>
+                        <div class="mb-5">
+                            <span class="price-tag"><span class="currency">$</span>299<span class="period">/mo</span></span>
+                        </div>
+                        <div class="pricing-divider"></div>
+                        <ul class="space-y-3 mb-6 flex-grow text-[13px]">
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> 1 Active Project</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Sessions</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Weekly Reports</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Anomaly Alerts</li>
                         </ul>
-                        <a href="mailto:mohil.sharma@agent-watch.dev?subject=AgentWatch%20Starter%20Plan" class="w-full py-2.5 rounded-md text-sm font-semibold text-center transition-all" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);" data-cursor-hover>Select Starter</a>
+                        <button onclick="openModal('accessModal')" class="btn-ghost w-full" data-cursor-hover>Select Starter</button>
                     </div>
 
                     <!-- Growth (featured) -->
-                    <div class="reveal reveal-d1 glass rounded-lg p-6 flex flex-col relative pricing-highlight transform md:-translate-y-2" style="border-color:rgba(88,166,255,0.3);" data-cursor-hover>
-                        <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest" style="background:var(--blue);color:#000;">Most Popular</div>
-                        <div class="mb-4 mt-1">
-                            <h3 class="text-sm font-bold mb-0.5">Growth</h3>
+                    <div class="reveal reveal-d1 glass rounded-xl p-6 md:p-7 flex flex-col relative pricing-highlight transform md:-translate-y-2 card-accent" style="--accent-color:var(--purple);border-color:rgba(88,166,255,0.3);" data-cursor-hover>
+                        <div class="pricing-glow"></div>
+                        <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest" style="background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;box-shadow:0 4px 12px -2px rgba(88,166,255,0.3);">Most Popular</div>
+                        <div class="mb-5 mt-2">
+                            <h3 class="text-sm font-bold mb-1" style="color:var(--text);">Growth</h3>
                             <p class="text-[12px] text-[var(--text-muted)]">Multi-agent swarms</p>
                         </div>
-                        <div class="mb-4"><span class="text-[2rem] font-black">$699</span><span class="text-[var(--text-muted)] text-sm">/mo</span></div>
-                        <div class="h-px bg-[var(--border)] mb-4"></div>
-                        <ul class="space-y-2.5 mb-6 flex-grow text-[13px]">
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> 5 Active Projects</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Sessions</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Advanced Anomaly Rules</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Slack Webhook Alerts</li>
+                        <div class="mb-5">
+                            <span class="price-tag"><span class="currency">$</span>699<span class="period">/mo</span></span>
+                        </div>
+                        <div class="pricing-divider"></div>
+                        <ul class="space-y-3 mb-6 flex-grow text-[13px]">
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> 5 Active Projects</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Sessions</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Advanced Anomaly Rules</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Slack Webhook Alerts</li>
                         </ul>
-                        <a href="mailto:mohil.sharma@agent-watch.dev?subject=AgentWatch%20Growth%20Plan" class="w-full py-2.5 rounded-md text-sm font-bold text-center transition-all" style="background:var(--blue);color:#000;" data-cursor-hover>Select Growth</a>
+                        <button onclick="openModal('accessModal')" class="btn-primary w-full" data-cursor-hover>Select Growth</button>
                     </div>
 
                     <!-- Scale -->
-                    <div class="reveal reveal-d2 glass rounded-lg p-6 flex flex-col hover-lift" data-cursor-hover>
-                        <div class="mb-4">
-                            <h3 class="text-sm font-bold mb-0.5">Scale</h3>
+                    <div class="reveal reveal-d2 glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent" style="--accent-color:var(--purple);" data-cursor-hover>
+                        <div class="mb-5">
+                            <h3 class="text-sm font-bold mb-1" style="color:var(--text);">Scale</h3>
                             <p class="text-[12px] text-[var(--text-muted)]">Enterprise compliance</p>
                         </div>
-                        <div class="mb-4"><span class="text-[2rem] font-black">$1,499</span><span class="text-[var(--text-muted)] text-sm">/mo</span></div>
-                        <div class="h-px bg-[var(--border)] mb-4"></div>
-                        <ul class="space-y-2.5 mb-6 flex-grow text-[13px]">
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Projects</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Priority Support</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> SOC 2 CC6.1 Audit Exports</li>
-                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Models</li>
+                        <div class="mb-5">
+                            <span class="price-tag"><span class="currency">$</span>1,499<span class="period">/mo</span></span>
+                        </div>
+                        <div class="pricing-divider"></div>
+                        <ul class="space-y-3 mb-6 flex-grow text-[13px]">
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Projects</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Priority Support</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> SOC 2 CC6.1 Audit Exports</li>
+                            <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Models</li>
                         </ul>
-                        <a href="mailto:mohil.sharma@agent-watch.dev?subject=AgentWatch%20Scale%20Plan" class="w-full py-2.5 rounded-md text-sm font-semibold text-center transition-all" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);" data-cursor-hover>Select Scale</a>
+                        <button onclick="openModal('accessModal')" class="btn-ghost w-full" data-cursor-hover>Select Scale</button>
                     </div>
+                </div>
+
+                <!-- Trust bar -->
+                <div class="reveal reveal-d3 mt-10 flex flex-wrap justify-center items-center gap-6 md:gap-10 text-[12px] text-[var(--text-muted)]">
+                    <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> 48-Hour Free Audit</span>
+                    <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg> No Card Required</span>
+                    <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg> Cancel Anytime</span>
+                    <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Lock In Rates Forever</span>
                 </div>
             </div>
         </section>
@@ -545,13 +729,15 @@ response = client.chat.completions.<span class="fn">create</span>(
         <section class="relative z-10 py-20 md:py-28 px-5 md:px-6">
             <div class="max-w-3xl mx-auto text-center">
                 <div class="reveal glass rounded-lg p-8 md:p-12 relative overflow-hidden">
-                    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[400px] h-[200px] rounded-full blur-[100px]" style="background:rgba(88,166,255,0.06);"></div>
+                    <div class="cta-glow"></div>
+                    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[400px] h-[200px] rounded-full blur-[100px]" style="background:rgba(88,166,255,0.08);"></div>
+                    <div class="absolute bottom-0 left-1/4 w-[200px] h-[100px] rounded-full blur-[80px]" style="background:rgba(188,140,255,0.05);"></div>
                     <div class="relative z-10">
-                        <h2 class="text-[1.6rem] sm:text-[2rem] md:text-[2.4rem] font-black tracking-tight mb-4">Ready to stop <span style="color:var(--blue);">runaway agents?</span></h2>
+                        <h2 class="text-[1.6rem] sm:text-[2rem] md:text-[2.4rem] font-black tracking-tight mb-4">Ready to stop <span class="gradient-text">runaway agents?</span></h2>
                         <p class="text-[15px] text-[var(--text-dim)] mb-8 max-w-md mx-auto">Start your 48-hour free audit. No credit card required. See exactly how many tokens your agents are burning.</p>
                         <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                            <a href="#pricing" class="w-full sm:w-auto px-7 py-3 rounded-md text-sm font-bold text-center transition-all" style="background:var(--blue);color:#000;" data-cursor-hover>Start Free Audit →</a>
-                            <a href="mailto:mohil.sharma@agent-watch.dev" class="w-full sm:w-auto px-7 py-3 rounded-md text-sm font-semibold text-center glass text-[var(--text-dim)] hover:text-white transition-colors" data-cursor-hover>Talk to Sales</a>
+                            <button onclick="openModal('accessModal')" class="btn-primary" data-cursor-hover>Start Free Audit →</button>
+                            <a href="mailto:mohil.sharma@agent-watch.dev?subject=Sales%20Inquiry%20-%20AgentWatch" class="btn-secondary" data-cursor-hover>Talk to Sales</a>
                         </div>
                     </div>
                 </div>
@@ -564,29 +750,66 @@ response = client.chat.completions.<span class="fn">create</span>(
         <div class="max-w-6xl mx-auto px-5 md:px-6">
             <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-10 mb-8">
                 <div class="sm:col-span-2 md:col-span-2">
-                    <div class="flex items-center gap-2 mb-3">
-                        <div class="w-6 h-6 rounded flex items-center justify-center" style="background:linear-gradient(135deg,var(--blue),var(--purple));">
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-9 h-9 rounded-xl flex items-center justify-center shadow-[0_0_10px_rgba(96,165,250,0.05)]" style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.15);">
+                            <svg width="22" height="22" viewBox="0 0 120 120" fill="none">
+                                <defs>
+                                    <linearGradient id="fs" x1="20" y1="10" x2="100" y2="110" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#60A5FA"/>
+                                        <stop offset="40%" stop-color="#A78BFA"/>
+                                        <stop offset="100%" stop-color="#34D399"/>
+                                    </linearGradient>
+                                    <linearGradient id="fsf" x1="20" y1="10" x2="100" y2="110" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.12"/>
+                                        <stop offset="50%" stop-color="#A78BFA" stop-opacity="0.08"/>
+                                        <stop offset="100%" stop-color="#34D399" stop-opacity="0.05"/>
+                                    </linearGradient>
+                                    <linearGradient id="fe" x1="35" y1="45" x2="85" y2="75" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#34D399"/>
+                                        <stop offset="50%" stop-color="#38BDF8"/>
+                                        <stop offset="100%" stop-color="#A78BFA"/>
+                                    </linearGradient>
+                                    <radialGradient id="fp" cx="50%" cy="45%" r="50%">
+                                        <stop offset="0%" stop-color="#34D399"/>
+                                        <stop offset="60%" stop-color="#06B6D4"/>
+                                        <stop offset="100%" stop-color="#3B82F6"/>
+                                    </radialGradient>
+                                    <linearGradient id="fpl" x1="15" y1="90" x2="105" y2="90" gradientUnits="userSpaceOnUse">
+                                        <stop offset="0%" stop-color="#60A5FA" stop-opacity="0"/>
+                                        <stop offset="20%" stop-color="#60A5FA"/>
+                                        <stop offset="50%" stop-color="#A78BFA"/>
+                                        <stop offset="80%" stop-color="#34D399"/>
+                                        <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+                                    </linearGradient>
+                                    <filter id="fg"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                                </defs>
+                                <path d="M60 12L18 30v24c0 24 17 40 42 48 25-8 42-24 42-48V30L60 12z" fill="url(#fsf)" stroke="url(#fs)" stroke-width="2" stroke-linejoin="round"/>
+                                <path d="M32 58c0 0 11-16 28-16s28 16 28 16-11 16-28 16-28-16-28-16z" fill="none" stroke="url(#fe)" stroke-width="2.5" stroke-linecap="round" filter="url(#fg)"/>
+                                <circle cx="60" cy="58" r="7" fill="url(#fp)" opacity="0.9"/>
+                                <circle cx="60" cy="58" r="3.5" fill="#080A12"/>
+                                <circle cx="57" cy="55" r="1.5" fill="white" opacity="0.7"/>
+                                <path d="M18 92h12l4-8 6 16 6-12 4 8 6-6 4 4h16" stroke="url(#fpl)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#fg)"/>
+                            </svg>
                         </div>
-                        <span class="text-sm font-bold">AgentWatch</span>
+                        <span class="text-base font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">AgentWatch</span>
                     </div>
                     <p class="text-[13px] text-[var(--text-muted)] max-w-xs leading-relaxed">Proactive LLM governance. Prevent runaway agents, enforce budgets, and stay compliant — all at the edge.</p>
                 </div>
                 <div>
                     <h4 class="text-[11px] font-mono font-semibold text-[var(--text-dim)] uppercase tracking-wider mb-3">Product</h4>
                     <ul class="space-y-2 text-[13px] text-[var(--text-muted)]">
-                        <li><a href="#features" class="hover:text-white transition-colors">Features</a></li>
-                        <li><a href="#pricing" class="hover:text-white transition-colors">Pricing</a></li>
-                        <li><a href="#how-it-works" class="hover:text-white transition-colors">How it Works</a></li>
-                        <li><a href="mailto:mohil.sharma@agent-watch.dev" class="hover:text-white transition-colors">Contact</a></li>
+                        <li><a href="#features" class="footer-link hover:text-white transition-colors">Features</a></li>
+                        <li><a href="#pricing" class="footer-link hover:text-white transition-colors">Pricing</a></li>
+                        <li><a href="#how-it-works" class="footer-link hover:text-white transition-colors">How it Works</a></li>
+                        <li><a href="mailto:mohil.sharma@agent-watch.dev" class="footer-link hover:text-white transition-colors">Contact</a></li>
                     </ul>
                 </div>
                 <div>
                     <h4 class="text-[11px] font-mono font-semibold text-[var(--text-dim)] uppercase tracking-wider mb-3">Legal</h4>
                     <ul class="space-y-2 text-[13px] text-[var(--text-muted)]">
-                        <li><button onclick="openModal('privacyModal')" class="hover:text-white transition-colors text-left">Privacy Policy</button></li>
-                        <li><button onclick="openModal('termsModal')" class="hover:text-white transition-colors text-left">Terms & Conditions</button></li>
-                        <li><button onclick="openModal('refundModal')" class="hover:text-white transition-colors text-left">Refund Policy</button></li>
+                        <li><button onclick="openModal('privacyModal')" class="footer-link hover:text-white transition-colors text-left">Privacy Policy</button></li>
+                        <li><button onclick="openModal('termsModal')" class="footer-link hover:text-white transition-colors text-left">Terms & Conditions</button></li>
+                        <li><button onclick="openModal('refundModal')" class="footer-link hover:text-white transition-colors text-left">Refund Policy</button></li>
                     </ul>
                 </div>
             </div>
@@ -650,6 +873,42 @@ response = client.chat.completions.<span class="fn">create</span>(
                 <p>You may cancel your monthly or annual subscription at any time via the Stripe Billing Portal. Your service will remain active until the end of your current billing cycle.</p>
                 <h3 class="text-sm font-bold text-[var(--text)]">2. Refunds</h3>
                 <p>Because AgentWatch provisions high-availability infrastructure globally, we do not offer pro-rated refunds for mid-cycle cancellations. If you experience critical technical failures directly attributed to our proxy within your first 14 days, please contact mohil.sharma@agent-watch.dev for a manual refund review.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="accessModal" class="modal fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('accessModal')"></div>
+        <div class="modal-inner relative bg-[var(--surface)] border border-[var(--border)] rounded-lg w-full max-w-md max-h-[85vh] sm:max-h-[80vh] flex flex-col shadow-2xl text-left">
+            <div class="p-4 sm:p-5 border-b border-[var(--border)] flex justify-between items-center">
+                <h2 class="text-lg font-bold">Request Access</h2>
+                <button onclick="closeModal('accessModal')" class="text-[var(--text-muted)] hover:text-white p-1.5 rounded transition-colors" data-cursor-hover><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+            </div>
+            <div class="p-4 sm:p-5 overflow-y-auto text-[13px] text-[var(--text-dim)] leading-relaxed space-y-4">
+                <p>AgentWatch is currently onboarding enterprise pilots. Request access and we'll provision your API keys.</p>
+                <form action="mailto:mohil.sharma@agent-watch.dev?subject=AgentWatch Audit Request" method="post" enctype="text/plain" class="space-y-4">
+                    <div>
+                        <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Full Name</label>
+                        <input type="text" name="Name" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. Sam Altman">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Work Email</label>
+                        <input type="email" name="Email" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. sam@openai.com">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Company Name</label>
+                        <input type="text" name="Company" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. OpenAI">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Est. Monthly LLM Spend</label>
+                        <select name="Spend" class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                            <option value="<$5k">&lt;$5,000</option>
+                            <option value="$5k-$25k">$5,000 - $25,000</option>
+                            <option value="$25k+">$25,000+</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary w-full !mt-6" data-cursor-hover>Submit Request</button>
+                </form>
             </div>
         </div>
     </div>
@@ -810,11 +1069,55 @@ response = client.chat.completions.<span class="fn">create</span>(
             setInterval(addEvent, 2500);
         }
 
+        // ── Dashboard Animated Counters ──
+        const budgetFill = document.getElementById('budgetFill');
+        const budgetLabel = document.getElementById('budgetLabel');
+        const iterCount = document.getElementById('iterCount');
+        const tokenCount = document.getElementById('tokenCount');
+        if (budgetFill && iterCount && tokenCount) {
+            let currentBudget = 0;
+            const targetBudget = 71;
+            let currentIter = 0;
+            const targetIter = 147;
+            let currentTokens = 0;
+            const targetTokens = 284;
+            function animateCounters() {
+                const speed = 0.02;
+                currentBudget += (targetBudget - currentBudget) * speed;
+                currentIter += (targetIter - currentIter) * speed;
+                currentTokens += (targetTokens - currentTokens) * speed;
+                budgetFill.style.width = Math.round(currentBudget) + '%';
+                iterCount.textContent = Math.round(currentIter);
+                tokenCount.textContent = Math.round(currentTokens) + 'K';
+                if (Math.abs(currentBudget - targetBudget) > 0.5 || Math.abs(currentIter - targetIter) > 0.5) {
+                    requestAnimationFrame(animateCounters);
+                }
+            }
+            const dashObs = new IntersectionObserver(entries => {
+                if (entries[0].isIntersecting) { animateCounters(); dashObs.disconnect(); }
+            }, { threshold: 0.3 });
+            dashObs.observe(budgetFill.closest('.glass'));
+        }
+
         // ── Navbar scroll ──
         window.addEventListener('scroll', () => {
             const nav = document.querySelector('nav');
-            if (nav) nav.style.borderBottomColor = window.scrollY > 50 ? 'var(--border)' : 'transparent';
+            if (nav) {
+                if (window.scrollY > 50) {
+                    nav.classList.add('nav-scrolled');
+                    nav.style.borderBottomColor = 'var(--border)';
+                } else {
+                    nav.classList.remove('nav-scrolled');
+                    nav.style.borderBottomColor = 'transparent';
+                }
+            }
         });
+
+        // ── Architecture stats reveal ──
+        const archObs = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('.arch-stat').forEach(el => archObs.observe(el));
 
         // ── Smooth scroll ──
         document.querySelectorAll('a[href^="#"]').forEach(a => {
