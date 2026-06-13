@@ -3,6 +3,7 @@ import cl100kBase from "js-tiktoken/ranks/cl100k_base";
 import o200kBase from "js-tiktoken/ranks/o200k_base";
 import { analyzePayload } from "./classifier";
 import { handleScheduled } from "./cron";
+import { landingHtml } from "./landing";
 
 import { type Provider, type Env } from "./types";
 
@@ -88,6 +89,16 @@ const worker: ExportedHandler<Env> = {
 
     if (request.method === "GET" && new URL(request.url).pathname === "/healthz") {
       return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/") {
+      return new Response(landingHtml, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          ...corsHeaders(env)
+        }
+      });
     }
 
     if (request.method === "GET" && new URL(request.url).pathname === "/v1/budget-check") {
