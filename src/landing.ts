@@ -471,8 +471,8 @@ response = client.chat.completions.<span class="func">create</span>(
                     </div>
 
                     <!-- Growth (Featured) -->
-                    <div class="reveal reveal-delay-1 glass-card rounded-3xl p-8 flex flex-col border-blue-500/40 relative overflow-hidden transform md:-translate-y-4 shadow-2xl shadow-blue-500/10">
-                        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-purple-600 to-blue-600"></div>
+                    <div class="reveal reveal-delay-1 glass-card rounded-3xl p-8 flex flex-col border-blue-500/40 relative transform md:-translate-y-4 shadow-2xl shadow-blue-500/10">
+                        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-600 via-purple-600 to-blue-600 rounded-t-3xl"></div>
                         <div class="absolute -top-20 -right-20 w-40 h-40 bg-blue-500/10 blur-[60px] rounded-full"></div>
                         <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-blue-600 to-purple-600 text-white text-[10px] font-bold uppercase tracking-widest py-1.5 px-4 rounded-full shadow-lg shadow-blue-500/30">Most Popular</div>
                         <div class="mb-6 mt-2">
