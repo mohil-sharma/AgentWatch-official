@@ -300,4 +300,4 @@ MIT License. See [LICENSE](LICENSE).
 
 ## Contact
 
-hello@agentwatch.dev
+mohil.sharma@agent-watch.dev
