@@ -675,7 +675,7 @@ const worker: ExportedHandler<Env> = {
         return jsonError(400, "Invalid JSON payload.");
       }
 
-      let sessionId = typeof payload.session_id === "string" ? payload.session_id.slice(0, 100) : null;
+      let sessionId = typeof payload.session_id === "string" ? sanitizeSessionId(payload.session_id) : null;
       let iterationIndex = typeof payload.iteration_index === "number" && Number.isFinite(payload.iteration_index) ? payload.iteration_index : null;
       let cumulativeTokens: number | null = null;
       let promptTokens = typeof payload.prompt_tokens === "number" && Number.isFinite(payload.prompt_tokens) && payload.prompt_tokens >= 0 ? Math.floor(payload.prompt_tokens) : 0;
@@ -1147,14 +1147,43 @@ function validateRuntimeConfig(provider: Provider, env: Env): string | null {
 function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env): Request {
   const headers = new Headers(request.headers);
 
-  headers.delete("authorization");
-  headers.delete("host");
-  headers.delete("content-length");
-  headers.delete("cf-connecting-ip");
-  headers.delete("cf-ipcountry");
-  headers.delete("cf-ray");
-  headers.delete("x-forwarded-for");
-  headers.delete("x-forwarded-proto");
+  // Remove all potentially dangerous headers before forwarding to upstream provider.
+  // Only explicitly safe headers are kept; everything else is stripped.
+  const headersToDelete = [
+    // Auth — replaced with provider-specific key
+    "authorization",
+    // Host — must match upstream, not client
+    "host",
+    // Content-Length — recalculated by fetch
+    "content-length",
+    // Cloudflare-specific — should not leak to upstream
+    "cf-connecting-ip",
+    "cf-ipcountry",
+    "cf-ray",
+    "cf-worker",
+    "cf-ew-via",
+    // Forwarding headers — can be spoofed for IP/origin poisoning
+    "x-forwarded-for",
+    "x-forwarded-proto",
+    "x-forwarded-host",
+    "x-real-ip",
+    // AgentWatch internal headers — must not reach upstream
+    "x-agentwatch-session-id",
+    "x-agentwatch-budget-usd",
+    "x-agentwatch-fallback-provider",
+    "x-agentwatch-fallback-model",
+    // Cookies — session cookies from our domain must not leak upstream
+    "cookie",
+    // Transfer encoding — can cause request smuggling
+    "transfer-encoding",
+    // Request ID — could poison upstream logging
+    "x-request-id",
+    "x-amzn-requestid",
+  ];
+
+  for (const h of headersToDelete) {
+    headers.delete(h);
+  }
 
   if (route.provider === "openai") {
     headers.set("authorization", `Bearer ${env.OPENAI_API_KEY}`);
@@ -1905,7 +1934,7 @@ async function logAuthEvent(
         tenant_id: tenantId,
         event_type: eventType,
         subject,
-        ip_address: request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || null,
+        ip_address: request.headers.get("cf-connecting-ip") || null,
         user_agent: request.headers.get("user-agent") || null,
         details,
       }),
@@ -2052,6 +2081,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function sanitizeSessionId(raw: string): string | null {
+  // Strip control characters (newlines, tabs, null bytes, etc.) and truncate.
+  // Only allow alphanumeric, hyphens, underscores, and dots — safe for KV keys and log storage.
+  const cleaned = raw.replace(/[^a-zA-Z0-9_\-.]/g, "").slice(0, 100);
+  return cleaned.length > 0 ? cleaned : null;
+}
+
 function safeParseInt(value: string | null, fallback: number): number {
   if (value === null) return fallback;
   const n = parseInt(value, 10);
@@ -2073,8 +2109,16 @@ function jsonError(status: number, message: string): Response {
   );
 }
 
+let rateLimitWarningLogged = false;
+
 async function checkRateLimit(tenantId: string, env: Env): Promise<boolean> {
-  if (!env.RATE_LIMITER) return true;
+  if (!env.RATE_LIMITER) {
+    if (!rateLimitWarningLogged) {
+      console.warn("AgentWatch: RATE_LIMITER binding not configured. Rate limiting is disabled. Add a [[unsafe.bindings]] rate limiter to wrangler.toml.");
+      rateLimitWarningLogged = true;
+    }
+    return true;
+  }
   const { success } = await env.RATE_LIMITER.limit({ key: tenantId });
   return success;
 }
@@ -2088,15 +2132,36 @@ interface TeamBudgetStatus {
   status: string;
 }
 
+const budgetRpcInflight = new Map<string, Promise<string | null>>();
+
 async function getTeamRemainingBudget(env: Env, tenantId: string, team: string | null): Promise<number | null> {
   if (!team || !env.SUPABASE_URL) return null;
   const cacheKey = `t:${tenantId}:budget_status`;
+
   let budgetsJson = await env.KV.get(cacheKey);
   if (!budgetsJson) {
-    const result = await callRpc(env, "check_team_budgets", tenantId);
-    budgetsJson = JSON.stringify(result || []);
-    await env.KV.put(cacheKey, budgetsJson, { expirationTtl: 60 });
+    // Deduplicate concurrent RPCs for the same tenant
+    let inflight = budgetRpcInflight.get(cacheKey);
+    if (!inflight) {
+      inflight = (async () => {
+        try {
+          const result = await callRpc(env, "check_team_budgets", tenantId);
+          const json = JSON.stringify(result || []);
+          await env.KV.put(cacheKey, json, { expirationTtl: 60 });
+          return json;
+        } catch {
+          return null;
+        } finally {
+          budgetRpcInflight.delete(cacheKey);
+        }
+      })();
+      budgetRpcInflight.set(cacheKey, inflight);
+    }
+    budgetsJson = await inflight;
   }
+
+  if (!budgetsJson) return null;
+
   try {
     const budgets = JSON.parse(budgetsJson) as TeamBudgetStatus[];
     const tBudget = budgets.find(b => b.team === team);
@@ -2112,22 +2177,18 @@ function shouldFailover(status: number): boolean {
 }
 
 function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch | null {
-  const headerFallback = request.headers.get("x-agentwatch-fallback-provider");
-  let fallbackProvider: Provider | null = null;
-  const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini"]);
-  
-  if (headerFallback && allowedProviders.has(headerFallback)) {
-    fallbackProvider = headerFallback as Provider;
-  } else {
-    const fallbackMap: Record<Provider, Provider> = {
-      openai: "anthropic",
-      anthropic: "openai",
-      groq: "openai",
-      xai: "openai",
-      gemini: "openai",
-    };
-    fallbackProvider = fallbackMap[route.provider];
-  }
+  // Failover provider is determined server-side only. The x-agentwatch-fallback-provider
+  // header is NOT trusted — a malicious client could use it to route to an arbitrary
+  // provider and bypass access controls. The SDK sends this header for telemetry purposes,
+  // but the Worker ignores it for routing decisions.
+  const fallbackMap: Record<Provider, Provider> = {
+    openai: "anthropic",
+    anthropic: "openai",
+    groq: "openai",
+    xai: "openai",
+    gemini: "openai",
+  };
+  const fallbackProvider = fallbackMap[route.provider];
 
   if (!fallbackProvider) return null;
 

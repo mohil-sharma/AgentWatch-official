@@ -31,7 +31,7 @@ class_name = "SessionTracker"
 
 [[migrations]]
 tag = "v1"
-new_classes = ["SessionTracker"]
+new_sqlite_classes = ["SessionTracker"]
 
 [[unsafe.bindings]]
 name = "RATE_LIMITER"
