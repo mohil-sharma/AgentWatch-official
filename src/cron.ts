@@ -53,17 +53,31 @@ export async function handleScheduled(
 
       // Build email HTML
       const html = `
-        <h2>AgentWatch Weekly Compliance Report</h2>
-        <p>Tenant: <strong>${tenantId}</strong></p>
-        <p>Period: ${String(report.period_start || "").slice(0, 10)} to ${String(report.period_end || "").slice(0, 10)}</p>
-        <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px;">
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Total Requests</td><td>${summary?.total_requests ?? 0}</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Total Sessions</td><td>${summary?.total_sessions ?? 0}</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Total Tokens</td><td>${summary?.total_tokens ?? 0}</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Error Rate</td><td>${summary?.error_rate ?? 0}%</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Flagged Events</td><td>${summary?.flagged_count ?? 0}</td></tr>
-        </table>
-        <p style="margin-top:16px;"><a href="https://agent-watch.dev/v1/compliance/report?tenant_id=${tenantId}&format=html">View Full Report</a></p>
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #000000; padding: 40px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); border: 1px solid #333; color: #ffffff;">
+          <div style="text-align: center; margin-bottom: 32px;">
+            <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -1px; color: #ffffff;">AgentWatch</h1>
+            <p style="color: #a1a1aa; margin-top: 4px; font-size: 14px; text-transform: uppercase; letter-spacing: 1px;">Weekly Compliance Report</p>
+          </div>
+          
+          <p style="color: #a1a1aa; font-size: 15px; line-height: 1.6; margin-bottom: 24px;">Here is your automated telemetry and risk report for the period of <strong>${String(report.period_start || "").slice(0, 10)}</strong> to <strong>${String(report.period_end || "").slice(0, 10)}</strong>.</p>
+          
+          <div style="background-color: #111111; border-radius: 8px; padding: 24px; border: 1px solid #222;">
+            <table style="border-collapse: collapse; width: 100%; font-size: 15px;">
+              <tr><td style="padding: 12px 0; border-bottom: 1px solid #222; color: #71717a; font-weight: 500; width: 140px;">Total Requests</td><td style="padding: 12px 0; border-bottom: 1px solid #222; color: #e4e4e7; font-weight: 600; text-align: right;">${summary?.total_requests ?? 0}</td></tr>
+              <tr><td style="padding: 12px 0; border-bottom: 1px solid #222; color: #71717a; font-weight: 500;">Total Sessions</td><td style="padding: 12px 0; border-bottom: 1px solid #222; color: #e4e4e7; font-weight: 600; text-align: right;">${summary?.total_sessions ?? 0}</td></tr>
+              <tr><td style="padding: 12px 0; border-bottom: 1px solid #222; color: #71717a; font-weight: 500;">Tokens Processed</td><td style="padding: 12px 0; border-bottom: 1px solid #222; color: #58a6ff; font-weight: 600; text-align: right;">${Number(summary?.total_tokens ?? 0).toLocaleString()}</td></tr>
+              <tr><td style="padding: 12px 0; border-bottom: 1px solid #222; color: #71717a; font-weight: 500;">Error Rate</td><td style="padding: 12px 0; border-bottom: 1px solid #222; color: ${Number(summary?.error_rate ?? 0) > 5 ? '#ef4444' : '#10b981'}; font-weight: 600; text-align: right;">${summary?.error_rate ?? 0}%</td></tr>
+              <tr><td style="padding: 12px 0; color: #71717a; font-weight: 500;">Flagged Events</td><td style="padding: 12px 0; color: ${Number(summary?.flagged_count ?? 0) > 0 ? '#fbbf24' : '#e4e4e7'}; font-weight: 600; text-align: right;">${summary?.flagged_count ?? 0}</td></tr>
+            </table>
+          </div>
+
+          <div style="text-align: center; margin-top: 32px;">
+            <a href="https://agent-watch.dev/v1/compliance/report?tenant_id=${tenantId}&format=html" style="display: inline-block; background: #ffffff; color: #000000; font-weight: 600; font-size: 14px; text-decoration: none; padding: 12px 24px; border-radius: 6px; transition: opacity 0.2s;">View Full Dashboard</a>
+          </div>
+
+          <hr style="border: 0; border-top: 1px solid #333; margin: 40px 0 24px 0;">
+          <p style="color: #71717a; font-size: 12px; text-align: center; margin: 0;">Automated strictly by the AgentWatch telemetry queue.</p>
+        </div>
       `;
 
       await fetch("https://api.resend.com/emails", {

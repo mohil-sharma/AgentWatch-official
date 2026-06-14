@@ -65,10 +65,10 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <span class="text-sm font-bold tracking-tight">AgentWatch</span>
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD</span>
             </div>
-            <div class="flex items-center gap-3">
-                <span id="lastUpdated" class="text-[11px] font-mono" style="color:var(--text-muted);"></span>
-                <button onclick="showLogin()" class="text-[12px] px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Switch Key</button>
-                <button onclick="refreshAll()" class="text-[12px] px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Refresh</button>
+            <div class="flex items-center gap-2 sm:gap-3">
+                <span id="lastUpdated" class="hidden sm:inline text-[11px] font-mono" style="color:var(--text-muted);"></span>
+                <button onclick="showLogin()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Key</button>
+                <button onclick="refreshAll()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Refresh</button>
             </div>
         </div>
     </nav>
@@ -95,11 +95,12 @@ export const dashboardHtml = `<!DOCTYPE html>
         </div>
 
         <!-- Tabs -->
-        <div class="flex gap-2 mb-6">
-            <div class="tab active" onclick="showTab('sessions',this)">Sessions</div>
-            <div class="tab" onclick="showTab('anomalies',this)">Anomalies</div>
-            <div class="tab" onclick="showTab('trend',this)">Spend Trend</div>
-            <div class="tab" onclick="showTab('providers',this)">Providers</div>
+        <div class="flex gap-2 mb-6 overflow-x-auto pb-1" style="scrollbar-width:none;-ms-overflow-style:none;">
+            <style>.flex::-webkit-scrollbar { display: none; }</style>
+            <div class="tab active whitespace-nowrap" onclick="showTab('sessions',this)">Sessions</div>
+            <div class="tab whitespace-nowrap" onclick="showTab('anomalies',this)">Anomalies</div>
+            <div class="tab whitespace-nowrap" onclick="showTab('trend',this)">Spend Trend</div>
+            <div class="tab whitespace-nowrap" onclick="showTab('providers',this)">Providers</div>
         </div>
 
         <!-- Sessions Tab -->
@@ -184,16 +185,41 @@ export const dashboardHtml = `<!DOCTYPE html>
     let sessionsData = [];
     let AUTH_KEY = sessionStorage.getItem('agentwatch_key') || '';
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
         e.preventDefault();
         const val = document.getElementById('apiKeyInput').value.trim();
         if (!val) return false;
-        AUTH_KEY = val;
-        sessionStorage.setItem('agentwatch_key', val);
-        document.getElementById('loginOverlay').classList.add('hidden');
-        document.getElementById('loginOverlay').classList.remove('flex');
-        document.getElementById('loginOverlay').style.display = 'none';
-        refreshAll();
+        
+        const btn = document.querySelector('#loginForm button');
+        const origText = btn.textContent;
+        btn.textContent = 'Verifying...';
+        btn.style.opacity = '0.7';
+        btn.disabled = true;
+
+        try {
+            const resp = await fetch('/v1/dashboard/summary?days=1', { headers: { 'Authorization': 'Bearer ' + val } });
+            if (!resp.ok) {
+                document.getElementById('loginError').classList.remove('hidden');
+                btn.textContent = origText;
+                btn.style.opacity = '1';
+                btn.disabled = false;
+                return false;
+            }
+            
+            AUTH_KEY = val;
+            sessionStorage.setItem('agentwatch_key', val);
+            document.getElementById('loginOverlay').classList.add('hidden');
+            document.getElementById('loginOverlay').classList.remove('flex');
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('loginError').classList.add('hidden');
+            refreshAll();
+        } catch (err) {
+            document.getElementById('loginError').classList.remove('hidden');
+        } finally {
+            btn.textContent = origText;
+            btn.style.opacity = '1';
+            btn.disabled = false;
+        }
         return false;
     }
 
@@ -202,6 +228,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         el.style.display = 'flex';
         el.classList.remove('hidden');
         el.classList.add('flex');
+        document.getElementById('loginError').classList.add('hidden');
         sessionStorage.removeItem('agentwatch_key');
         AUTH_KEY = '';
     }

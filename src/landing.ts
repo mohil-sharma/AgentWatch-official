@@ -790,6 +790,68 @@ response = client.chat.completions.<span class="fn">create</span>(
                 </div>
             </div>
         </section>
+
+        <!-- ═══ FAQ ═══ -->
+        <section id="faq" class="relative z-10 py-20 md:py-28 px-5 md:px-6 border-t border-[var(--border)]" style="background:rgba(255,255,255,0.015);">
+            <div class="max-w-4xl mx-auto">
+                <div class="flex items-center justify-center gap-3 mb-4">
+                    <div class="section-label" style="color:var(--cyan);"><span class="dot" style="background:var(--cyan);"></span> Knowledge Base</div>
+                </div>
+                <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-12 text-center">Frequently Asked Questions</h2>
+                
+                <div class="space-y-4">
+                    <details class="reveal glass rounded-lg group overflow-hidden" style="transition: all 0.3s;" data-cursor-hover>
+                        <summary class="flex justify-between items-center cursor-pointer p-6 font-semibold text-base select-none outline-none">
+                            Does routing through AgentWatch add latency?
+                            <svg class="w-5 h-5 text-[var(--text-dim)] group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </summary>
+                        <div class="p-6 pt-0 text-[14px] text-[var(--text-dim)] leading-relaxed border-t border-[var(--border)] mt-2">
+                            No. AgentWatch is deployed globally across the Cloudflare Edge network. The latency overhead is typically sub-1ms, as our workers run in the same edge data centers as the cloud providers you are already querying.
+                        </div>
+                    </details>
+
+                    <details class="reveal reveal-d1 glass rounded-lg group overflow-hidden" style="transition: all 0.3s;" data-cursor-hover>
+                        <summary class="flex justify-between items-center cursor-pointer p-6 font-semibold text-base select-none outline-none">
+                            Can AgentWatch see our prompts and sensitive data?
+                            <svg class="w-5 h-5 text-[var(--text-dim)] group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </summary>
+                        <div class="p-6 pt-0 text-[14px] text-[var(--text-dim)] leading-relaxed border-t border-[var(--border)] mt-2">
+                            AgentWatch operates as a stateless proxy. Your prompts and completions stream directly to the providers. We only parse and log the non-sensitive token metadata required to enforce your budgets and detect loop anomalies. We are fully SOC 2 Type II compliant.
+                        </div>
+                    </details>
+
+                    <details class="reveal reveal-d2 glass rounded-lg group overflow-hidden" style="transition: all 0.3s;" data-cursor-hover>
+                        <summary class="flex justify-between items-center cursor-pointer p-6 font-semibold text-base select-none outline-none">
+                            What happens if AgentWatch infrastructure goes down?
+                            <svg class="w-5 h-5 text-[var(--text-dim)] group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </summary>
+                        <div class="p-6 pt-0 text-[14px] text-[var(--text-dim)] leading-relaxed border-t border-[var(--border)] mt-2">
+                            We use a "fail-open" architecture. In the highly unlikely event that our edge nodes fail to validate a budget in time, the traffic automatically bypasses the proxy and routes directly to your LLM provider. Our downtime will never cause your downtime.
+                        </div>
+                    </details>
+
+                    <details class="reveal reveal-d3 glass rounded-lg group overflow-hidden" style="transition: all 0.3s;" data-cursor-hover>
+                        <summary class="flex justify-between items-center cursor-pointer p-6 font-semibold text-base select-none outline-none">
+                            Do we need to rewrite our agent codebase?
+                            <svg class="w-5 h-5 text-[var(--text-dim)] group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </summary>
+                        <div class="p-6 pt-0 text-[14px] text-[var(--text-dim)] leading-relaxed border-t border-[var(--border)] mt-2">
+                            Not at all. The AgentWatch SDK is a 2-line drop-in replacement for the standard OpenAI and Anthropic clients. You simply initialize the <code>WatchedOpenAI</code> client with your AgentWatch API key, and your existing LangChain, AutoGen, or custom agent code continues working exactly as before.
+                        </div>
+                    </details>
+                    
+                    <details class="reveal glass rounded-lg group overflow-hidden" style="transition: all 0.3s;" data-cursor-hover>
+                        <summary class="flex justify-between items-center cursor-pointer p-6 font-semibold text-base select-none outline-none">
+                            What model providers do you support?
+                            <svg class="w-5 h-5 text-[var(--text-dim)] group-open:rotate-180 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </summary>
+                        <div class="p-6 pt-0 text-[14px] text-[var(--text-dim)] leading-relaxed border-t border-[var(--border)] mt-2">
+                            We natively support OpenAI, Anthropic, Google Gemini, Groq, and xAI. Our universal budget engine normalizes the cost tracking across all of them, meaning you can set a $5.00 session limit that works seamlessly even if your agent switches between GPT-4o and Claude 3.5.
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- ═══ FOOTER ═══ -->

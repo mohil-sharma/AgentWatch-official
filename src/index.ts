@@ -474,13 +474,54 @@ const worker: ExportedHandler<Env> = {
 
       const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const html = `
-        <h2>New AgentWatch Access Request</h2>
-        <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px;">
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Name</td><td style="padding:4px 0;">${esc(name)}</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Email</td><td style="padding:4px 0;"><a href="mailto:${esc(email)}">${esc(email)}</a></td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Company</td><td style="padding:4px 0;">${esc(company)}</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Est. Monthly Spend</td><td style="padding:4px 0;">${esc(spend || "Not specified")}</td></tr>
-        </table>
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9fafb; padding: 40px; border-radius: 12px;">
+          
+          <div style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;">
+            <!-- Header Section -->
+            <div style="background: linear-gradient(135deg, #1e3a8a, #3b82f6); padding: 30px 40px; text-align: center;">
+              <span style="background: rgba(255,255,255,0.2); color: #ffffff; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Hot Lead</span>
+              <h2 style="color: #ffffff; margin: 16px 0 0 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">New Access Request</h2>
+            </div>
+            
+            <!-- Body Section -->
+            <div style="padding: 40px;">
+              
+              <!-- Contact Details Group -->
+              <h3 style="color: #9ca3af; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; border-bottom: 1px solid #f3f4f6; padding-bottom: 8px; margin-bottom: 20px;">👤 Contact Information</h3>
+              <div style="margin-bottom: 32px;">
+                <div style="margin-bottom: 16px;">
+                  <span style="display: block; color: #6b7280; font-size: 13px; margin-bottom: 4px;">Full Name</span>
+                  <strong style="color: #111827; font-size: 18px;">${esc(name)}</strong>
+                </div>
+                <div>
+                  <span style="display: block; color: #6b7280; font-size: 13px; margin-bottom: 4px;">Work Email</span>
+                  <a href="mailto:${esc(email)}" style="color: #2563eb; font-size: 16px; text-decoration: none; font-weight: 600;">${esc(email)}</a>
+                </div>
+              </div>
+
+              <!-- Company Details Group -->
+              <h3 style="color: #9ca3af; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; border-bottom: 1px solid #f3f4f6; padding-bottom: 8px; margin-bottom: 20px;">🏢 Company Profile</h3>
+              <div>
+                <div style="margin-bottom: 16px;">
+                  <span style="display: block; color: #6b7280; font-size: 13px; margin-bottom: 4px;">Organization</span>
+                  <strong style="color: #111827; font-size: 18px;">${esc(company)}</strong>
+                </div>
+                <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; margin-top: 20px;">
+                  <span style="display: block; color: #065f46; font-size: 13px; margin-bottom: 4px;">Estimated Monthly AI Spend</span>
+                  <strong style="color: #059669; font-size: 24px;">${esc(spend || "Not specified")}</strong>
+                </div>
+              </div>
+              
+              <!-- Action Button -->
+              <div style="margin-top: 40px; text-align: center;">
+                <a href="mailto:${esc(email)}?subject=Re: AgentWatch Early Access" style="display: inline-block; background-color: #111827; color: #ffffff; text-decoration: none; font-weight: 600; padding: 14px 32px; border-radius: 8px; font-size: 15px;">Reply to Prospect</a>
+              </div>
+
+            </div>
+          </div>
+          
+          <p style="color: #9ca3af; font-size: 12px; margin-top: 24px; text-align: center;">Captured directly from the AgentWatch Edge Network</p>
+        </div>
       `;
 
       try {
@@ -601,16 +642,31 @@ const worker: ExportedHandler<Env> = {
 
               if (env.RESEND_API_KEY) {
                 const emailHtml = `
-                  <h2>Welcome to AgentWatch</h2>
-                  <p>Your subscription is active. Here is your AgentWatch API key:</p>
-                  <p><code>${newTenantToken}</code></p>
-                  <p><strong>Next steps:</strong></p>
-                  <ol>
-                    <li>Install the SDK: <code>pip install aw-sdk</code></li>
-                    <li>Pass your API key into <code>WatchedOpenAI(agentwatch_api_key="${newTenantToken}", ...)</code></li>
-                    <li>Run your agent. Your dashboard and weekly reports will begin generating automatically.</li>
-                  </ol>
-                  <p>If you have any questions, reply to this email.</p>
+                  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #000000; padding: 40px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); border: 1px solid #333; color: #ffffff;">
+                    <div style="text-align: center; margin-bottom: 32px;">
+                      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -1px; color: #ffffff;">AgentWatch</h1>
+                    </div>
+                    
+                    <h2 style="margin-top: 0; font-size: 20px; font-weight: 600;">Welcome aboard!</h2>
+                    <p style="color: #a1a1aa; font-size: 16px; line-height: 1.6;">Your subscription is now active. You are officially protected against runaway AI spend and provider outages.</p>
+                    
+                    <div style="background-color: #111111; border: 1px solid #222; border-radius: 8px; padding: 24px; margin: 32px 0;">
+                      <p style="margin-top: 0; color: #71717a; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Your API Key</p>
+                      <code style="display: block; background: #000; padding: 16px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 15px; color: #58a6ff; word-break: break-all; border: 1px solid #333;">${newTenantToken}</code>
+                    </div>
+
+                    <h3 style="font-size: 16px; font-weight: 600; margin-top: 32px; color: #e4e4e7;">Integration Guide</h3>
+                    <div style="background-color: #111111; border: 1px solid #222; border-radius: 8px; padding: 20px; margin-top: 16px;">
+                      <ol style="margin: 0; padding-left: 20px; color: #a1a1aa; line-height: 1.8; font-size: 15px;">
+                        <li style="margin-bottom: 12px;">Install the SDK via pip: <code style="background: #222; padding: 2px 6px; border-radius: 4px; color: #e4e4e7;">pip install agentwatch-sdk</code></li>
+                        <li style="margin-bottom: 12px;">Initialize your client: <code style="background: #222; padding: 2px 6px; border-radius: 4px; color: #e4e4e7;">WatchedOpenAI(agentwatch_api_key="aw_live_...")</code></li>
+                        <li>Run your agent. Your zero-trust budget enforcement and dashboard will immediately activate.</li>
+                      </ol>
+                    </div>
+
+                    <hr style="border: 0; border-top: 1px solid #333; margin: 40px 0 24px 0;">
+                    <p style="color: #71717a; font-size: 14px; text-align: center; margin: 0;">If you need assistance, simply reply directly to this email.</p>
+                  </div>
                 `;
 
                 await fetch("https://api.resend.com/emails", {
