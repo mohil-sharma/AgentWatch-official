@@ -417,7 +417,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                     <!-- Incident 1: Uber Runaway Spend -->
                     <div class="reveal reveal-d2 glass rounded-lg overflow-hidden hover-lift card-accent flex flex-col" style="--accent-color:var(--blue);" data-cursor-hover>
                         <div class="p-4 bg-black/40 border-b border-[var(--border)]">
-                            <img src="/insight_2.png" alt="Uncontrolled AI Spend Architecture" class="w-full h-auto rounded border border-white/5 shadow-lg">
+                            <img src="/insight_2.png?v=2" alt="Uncontrolled AI Spend Architecture" class="w-full h-auto rounded border border-white/5 shadow-lg">
                         </div>
                         <div class="p-6 md:p-8 flex-grow flex flex-col">
                             <div class="flex items-center gap-2 mb-4">
@@ -432,7 +432,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                     <!-- Incident 2: Anthropic Outage -->
                     <div class="reveal reveal-d3 glass rounded-lg overflow-hidden hover-lift card-accent flex flex-col" style="--accent-color:var(--cyan);" data-cursor-hover>
                         <div class="p-4 bg-black/40 border-b border-[var(--border)]">
-                            <img src="/insight_1.png" alt="Provider Failover Routing" class="w-full h-auto rounded border border-white/5 shadow-lg">
+                            <img src="/insight_1.png?v=2" alt="Provider Failover Routing" class="w-full h-auto rounded border border-white/5 shadow-lg">
                         </div>
                         <div class="p-6 md:p-8 flex-grow flex flex-col">
                             <div class="flex items-center gap-2 mb-4">
