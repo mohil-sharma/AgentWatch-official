@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS public.team_budgets (
   tenant_id TEXT NOT NULL,
   team TEXT NOT NULL,
   monthly_budget_usd NUMERIC(12,4) NOT NULL CHECK (monthly_budget_usd > 0),
-  alert_threshold_pct INTEGER NOT NULL DEFAULT 80 CHECK (alert_threshold_pct > 0 AND alert_alert_threshold_pct <= 100),
+  alert_threshold_pct INTEGER NOT NULL DEFAULT 80 CHECK (alert_threshold_pct > 0 AND alert_threshold_pct <= 100),
   hard_stop BOOLEAN NOT NULL DEFAULT false,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),

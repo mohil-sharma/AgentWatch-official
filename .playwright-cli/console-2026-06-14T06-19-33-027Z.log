@@ -1,0 +1,63 @@
+[     316ms] [WARNING] cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation @ https://cdn.tailwindcss.com/:63
+[     575ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8787/favicon.ico:0
+[    6403ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[    6405ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/spend-trend:0
+[    6405ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[    6405ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[    6408ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[   60537ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/spend-trend:0
+[   60541ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[   60541ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[   60542ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[   60544ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  120517ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  120518ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  120519ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  120519ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  120519ms] [ERROR] Failed to load resource: the server responded with a status of 500 () @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  122362ms] [WARNING] cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation @ https://cdn.tailwindcss.com/:63
+[  601961ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  601962ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  601963ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  601963ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  601963ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  602398ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  602399ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  602400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  602400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  602400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  662400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  662400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  662400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  662401ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  662401ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  722399ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  722400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  722401ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  722402ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  722402ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  782400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  782401ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  782401ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  782402ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  782402ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  842401ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  842405ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  842405ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  842406ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  842406ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  902398ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  902399ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  902400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  902400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  902401ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  962403ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  962405ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  962406ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  962406ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  962407ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[ 1022399ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[ 1022400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[ 1022400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[ 1022400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[ 1022400ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0

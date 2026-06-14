@@ -423,8 +423,9 @@ class WatchedOpenAI(_OpenAI):
         is_stream = kwargs.get("stream", False)
 
         if is_stream and self._enforcement_mode:
-            _log.debug(
-                "agentwatch: streaming call — performing pre-flight budget check"
+            _log.warning(
+                "agentwatch: streaming call — budget enforcement uses estimated tokens. "
+                "KV session budget will accumulate with estimates until stream completion."
             )
 
         if not is_stream or self._enforcement_mode:
@@ -438,7 +439,7 @@ class WatchedOpenAI(_OpenAI):
         latency = int((time.time() - t0) * 1000)
 
         if is_stream:
-            return self._wrap_stream(response, kwargs.get("model", "unknown"), latency, prompt_risks)
+            return self._wrap_stream(response, kwargs.get("model", "unknown"), latency, prompt_risks, prompt_text)
 
         completion_text = _extract_completion_text(response)
         completion_risks = set(analyze_text(completion_text))
@@ -464,6 +465,7 @@ class WatchedOpenAI(_OpenAI):
         model: str,
         start_latency: int,
         prompt_risks: Set[str],
+        prompt_text: str = "",
     ) -> Any:
         def _iter_with_telemetry():
             collected_text: List[str] = []
@@ -487,6 +489,10 @@ class WatchedOpenAI(_OpenAI):
                 completion_text = "".join(collected_text)
                 completion_risks = set(analyze_text(completion_text))
                 combined_risks = [tag for tag in TAG_ORDER if tag in (prompt_risks | completion_risks)]
+                if not prompt_tokens_est:
+                    prompt_tokens_est = max(1, len(prompt_text) // 4) if prompt_text else 0
+                if not completion_tokens_est:
+                    completion_tokens_est = max(1, len(completion_text) // 4) if completion_text else 0
                 payload = self._build_payload(
                     model=model,
                     latency_ms=latency,
@@ -595,8 +601,9 @@ def wrap(
         is_stream = kwargs.get("stream", False)
 
         if is_stream and agentwatch_enforcement_mode:
-            _log.debug(
-                "agentwatch: streaming call — performing pre-flight budget check"
+            _log.warning(
+                "agentwatch: streaming call — budget enforcement uses estimated tokens. "
+                "KV session budget will accumulate with estimates until stream completion."
             )
 
         if not is_stream or agentwatch_enforcement_mode:
@@ -610,7 +617,7 @@ def wrap(
         latency = int((time.time() - t0) * 1000)
 
         if is_stream:
-            return _wrap_stream(response, kwargs.get("model", "unknown"), latency, prompt_risks, logger, _build_payload)
+            return _wrap_stream(response, kwargs.get("model", "unknown"), latency, prompt_risks, logger, _build_payload, prompt_text)
 
         completion_text = _extract_completion_text(response)
         completion_risks = set(analyze_text(completion_text))
@@ -641,6 +648,7 @@ def _wrap_stream(
     prompt_risks: Set[str],
     logger: _AsyncLogger,
     build_payload: Any,
+    prompt_text: str = "",
 ) -> Any:
     def _iter_with_telemetry():
         collected_text: List[str] = []
@@ -664,6 +672,10 @@ def _wrap_stream(
             completion_text = "".join(collected_text)
             completion_risks = set(analyze_text(completion_text))
             combined_risks = [tag for tag in TAG_ORDER if tag in (prompt_risks | completion_risks)]
+            if not prompt_tokens_est:
+                prompt_tokens_est = max(1, len(prompt_text) // 4) if prompt_text else 0
+            if not completion_tokens_est:
+                completion_tokens_est = max(1, len(completion_text) // 4) if completion_text else 0
             payload = build_payload(
                 model=model,
                 latency_ms=latency,

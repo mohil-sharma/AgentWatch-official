@@ -886,28 +886,30 @@ response = client.chat.completions.<span class="fn">create</span>(
             </div>
             <div class="p-4 sm:p-5 overflow-y-auto text-[13px] text-[var(--text-dim)] leading-relaxed space-y-4">
                 <p>AgentWatch is currently onboarding enterprise pilots. Request access and we'll provision your API keys.</p>
-                <form action="mailto:mohil.sharma@agent-watch.dev?subject=AgentWatch Audit Request" method="post" enctype="text/plain" class="space-y-4">
+                <form id="accessForm" onsubmit="return handleAccessSubmit(event)" class="space-y-4">
                     <div>
                         <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Full Name</label>
-                        <input type="text" name="Name" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. Sam Altman">
+                        <input type="text" name="name" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. Sam Altman">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Work Email</label>
-                        <input type="email" name="Email" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. sam@openai.com">
+                        <input type="email" name="email" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. sam@openai.com">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Company Name</label>
-                        <input type="text" name="Company" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. OpenAI">
+                        <input type="text" name="company" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. OpenAI">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Est. Monthly LLM Spend</label>
-                        <select name="Spend" class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                        <select name="spend" class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors">
                             <option value="<$5k">&lt;$5,000</option>
                             <option value="$5k-$25k">$5,000 - $25,000</option>
                             <option value="$25k+">$25,000+</option>
                         </select>
                     </div>
-                    <button type="submit" class="btn-primary w-full !mt-6" data-cursor-hover>Submit Request</button>
+                    <div id="formError" class="hidden text-xs" style="color:var(--red);"></div>
+                    <div id="formSuccess" class="hidden text-xs" style="color:var(--green);">Request sent! We'll be in touch within 24 hours.</div>
+                    <button type="submit" id="formSubmitBtn" class="btn-primary w-full !mt-6" data-cursor-hover>Submit Request</button>
                 </form>
             </div>
         </div>
@@ -1132,6 +1134,38 @@ response = client.chat.completions.<span class="fn">create</span>(
         window.openModal = function(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; };
         window.closeModal = function(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; };
         document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.active').forEach(m => closeModal(m.id)); });
+
+        window.handleAccessSubmit = async function(e) {
+            e.preventDefault();
+            const form = document.getElementById('accessForm');
+            const btn = document.getElementById('formSubmitBtn');
+            const errEl = document.getElementById('formError');
+            const okEl = document.getElementById('formSuccess');
+            errEl.classList.add('hidden');
+            okEl.classList.add('hidden');
+
+            const data = Object.fromEntries(new FormData(form));
+            btn.textContent = 'Sending...';
+            btn.disabled = true;
+
+            try {
+                const resp = await fetch('/v1/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data),
+                });
+                if (!resp.ok) throw new Error('Failed');
+                okEl.classList.remove('hidden');
+                form.reset();
+            } catch {
+                errEl.textContent = 'Something went wrong. Please try again or email mohil.sharma@agent-watch.dev directly.';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.textContent = 'Submit Request';
+                btn.disabled = false;
+            }
+            return false;
+        };
     })();
     </script>
 </body>

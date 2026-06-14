@@ -238,6 +238,61 @@ const worker: ExportedHandler<Env> = {
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
+    if (request.method === "POST" && new URL(request.url).pathname === "/v1/contact") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const email = typeof body.email === "string" ? body.email.trim() : "";
+      const company = typeof body.company === "string" ? body.company.trim() : "";
+      const spend = typeof body.spend === "string" ? body.spend.trim() : "";
+
+      if (!name || !email || !company) {
+        return jsonError(400, "name, email, and company are required");
+      }
+
+      if (!env.RESEND_API_KEY) {
+        return jsonError(500, "Email service not configured");
+      }
+
+      const html = `
+        <h2>New AgentWatch Access Request</h2>
+        <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px;">
+          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Name</td><td style="padding:4px 0;">${name}</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Email</td><td style="padding:4px 0;"><a href="mailto:${email}">${email}</a></td></tr>
+          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Company</td><td style="padding:4px 0;">${company}</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Est. Monthly Spend</td><td style="padding:4px 0;">${spend || "Not specified"}</td></tr>
+        </table>
+      `;
+
+      try {
+        const resp = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>",
+            to: ["mohil.sharma@agent-watch.dev"],
+            replyTo: email,
+            subject: `AgentWatch Access Request — ${company}`,
+            html,
+          }),
+        });
+
+        if (!resp.ok) {
+          console.error("AgentWatch contact email failed", resp.status);
+          return jsonError(500, "Failed to send message");
+        }
+
+        return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+      } catch (err) {
+        console.error("AgentWatch contact email error", err);
+        return jsonError(500, "Failed to send message");
+      }
+    }
+
     if (request.method === "GET" && new URL(request.url).pathname === "/v1/budget-check") {
       const url = new URL(request.url);
       const sessionId = url.searchParams.get("session_id");
@@ -1388,8 +1443,9 @@ async function upsertTeamBudget(env: Env, tenantId: string, team: string, monthl
 async function callRpc(env: Env, functionName: string, tenantId: string, ...args: (string | number)[]): Promise<unknown> {
   const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${functionName}`;
   const params: Record<string, string> = { tenant_id_param: tenantId };
-  if (args.length > 0 && typeof args[0] === "number") {
-    params.days_back = String(args[0]);
+  if (args.length > 0) {
+    if (typeof args[0] === "number") params.days_back = String(args[0]);
+    if (typeof args[0] === "string") params.team_param = args[0];
   }
 
   const controller = new AbortController();
@@ -1535,6 +1591,11 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
   }
 
   if (!fallbackProvider) return null;
+
+  // FALLBACK_ keys serve as a feature toggle: if set, failover is enabled.
+  // buildUpstreamRequest uses the primary provider's key, so failover only
+  // avoids rate limits when routing to a DIFFERENT provider (e.g. Anthropic -> OpenAI).
+  // Same-provider failover (e.g. OpenAI primary -> OpenAI fallback) uses the same key.
 
   const fallbackKeyMap: Record<Provider, string | undefined> = {
     openai: env.FALLBACK_OPENAI_API_KEY,

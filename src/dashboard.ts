@@ -67,6 +67,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             </div>
             <div class="flex items-center gap-3">
                 <span id="lastUpdated" class="text-[11px] font-mono" style="color:var(--text-muted);"></span>
+                <button onclick="showLogin()" class="text-[12px] px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Switch Key</button>
                 <button onclick="refreshAll()" class="text-[12px] px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Refresh</button>
             </div>
         </div>
@@ -154,14 +155,77 @@ export const dashboardHtml = `<!DOCTYPE html>
         </div>
     </main>
 
+    <!-- Login Overlay -->
+    <div id="loginOverlay" class="fixed inset-0 z-[100] flex items-center justify-center" style="background:var(--bg);">
+        <div class="stat-card max-w-sm w-full mx-4 p-8 text-center">
+            <div class="mb-6">
+                <svg width="40" height="40" viewBox="0 0 120 120" fill="none" class="mx-auto mb-4">
+                    <path d="M60 12L18 30v24c0 24 17 40 42 48 25-8 42-24 42-48V30L60 12z" fill="rgba(88,166,255,0.1)" stroke="rgba(88,166,255,0.6)" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="60" cy="58" r="7" fill="rgba(88,166,255,0.6)"/>
+                    <circle cx="60" cy="58" r="3.5" fill="#080A12"/>
+                </svg>
+                <h2 class="text-lg font-bold mb-1">AgentWatch Dashboard</h2>
+                <p class="text-xs" style="color:var(--text-muted);">Enter your API key to continue</p>
+            </div>
+            <form id="loginForm" onsubmit="return handleLogin(event)">
+                <input type="text" id="apiKeyInput" placeholder="aw_live_..." autocomplete="off"
+                    class="w-full px-3 py-2.5 rounded text-sm font-mono mb-3 outline-none"
+                    style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text);"
+                    onfocus="this.style.borderColor='var(--blue)'" onblur="this.style.borderColor='var(--border)'">
+                <button type="submit" class="w-full py-2.5 rounded text-sm font-semibold"
+                    style="background:var(--blue);color:#000;cursor:pointer;">Open Dashboard</button>
+            </form>
+            <p id="loginError" class="text-xs mt-3 hidden" style="color:var(--red);">Invalid API key or connection failed</p>
+        </div>
+    </div>
+
     <script>
     let currentTab = 'sessions';
     let sessionsData = [];
+    let AUTH_KEY = sessionStorage.getItem('agentwatch_key') || '';
+
+    function handleLogin(e) {
+        e.preventDefault();
+        const val = document.getElementById('apiKeyInput').value.trim();
+        if (!val) return false;
+        AUTH_KEY = val;
+        sessionStorage.setItem('agentwatch_key', val);
+        document.getElementById('loginOverlay').classList.add('hidden');
+        document.getElementById('loginOverlay').classList.remove('flex');
+        document.getElementById('loginOverlay').style.display = 'none';
+        refreshAll();
+        return false;
+    }
+
+    function showLogin() {
+        const el = document.getElementById('loginOverlay');
+        el.style.display = 'flex';
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        sessionStorage.removeItem('agentwatch_key');
+        AUTH_KEY = '';
+    }
+
+    if (!AUTH_KEY) {
+        // Key from URL: /v1/dashboard?key=aw_live_xxx
+        const urlKey = new URLSearchParams(window.location.search).get('key');
+        if (urlKey) {
+            AUTH_KEY = urlKey;
+            sessionStorage.setItem('agentwatch_key', urlKey);
+            document.getElementById('loginOverlay').style.display = 'none';
+        }
+    }
 
     async function tryApi(path) {
+        if (!AUTH_KEY) return null;
         try {
-            const resp = await fetch('/v1' + path);
-            if (!resp.ok) return null;
+            const resp = await fetch('/v1' + path, {
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) {
+                if (resp.status === 401) { showLogin(); return null; }
+                return null;
+            }
             return await resp.json();
         } catch { return null; }
     }
@@ -287,13 +351,17 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     function refreshAll() {
+        if (!AUTH_KEY) return;
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
         Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders()])
             .then(() => { document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString(); })
             .catch(() => { document.getElementById('lastUpdated').textContent = 'Refresh failed'; });
     }
 
-    refreshAll();
+    if (AUTH_KEY) {
+        document.getElementById('loginOverlay').style.display = 'none';
+        refreshAll();
+    }
     setInterval(refreshAll, 60000);
     </script>
 </body>

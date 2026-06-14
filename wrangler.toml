@@ -13,7 +13,11 @@ custom_domain = true
 # - SUPABASE_SERVICE_ROLE_KEY
 # - RESEND_API_KEY
 # - TENANT_TOKEN_MAP
+# - FALLBACK_OPENAI_API_KEY (used as feature toggle for provider failover routing)
+# - FALLBACK_ANTHROPIC_API_KEY
 
+[triggers]
+crons = ["0 8 * * 1"]
 
 [vars]
 ANTHROPIC_VERSION = "2023-06-01"
@@ -23,3 +27,7 @@ REPORT_RECIPIENT_MAP = "{\"your_tenant\":\"recipient@example.com\"}"
 [[kv_namespaces]]
 binding = "KV"
 id = "7c32fe80106a4be188b5eb7e86017190"
+
+[[queues.producers]]
+binding = "TELEMETRY_QUEUE"
+queue = "agentwatch-telemetry"

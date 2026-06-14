@@ -5,6 +5,11 @@ import { analyzeText, type RiskTag } from "./classifier.js";
 import { AgentBudgetExceeded, AgentBudgetCheckUnavailable } from "./errors.js";
 import { INGEST_URL } from "./index.js";
 
+function estimateTokens(text: string): number {
+  if (!text) return 0;
+  return Math.ceil(text.length / 3.5);
+}
+
 export class WatchedOpenAI extends OpenAI {
   private logger: AsyncLogger;
   private _awProject: string | null;
@@ -136,7 +141,7 @@ export class WatchedOpenAI extends OpenAI {
       const latency = Date.now() - t0;
 
       if (isStream) {
-        return this.wrapStream(response, model, latency, promptRisks);
+        return this.wrapStream(response, model, latency, promptRisks, promptText);
       }
 
       await this.nextIteration();
@@ -153,7 +158,7 @@ export class WatchedOpenAI extends OpenAI {
     };
   }
 
-  private wrapStream(stream: any, model: string, startLatency: number, promptRisks: Set<string>): any {
+  private wrapStream(stream: any, model: string, startLatency: number, promptRisks: Set<string>, promptText: string): any {
     const self = this;
     const collectedText: string[] = [];
     let promptTokensEst = 0;
@@ -177,6 +182,8 @@ export class WatchedOpenAI extends OpenAI {
         const completionText = collectedText.join("");
         const completionRisks = new Set(analyzeText(completionText));
         const combinedRisks: string[] = Array.from(new Set([...promptRisks, ...completionRisks]));
+        if (!promptTokensEst) promptTokensEst = estimateTokens(promptText);
+        if (!completionTokensEst) completionTokensEst = estimateTokens(completionText);
         self.logger.submit(self.buildPayload(model, latency, promptTokensEst, completionTokensEst, combinedRisks));
       }
     })();
