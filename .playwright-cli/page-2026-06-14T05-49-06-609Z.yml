@@ -1,0 +1,62 @@
+- generic [active] [ref=e1]:
+  - navigation [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - img [ref=e5]
+        - generic [ref=e9]: AgentWatch
+        - generic [ref=e10]: DASHBOARD
+      - generic [ref=e11]:
+        - generic [ref=e12]: Updated 11:18:20
+        - button "Refresh" [ref=e13] [cursor=pointer]
+  - main [ref=e14]:
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - generic [ref=e17]: Total Spend
+        - generic [ref=e18]: $1247.83
+      - generic [ref=e19]:
+        - generic [ref=e20]: Requests
+        - generic [ref=e21]: 28,419
+      - generic [ref=e22]:
+        - generic [ref=e23]: Sessions
+        - generic [ref=e24]: "342"
+      - generic [ref=e25]:
+        - generic [ref=e26]: Error Rate
+        - generic [ref=e27]: 0.12%
+    - generic [ref=e28]:
+      - generic [ref=e29] [cursor=pointer]: Sessions
+      - generic [ref=e30] [cursor=pointer]: Anomalies
+      - generic [ref=e31] [cursor=pointer]: Spend Trend
+      - generic [ref=e32] [cursor=pointer]: Providers
+    - generic [ref=e140]:
+      - generic [ref=e142]:
+        - generic [ref=e143]:
+          - generic [ref=e144]: RUNAWAY
+          - generic [ref=e145]: ci-run-447
+          - generic [ref=e146]: payments-eng
+        - generic [ref=e147]:
+          - generic [ref=e148]: iter 47 · 1.82x growth
+          - generic [ref=e149]: 14/06/2026, 08:44:22
+      - generic [ref=e151]:
+        - generic [ref=e152]:
+          - generic [ref=e153]: RUNAWAY
+          - generic [ref=e154]: ses_8f2k9x3m
+          - generic [ref=e155]: data-science
+        - generic [ref=e156]:
+          - generic [ref=e157]: iter 23 · 1.55x growth
+          - generic [ref=e158]: 14/06/2026, 06:38:11
+      - generic [ref=e160]:
+        - generic [ref=e161]:
+          - generic [ref=e162]: WARNING
+          - generic [ref=e163]: prod-agent-12
+          - generic [ref=e164]: backend
+        - generic [ref=e165]:
+          - generic [ref=e166]: iter 89 · 1.43x growth
+          - generic [ref=e167]: 14/06/2026, 04:11:55
+      - generic [ref=e169]:
+        - generic [ref=e170]:
+          - generic [ref=e171]: RUNAWAY
+          - generic [ref=e172]: research-bot-7
+          - generic [ref=e173]: data-science
+        - generic [ref=e174]:
+          - generic [ref=e175]: iter 12 · 1.61x growth
+          - generic [ref=e176]: 13/06/2026, 23:57:03

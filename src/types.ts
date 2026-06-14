@@ -22,4 +22,9 @@ export interface Env {
   SLACK_WEBHOOK_URL?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   TELEMETRY_QUEUE?: Queue<any>;
+  FALLBACK_OPENAI_API_KEY?: string;
+  FALLBACK_ANTHROPIC_API_KEY?: string;
+  FALLBACK_GROQ_API_KEY?: string;
+  FALLBACK_XAI_API_KEY?: string;
+  FALLBACK_GEMINI_API_KEY?: string;
 }

@@ -1,0 +1,44 @@
+- generic [active] [ref=e1]:
+  - navigation [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - img [ref=e5]
+        - generic [ref=e9]: AgentWatch
+        - generic [ref=e10]: DASHBOARD
+      - button "Refresh" [ref=e12] [cursor=pointer]
+  - main [ref=e13]:
+    - generic [ref=e14]:
+      - generic [ref=e15]:
+        - generic [ref=e16]: Total Spend
+        - generic [ref=e17]: "--"
+      - generic [ref=e18]:
+        - generic [ref=e19]: Requests
+        - generic [ref=e20]: "--"
+      - generic [ref=e21]:
+        - generic [ref=e22]: Sessions
+        - generic [ref=e23]: "--"
+      - generic [ref=e24]:
+        - generic [ref=e25]: Error Rate
+        - generic [ref=e26]: "--"
+    - generic [ref=e27]:
+      - generic [ref=e28] [cursor=pointer]: Sessions
+      - generic [ref=e29] [cursor=pointer]: Anomalies
+      - generic [ref=e30] [cursor=pointer]: Spend Trend
+      - generic [ref=e31] [cursor=pointer]: Providers
+    - generic [ref=e33]:
+      - generic [ref=e34]:
+        - generic [ref=e35]: Session Cost Breakdown
+        - generic [ref=e36]: Last 7 days
+      - table [ref=e37]:
+        - rowgroup [ref=e38]:
+          - row "Session Team Provider Model Cost Requests Tokens" [ref=e39]:
+            - columnheader "Session" [ref=e40] [cursor=pointer]
+            - columnheader "Team" [ref=e41] [cursor=pointer]
+            - columnheader "Provider" [ref=e42] [cursor=pointer]
+            - columnheader "Model" [ref=e43] [cursor=pointer]
+            - columnheader "Cost" [ref=e44] [cursor=pointer]
+            - columnheader "Requests" [ref=e45] [cursor=pointer]
+            - columnheader "Tokens" [ref=e46] [cursor=pointer]
+        - rowgroup [ref=e47]:
+          - row "Loading..." [ref=e48]:
+            - cell "Loading..." [ref=e49]

@@ -4,6 +4,7 @@ import o200kBase from "js-tiktoken/ranks/o200k_base";
 import { analyzePayload } from "./classifier";
 import { handleScheduled } from "./cron";
 import { landingHtml } from "./landing";
+import { dashboardHtml } from "./dashboard";
 import { robotsTxt, sitemapXml, logoSocialSvg, faviconSvg } from "./seo";
 
 import { type Provider, type Env } from "./types";
@@ -119,6 +120,122 @@ const worker: ExportedHandler<Env> = {
 
     if (request.method === "GET" && new URL(request.url).pathname === "/favicon.svg") {
       return new Response(faviconSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard") {
+      return new Response(dashboardHtml, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+      });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/summary") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const url = new URL(request.url);
+      const days = parseInt(url.searchParams.get("days") || "30", 10);
+      const result = await env.SUPABASE_URL
+        ? callRpc(env, "get_dashboard_summary", tenantId, days)
+        : null;
+      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/sessions") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const url = new URL(request.url);
+      const days = parseInt(url.searchParams.get("days") || "7", 10);
+      const result = await env.SUPABASE_URL
+        ? callRpc(env, "get_dashboard_sessions", tenantId, days)
+        : null;
+      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/anomalies") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const url = new URL(request.url);
+      const days = parseInt(url.searchParams.get("days") || "7", 10);
+      const result = await env.SUPABASE_URL
+        ? callRpc(env, "get_dashboard_anomalies", tenantId, days)
+        : null;
+      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/spend-trend") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const result = await env.SUPABASE_URL
+        ? callRpc(env, "get_dashboard_spend_trend", tenantId)
+        : null;
+      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/providers") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const url = new URL(request.url);
+      const days = parseInt(url.searchParams.get("days") || "30", 10);
+      const result = await env.SUPABASE_URL
+        ? callRpc(env, "get_dashboard_provider_breakdown", tenantId, days)
+        : null;
+      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/teams/budgets") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const result = await env.SUPABASE_URL
+        ? callRpc(env, "check_team_budgets", tenantId)
+        : null;
+      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/teams/budget-check") {
+      const url = new URL(request.url);
+      const team = url.searchParams.get("team");
+      if (!team) return jsonError(400, "Missing team parameter");
+
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const result = await env.SUPABASE_URL
+        ? callRpc(env, "get_team_monthly_spend", tenantId, team)
+        : null;
+      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && new URL(request.url).pathname === "/v1/teams/budgets") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const team = typeof body.team === "string" ? body.team : null;
+      const monthlyBudgetUsd = typeof body.monthly_budget_usd === "number" ? body.monthly_budget_usd : null;
+      const alertThresholdPct = typeof body.alert_threshold_pct === "number" ? body.alert_threshold_pct : 80;
+      const hardStop = typeof body.hard_stop === "boolean" ? body.hard_stop : false;
+
+      if (!team || !monthlyBudgetUsd) return jsonError(400, "team and monthly_budget_usd are required");
+
+      const upsertResult = await upsertTeamBudget(env, tenantId, team, monthlyBudgetUsd, alertThresholdPct, hardStop);
+      if (!upsertResult) return jsonError(500, "Failed to save team budget");
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && new URL(request.url).pathname === "/v1/budget-check") {
@@ -407,25 +524,93 @@ const worker: ExportedHandler<Env> = {
 
     let upstreamResponse: Response;
     let upstreamTtfbMs: number;
+    let failoverUsed = false;
+    let failoverReason: string | null = null;
+    const requestForFailover = request.clone();
 
     try {
       upstreamResponse = await fetch(buildUpstreamRequest(request, route, env));
       upstreamTtfbMs = Date.now() - startMs;
+
+      if (shouldFailover(upstreamResponse.status)) {
+        const fallbackRoute = getFallbackRoute(requestForFailover, route, env);
+        if (fallbackRoute) {
+          failoverReason = `Primary returned ${upstreamResponse.status}`;
+          const fallbackModel = requestForFailover.headers.get("x-agentwatch-fallback-model");
+          const req = await prepareFallbackRequest(requestForFailover.clone(), fallbackRoute, env, fallbackModel, route.provider);
+          upstreamResponse = await fetch(req);
+          upstreamTtfbMs = Date.now() - startMs;
+          failoverUsed = true;
+
+          ctx.waitUntil(logFailoverEvent(env, tenantId, route.provider, fallbackRoute.provider, failoverReason, requestStartedAt));
+
+          if (env.SLACK_WEBHOOK_URL) {
+            ctx.waitUntil(
+              fetch(env.SLACK_WEBHOOK_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  text: `⚠️ *Provider Failover*\nPrimary \`${route.provider}\` returned ${failoverReason}.\nRouted to \`${fallbackRoute.provider}\`.`
+                })
+              }).catch(() => {})
+            );
+          }
+        }
+      }
     } catch (error) {
       const totalLatencyMs = Date.now() - startMs;
-      ctx.waitUntil(
-        logFailedExchange({
-          capturedPayload,
-          env,
-          error: error instanceof Error ? error.message : String(error),
-          requestStartedAt,
-          route,
-          tenantId,
-          totalLatencyMs,
-        }),
-      );
 
-      return jsonError(502, "Upstream LLM provider request failed.");
+      const fallbackRoute = getFallbackRoute(requestForFailover, route, env);
+      if (fallbackRoute) {
+        try {
+          failoverReason = `Primary error: ${error instanceof Error ? error.message : String(error)}`;
+          const fallbackModel = requestForFailover.headers.get("x-agentwatch-fallback-model");
+          const req = await prepareFallbackRequest(requestForFailover.clone(), fallbackRoute, env, fallbackModel, route.provider);
+          upstreamResponse = await fetch(req);
+          upstreamTtfbMs = Date.now() - startMs;
+          failoverUsed = true;
+
+          ctx.waitUntil(logFailoverEvent(env, tenantId, route.provider, fallbackRoute.provider, failoverReason, requestStartedAt));
+
+          if (env.SLACK_WEBHOOK_URL) {
+            ctx.waitUntil(
+              fetch(env.SLACK_WEBHOOK_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  text: `⚠️ *Provider Failover*\nPrimary \`${route.provider}\` failed: ${failoverReason}.\nRouted to \`${fallbackRoute.provider}\`.`
+                })
+              }).catch(() => {})
+            );
+          }
+        } catch (fallbackError) {
+          ctx.waitUntil(
+            logFailedExchange({
+              capturedPayload,
+              env,
+              error: `Primary: ${error instanceof Error ? error.message : String(error)}; Fallback: ${fallbackError instanceof Error ? fallbackError.message : String(fallbackError)}`,
+              requestStartedAt,
+              route,
+              tenantId,
+              totalLatencyMs: Date.now() - startMs,
+            }),
+          );
+          return jsonError(502, "Both primary and fallback providers failed.");
+        }
+      } else {
+        ctx.waitUntil(
+          logFailedExchange({
+            capturedPayload,
+            env,
+            error: error instanceof Error ? error.message : String(error),
+            requestStartedAt,
+            route,
+            tenantId,
+            totalLatencyMs,
+          }),
+        );
+        return jsonError(502, "Upstream LLM provider request failed.");
+      }
     }
 
     const responseForLogging = upstreamResponse.clone();
@@ -442,6 +627,17 @@ const worker: ExportedHandler<Env> = {
         startMs,
       }),
     );
+
+    if (failoverUsed) {
+      const failoverHeaders = new Headers(upstreamResponse.headers);
+      failoverHeaders.set("x-agentwatch-failover", "true");
+      failoverHeaders.set("x-agentwatch-failover-reason", failoverReason || "unknown");
+      return new Response(upstreamResponse.body, {
+        status: upstreamResponse.status,
+        statusText: upstreamResponse.statusText,
+        headers: failoverHeaders,
+      });
+    }
 
     return upstreamResponse;
   },
@@ -625,6 +821,100 @@ function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env): Re
     method: request.method,
     redirect: "manual",
   });
+}
+
+function translateOpenAIToAnthropic(payload: Record<string, any>, model: string): any {
+  const messages = payload.messages || [];
+  let system = undefined;
+  const anthropicMessages = [];
+
+  for (const msg of messages) {
+    if (msg.role === "system") {
+      system = system ? `${system}\n${msg.content}` : msg.content;
+    } else {
+      anthropicMessages.push({
+        role: msg.role === "assistant" ? "assistant" : "user",
+        content: msg.content
+      });
+    }
+  }
+
+  return {
+    model: model,
+    system: system,
+    messages: anthropicMessages,
+    max_tokens: payload.max_tokens || payload.max_completion_tokens || 4096,
+    temperature: payload.temperature,
+    top_p: payload.top_p,
+    stream: payload.stream,
+  };
+}
+
+function translateAnthropicToOpenAI(payload: Record<string, any>, model: string): any {
+  const messages = [];
+  if (payload.system) {
+    messages.push({ role: "system", content: payload.system });
+  }
+  for (const msg of (payload.messages || [])) {
+    messages.push({
+      role: msg.role === "assistant" ? "assistant" : "user",
+      content: msg.content
+    });
+  }
+
+  return {
+    model: model,
+    messages: messages,
+    max_tokens: payload.max_tokens,
+    temperature: payload.temperature,
+    top_p: payload.top_p,
+    stream: payload.stream,
+  };
+}
+
+async function prepareFallbackRequest(
+  originalRequest: any,
+  fallbackRoute: RouteMatch,
+  env: Env,
+  fallbackModel: string | null,
+  primaryProvider: Provider
+): Promise<Request> {
+  let text = "";
+  try {
+    text = await originalRequest.text();
+  } catch {
+    return buildUpstreamRequest(originalRequest, fallbackRoute, env);
+  }
+
+  if (!text) {
+    return buildUpstreamRequest(originalRequest, fallbackRoute, env);
+  }
+
+  let payload: Record<string, any>;
+  try {
+    payload = JSON.parse(text) as Record<string, any>;
+  } catch {
+    return buildUpstreamRequest(originalRequest, fallbackRoute, env);
+  }
+
+  const modelToUse = fallbackModel || payload.model;
+
+  if (primaryProvider === "openai" && fallbackRoute.provider === "anthropic") {
+    payload = translateOpenAIToAnthropic(payload, modelToUse);
+  } else if (primaryProvider === "anthropic" && fallbackRoute.provider === "openai") {
+    payload = translateAnthropicToOpenAI(payload, modelToUse);
+  } else {
+    payload.model = modelToUse;
+  }
+
+  const newBody = JSON.stringify(payload);
+  const newRequest = new Request(originalRequest.url, {
+    method: originalRequest.method,
+    headers: originalRequest.headers,
+    body: newBody,
+  });
+
+  return buildUpstreamRequest(newRequest, fallbackRoute, env);
 }
 
 async function capturePayload(request: { text(): Promise<string> }): Promise<CapturedPayload> {
@@ -1062,6 +1352,75 @@ function extractContentText(content: unknown): string {
   return text;
 }
 
+async function upsertTeamBudget(env: Env, tenantId: string, team: string, monthlyBudgetUsd: number, alertThresholdPct: number, hardStop: boolean): Promise<boolean> {
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/team_budgets`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        prefer: "resolution=merge-duplicates",
+      },
+      body: JSON.stringify({
+        tenant_id: tenantId,
+        team,
+        monthly_budget_usd: monthlyBudgetUsd,
+        alert_threshold_pct: alertThresholdPct,
+        hard_stop: hardStop,
+        updated_at: new Date().toISOString(),
+      }),
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch (error) {
+    console.error("AgentWatch upsertTeamBudget error", error);
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function callRpc(env: Env, functionName: string, tenantId: string, ...args: (string | number)[]): Promise<unknown> {
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${functionName}`;
+  const params: Record<string, string> = { tenant_id_param: tenantId };
+  if (args.length > 0 && typeof args[0] === "number") {
+    params.days_back = String(args[0]);
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      },
+      body: JSON.stringify(params),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      console.error(`AgentWatch RPC ${functionName} failed`, response.status);
+      return null;
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error(`AgentWatch RPC ${functionName} error`, error);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function writeSupabaseLog(env: Env, record: LogRecord): Promise<void> {
   if (env.TELEMETRY_QUEUE) {
     try {
@@ -1151,6 +1510,87 @@ function checkRateLimit(tenantId: string): boolean {
 
   entry.count += 1;
   return entry.count <= RATE_LIMIT_MAX_REQUESTS;
+}
+
+function shouldFailover(status: number): boolean {
+  return status === 403 || status === 429 || status >= 500;
+}
+
+function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch | null {
+  const headerFallback = request.headers.get("x-agentwatch-fallback-provider");
+  let fallbackProvider: Provider | null = null;
+  const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini"]);
+  
+  if (headerFallback && allowedProviders.has(headerFallback)) {
+    fallbackProvider = headerFallback as Provider;
+  } else {
+    const fallbackMap: Record<Provider, Provider> = {
+      openai: "anthropic",
+      anthropic: "openai",
+      groq: "openai",
+      xai: "openai",
+      gemini: "openai",
+    };
+    fallbackProvider = fallbackMap[route.provider];
+  }
+
+  if (!fallbackProvider) return null;
+
+  const fallbackKeyMap: Record<Provider, string | undefined> = {
+    openai: env.FALLBACK_OPENAI_API_KEY,
+    anthropic: env.FALLBACK_ANTHROPIC_API_KEY || env.FALLBACK_OPENAI_API_KEY,
+    groq: env.FALLBACK_GROQ_API_KEY || env.FALLBACK_OPENAI_API_KEY,
+    xai: env.FALLBACK_XAI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
+    gemini: env.FALLBACK_GEMINI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
+  };
+
+  if (!fallbackKeyMap[fallbackProvider]) return null;
+
+  let baseUrl = OPENAI_DEFAULT_BASE_URL;
+  if (fallbackProvider === "anthropic") baseUrl = env.ANTHROPIC_BASE_URL || ANTHROPIC_DEFAULT_BASE_URL;
+  else if (fallbackProvider === "groq") baseUrl = GROQ_DEFAULT_BASE_URL;
+  else if (fallbackProvider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
+  else if (fallbackProvider === "gemini") baseUrl = GEMINI_DEFAULT_BASE_URL;
+  else if (fallbackProvider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
+
+  const upstreamUrl = new URL(`${baseUrl.replace(/\/+$/, "")}${route.upstreamPath}`);
+
+  return {
+    provider: fallbackProvider,
+    upstreamPath: route.upstreamPath,
+    upstreamUrl: upstreamUrl.toString(),
+  };
+}
+
+async function logFailoverEvent(
+  env: Env,
+  tenantId: string,
+  primaryProvider: Provider,
+  fallbackProvider: Provider,
+  reason: string,
+  requestStartedAt: Date,
+): Promise<void> {
+  await writeSupabaseLog(env, {
+    tenant_id: tenantId,
+    provider: fallbackProvider,
+    upstream_path: "/v1/failover",
+    model: null,
+    request_started_at: requestStartedAt.toISOString(),
+    response_status: 200,
+    is_stream: false,
+    prompt_tokens: 0,
+    completion_tokens: 0,
+    upstream_ttfb_ms: null,
+    total_latency_ms: 0,
+    upstream_request_id: null,
+    identified_risks: [],
+    project: null,
+    team: null,
+    session_id: null,
+    iteration_index: null,
+    cumulative_tokens_in_session: null,
+    error: `failover:${primaryProvider}->${fallbackProvider}:${reason}`,
+  });
 }
 
 function corsHeaders(env: Env): Record<string, string> {

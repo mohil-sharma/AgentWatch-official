@@ -1,0 +1,32 @@
+[     139ms] [WARNING] cdn.tailwindcss.com should not be used in production. To use Tailwind CSS in production, install it as a PostCSS plugin or use the Tailwind CLI: https://tailwindcss.com/docs/installation @ https://cdn.tailwindcss.com/:63
+[     228ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[     230ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[     238ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[     238ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[     245ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/spend-trend:0
+[     389ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:8787/favicon.ico:0
+[   60222ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[   60223ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[   60224ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[   60224ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/spend-trend:0
+[   60224ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  120221ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  120223ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  120224ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  120224ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  120225ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  180218ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  180219ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  180220ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  180221ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  180222ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  240216ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  240217ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  240218ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  240219ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  240220ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  300217ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  300218ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  300219ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  300219ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  300220ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0

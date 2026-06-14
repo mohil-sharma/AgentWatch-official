@@ -331,10 +331,24 @@ class WatchedOpenAI(_OpenAI):
         agentwatch_monthly_budget_usd: Optional[float] = None,
         agentwatch_enforcement_mode: bool = False,
         agentwatch_enforcement_fail_open: bool = True,
+        agentwatch_primary_provider: Optional[str] = None,
+        agentwatch_fallback_provider: Optional[str] = None,
+        agentwatch_fallback_model: Optional[str] = None,
         ingest_url: str = INGEST_URL,
         timeout_seconds: float = 2.0,
         **kwargs: Any,
     ) -> None:
+        if agentwatch_primary_provider and "base_url" not in kwargs:
+            base_url_prefix = ingest_url.rsplit("/", 1)[0]
+            kwargs["base_url"] = f"{base_url_prefix}/proxy/{agentwatch_primary_provider}"
+
+        if agentwatch_fallback_provider:
+            headers = kwargs.get("default_headers") or {}
+            headers["x-agentwatch-fallback-provider"] = agentwatch_fallback_provider
+            if agentwatch_fallback_model:
+                headers["x-agentwatch-fallback-model"] = agentwatch_fallback_model
+            kwargs["default_headers"] = headers
+
         super().__init__(*args, **kwargs)
         self._logger = _AsyncLogger(api_key=agentwatch_api_key, ingest_url=ingest_url, timeout=timeout_seconds)
         self._project = agentwatch_project
@@ -409,13 +423,11 @@ class WatchedOpenAI(_OpenAI):
         is_stream = kwargs.get("stream", False)
 
         if is_stream and self._enforcement_mode:
-            _log.warning(
-                "agentwatch: budget enforcement is not available for streaming calls "
-                "(token counts are unavailable until stream completion). "
-                "Streaming calls will not count toward session budget."
+            _log.debug(
+                "agentwatch: streaming call — performing pre-flight budget check"
             )
 
-        if not is_stream:
+        if not is_stream or self._enforcement_mode:
             self._check_budget()
 
         prompt_text = _extract_messages_text(kwargs.get("messages"))
@@ -455,6 +467,8 @@ class WatchedOpenAI(_OpenAI):
     ) -> Any:
         def _iter_with_telemetry():
             collected_text: List[str] = []
+            prompt_tokens_est = 0
+            completion_tokens_est = 0
             t0 = time.time()
             try:
                 for chunk in stream:
@@ -463,6 +477,10 @@ class WatchedOpenAI(_OpenAI):
                         content = getattr(delta, "content", None)
                         if isinstance(content, str):
                             collected_text.append(content)
+                    usage = getattr(chunk, "usage", None)
+                    if usage is not None:
+                        prompt_tokens_est = getattr(usage, "prompt_tokens", 0) or 0
+                        completion_tokens_est = getattr(usage, "completion_tokens", 0) or 0
                     yield chunk
             finally:
                 latency = int((time.time() - t0) * 1000) + start_latency
@@ -472,8 +490,8 @@ class WatchedOpenAI(_OpenAI):
                 payload = self._build_payload(
                     model=model,
                     latency_ms=latency,
-                    prompt_tokens=0,
-                    completion_tokens=0,
+                    prompt_tokens=prompt_tokens_est,
+                    completion_tokens=completion_tokens_est,
                     risks=combined_risks,
                 )
                 self._logger.submit(payload)
@@ -492,10 +510,24 @@ def wrap(
     agentwatch_monthly_budget_usd: Optional[float] = None,
     agentwatch_enforcement_mode: bool = False,
     agentwatch_enforcement_fail_open: bool = True,
+    agentwatch_primary_provider: Optional[str] = None,
+    agentwatch_fallback_provider: Optional[str] = None,
+    agentwatch_fallback_model: Optional[str] = None,
     ingest_url: str = INGEST_URL,
     timeout_seconds: float = 2.0,
 ) -> Any:
     """Wrap an existing OpenAI client with AgentWatch telemetry via composition."""
+    if agentwatch_primary_provider:
+        base_url_prefix = ingest_url.rsplit("/", 1)[0]
+        openai_client.base_url = f"{base_url_prefix}/proxy/{agentwatch_primary_provider}"
+        
+    if agentwatch_fallback_provider:
+        headers = getattr(openai_client, "default_headers", {}) or {}
+        headers["x-agentwatch-fallback-provider"] = agentwatch_fallback_provider
+        if agentwatch_fallback_model:
+            headers["x-agentwatch-fallback-model"] = agentwatch_fallback_model
+        openai_client.default_headers = headers
+
     logger = _AsyncLogger(api_key=agentwatch_api_key, ingest_url=ingest_url, timeout=timeout_seconds)
     _project = agentwatch_project
     _team = agentwatch_team
@@ -563,13 +595,11 @@ def wrap(
         is_stream = kwargs.get("stream", False)
 
         if is_stream and agentwatch_enforcement_mode:
-            _log.warning(
-                "agentwatch: budget enforcement is not available for streaming calls "
-                "(token counts are unavailable until stream completion). "
-                "Streaming calls will not count toward session budget."
+            _log.debug(
+                "agentwatch: streaming call — performing pre-flight budget check"
             )
 
-        if not is_stream:
+        if not is_stream or agentwatch_enforcement_mode:
             _check_budget()
 
         prompt_text = _extract_messages_text(kwargs.get("messages"))
@@ -614,6 +644,8 @@ def _wrap_stream(
 ) -> Any:
     def _iter_with_telemetry():
         collected_text: List[str] = []
+        prompt_tokens_est = 0
+        completion_tokens_est = 0
         t0 = time.time()
         try:
             for chunk in stream:
@@ -622,6 +654,10 @@ def _wrap_stream(
                     content = getattr(delta, "content", None)
                     if isinstance(content, str):
                         collected_text.append(content)
+                usage = getattr(chunk, "usage", None)
+                if usage is not None:
+                    prompt_tokens_est = getattr(usage, "prompt_tokens", 0) or 0
+                    completion_tokens_est = getattr(usage, "completion_tokens", 0) or 0
                 yield chunk
         finally:
             latency = int((time.time() - t0) * 1000) + start_latency
@@ -631,8 +667,8 @@ def _wrap_stream(
             payload = build_payload(
                 model=model,
                 latency_ms=latency,
-                prompt_tokens=0,
-                completion_tokens=0,
+                prompt_tokens=prompt_tokens_est,
+                completion_tokens=completion_tokens_est,
                 risks=combined_risks,
             )
             logger.submit(payload)

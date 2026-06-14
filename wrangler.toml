@@ -22,4 +22,4 @@ REPORT_RECIPIENT_MAP = "{\"your_tenant\":\"recipient@example.com\"}"
 
 [[kv_namespaces]]
 binding = "KV"
-id = "<YOUR_KV_NAMESPACE_ID>"
+id = "7c32fe80106a4be188b5eb7e86017190"

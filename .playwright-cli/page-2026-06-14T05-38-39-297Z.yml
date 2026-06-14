@@ -1,0 +1,382 @@
+- generic [active] [ref=e1]:
+  - navigation [ref=e2]:
+    - generic [ref=e3]:
+      - link "AgentWatch" [ref=e4] [cursor=pointer]:
+        - /url: /
+        - img [ref=e6]
+        - generic [ref=e13]: AgentWatch
+      - generic [ref=e14]:
+        - link "Features" [ref=e15] [cursor=pointer]:
+          - /url: "#features"
+        - link "How it Works" [ref=e16] [cursor=pointer]:
+          - /url: "#how-it-works"
+        - link "Pricing" [ref=e17] [cursor=pointer]:
+          - /url: "#pricing"
+      - button "Get Started" [ref=e18] [cursor=pointer]
+  - main [ref=e19]:
+    - generic [ref=e20]:
+      - generic [ref=e21]:
+        - generic [ref=e22]:
+          - generic [ref=e23]: Edge Network Live
+          - heading "Stop runaway LLM agents from burning your budget." [level=1] [ref=e26]
+          - paragraph [ref=e27]:
+            - text: Agent loops fail exponentially, not linearly. AgentWatch enforces strict server-side session budgets
+            - strong [ref=e28]: before
+            - text: the API calls are ever made.
+          - generic [ref=e29]:
+            - button "Start 48-Hour Audit →" [ref=e30] [cursor=pointer]
+            - link "See How It Works" [ref=e31] [cursor=pointer]:
+              - /url: "#how-it-works"
+        - generic [ref=e32]:
+          - generic [ref=e33]:
+            - generic [ref=e38]: agent.py
+            - generic [ref=e40]: "from agentwatch import WatchedOpenAI client = WatchedOpenAI( agentwatch_api_key=\"aw_live_...\", agentwatch_session_budget_usd=2.00, agentwatch_enforcement_mode=True ) # Budget enforced at the edge response = client.chat.completions.create( model=\"gpt-4o\", messages=[{\"role\": \"user\", \"content\": \"...\"}] )"
+          - generic [ref=e41]:
+            - generic [ref=e44]: live session feed
+            - generic [ref=e45]:
+              - generic [ref=e46]: 14:32:01 ✓ budget check passed — $1.42 / $2.00
+              - generic [ref=e47]: 14:32:00 → routed to openai/gpt-4o
+              - generic [ref=e48]: 14:31:58 ↻ session ses_8f2k9x3m iter 147
+      - generic [ref=e50]: Scroll
+    - generic [ref=e54]:
+      - generic [ref=e55]:
+        - generic [ref=e56]: Sub-1ms edge latency
+        - generic [ref=e57]: │
+        - generic [ref=e58]: $0 runaway spend
+        - generic [ref=e59]: │
+        - generic [ref=e60]: 5 providers
+        - generic [ref=e61]: │
+        - generic [ref=e62]: 24/7 monitoring
+        - generic [ref=e63]: │
+        - generic [ref=e64]: SOC 2 CC6.1
+        - generic [ref=e65]: │
+        - generic [ref=e66]: fail-open architecture
+        - generic [ref=e67]: │
+      - generic [ref=e68]:
+        - generic [ref=e69]: Sub-1ms edge latency
+        - generic [ref=e70]: │
+        - generic [ref=e71]: $0 runaway spend
+        - generic [ref=e72]: │
+        - generic [ref=e73]: 5 providers
+        - generic [ref=e74]: │
+        - generic [ref=e75]: 24/7 monitoring
+        - generic [ref=e76]: │
+        - generic [ref=e77]: SOC 2 CC6.1
+        - generic [ref=e78]: │
+        - generic [ref=e79]: fail-open architecture
+        - generic [ref=e80]: │
+    - generic [ref=e82]:
+      - generic [ref=e84]: Core Capabilities
+      - heading "Built for the edge." [level=2] [ref=e86]
+      - paragraph [ref=e87]: Everything you need to prevent runaway agents, enforce budgets, and stay compliant — all at the edge.
+      - generic [ref=e88]:
+        - generic [ref=e89]:
+          - generic [ref=e91]:
+            - img [ref=e93]
+            - generic [ref=e95]:
+              - heading "Session Tracking" [level=3] [ref=e96]
+              - paragraph [ref=e97]: Global state tracked across your entire agent network via sub-1ms Cloudflare KV edge storage. Never lose context.
+          - generic [ref=e99]:
+            - img [ref=e101]
+            - generic [ref=e103]:
+              - heading "Budget Enforcement" [level=3] [ref=e104]
+              - paragraph [ref=e105]: Synchronous pre-call budget ceiling check. Drops the request instantly if the session exceeds limits. Zero latency added.
+        - generic [ref=e108]:
+          - generic [ref=e109]:
+            - generic [ref=e110]: ses_8f2k9x3m
+            - generic [ref=e111]: PROTECTED
+          - generic [ref=e114]:
+            - generic [ref=e115]: Budget
+            - generic [ref=e116]: $1.42 / $2.00
+          - generic [ref=e118]:
+            - generic [ref=e119]:
+              - generic [ref=e120]: "0"
+              - generic [ref=e121]: Iters
+            - generic [ref=e122]:
+              - generic [ref=e123]: "0"
+              - generic [ref=e124]: Tokens
+            - generic [ref=e125]:
+              - generic [ref=e126]: "0"
+              - generic [ref=e127]: Alerts
+          - generic [ref=e128]:
+            - generic [ref=e129]:
+              - generic [ref=e130]: 14:32:01
+              - generic [ref=e131]: ✓
+              - generic [ref=e132]: budget check passed
+            - generic [ref=e133]:
+              - generic [ref=e134]: 14:32:00
+              - generic [ref=e135]: →
+              - generic [ref=e136]: routed openai/gpt-4o
+            - generic [ref=e137]:
+              - generic [ref=e138]: 14:31:58
+              - generic [ref=e139]: ↻
+              - generic [ref=e140]: session created
+      - generic [ref=e141]:
+        - generic [ref=e142]:
+          - img [ref=e144]
+          - generic [ref=e146]:
+            - heading "Fail-Open Resilience" [level=3] [ref=e147]
+            - paragraph [ref=e148]: If AgentWatch infrastructure goes down, budget checks silently fail open. Our uptime never causes your outage.
+        - generic [ref=e149]:
+          - img [ref=e151]
+          - generic [ref=e153]:
+            - heading "SOC 2 Compliance" [level=3] [ref=e154]
+            - paragraph [ref=e155]: Automated weekly CC6.1 compliance and vulnerability exports. Pre-formatted audit packages, control-mapped for your auditor.
+      - generic [ref=e157]:
+        - img [ref=e159]
+        - generic [ref=e161]:
+          - heading "Anomaly Detection" [level=3] [ref=e162]
+          - paragraph [ref=e163]: Identifies the 1.4× consecutive context-growth signature of a stuck loop at iteration 10, not 100. Alert before it burns.
+        - generic [ref=e164]:
+          - generic [ref=e165]: 1.4× threshold
+          - generic [ref=e166]: 3 consecutive
+          - generic [ref=e167]: 5 window
+    - generic [ref=e171]:
+      - generic [ref=e172]:
+        - generic [ref=e173]: How it Works
+        - heading "Three steps to zero runaway spend." [level=2] [ref=e175]
+        - generic [ref=e178]:
+          - generic [ref=e179]:
+            - generic [ref=e180]: "01"
+            - generic [ref=e181]:
+              - heading "Install the SDK" [level=4] [ref=e182]
+              - paragraph [ref=e183]: Two lines of code. Drop-in replacement for standard OpenAI/Anthropic clients. Works with your existing codebase.
+          - generic [ref=e184]:
+            - generic [ref=e185]: "02"
+            - generic [ref=e186]:
+              - heading "Route Traffic" [level=4] [ref=e187]
+              - paragraph [ref=e188]: Traffic flows through our ultra-low latency Cloudflare proxy for real-time validation and budget enforcement.
+          - generic [ref=e189]:
+            - generic [ref=e190]: "03"
+            - generic [ref=e191]:
+              - heading "Receive Reports" [level=4] [ref=e192]
+              - paragraph [ref=e193]: Automated weekly SOC 2 CC6.1 compliance and vulnerability exports delivered directly to your inbox.
+      - generic [ref=e197]:
+        - generic [ref=e198]: Architecture Flow
+        - generic [ref=e199]:
+          - generic [ref=e200]:
+            - generic [ref=e201]: SDK
+            - generic [ref=e203]: budget check
+            - generic [ref=e205]: Edge Worker
+          - generic [ref=e206]:
+            - generic [ref=e208]: KV state
+            - generic [ref=e210]: Cloudflare KV
+          - generic [ref=e211]:
+            - generic [ref=e213]: telemetry
+            - generic [ref=e215]: Supabase
+        - generic [ref=e217]:
+          - generic [ref=e218]:
+            - generic [ref=e219]: < 1ms
+            - generic [ref=e220]: Latency
+          - generic [ref=e221]:
+            - generic [ref=e222]: Fail-Open
+            - generic [ref=e223]: Resilience
+          - generic [ref=e224]:
+            - generic [ref=e225]: 90 Days
+            - generic [ref=e226]: Retention
+    - generic [ref=e228]:
+      - paragraph [ref=e229]: Supported Providers
+      - generic [ref=e230]:
+        - generic [ref=e231]:
+          - img [ref=e232]
+          - text: OpenAI
+        - generic [ref=e234]:
+          - img [ref=e235]
+          - text: Anthropic
+        - generic [ref=e237]:
+          - img [ref=e238]
+          - text: Groq
+        - generic [ref=e240]:
+          - img [ref=e241]
+          - text: xAI
+        - generic [ref=e243]:
+          - img [ref=e244]
+          - text: Gemini
+    - generic [ref=e247]:
+      - generic [ref=e248]:
+        - generic [ref=e250]: Pricing
+        - heading "Transparent Pricing" [level=2] [ref=e252]
+        - paragraph [ref=e253]: No hidden overages. Lock in founding member rates for life.
+        - generic [ref=e255]: ✦ Founding Member Pricing — Limited Time
+      - generic [ref=e256]:
+        - generic [ref=e257]:
+          - generic [ref=e258]:
+            - heading "Starter" [level=3] [ref=e259]
+            - paragraph [ref=e260]: Single-project deployments
+          - generic [ref=e262]: $299/mo
+          - list [ref=e264]:
+            - listitem [ref=e265]:
+              - img [ref=e266]
+              - text: 1 Active Project
+            - listitem [ref=e268]:
+              - img [ref=e269]
+              - text: Unlimited Sessions
+            - listitem [ref=e271]:
+              - img [ref=e272]
+              - text: Weekly Reports
+            - listitem [ref=e274]:
+              - img [ref=e275]
+              - text: Anomaly Alerts
+          - button "Select Starter" [ref=e277] [cursor=pointer]
+        - generic [ref=e278]:
+          - generic [ref=e279]: Most Popular
+          - generic [ref=e280]:
+            - heading "Growth" [level=3] [ref=e281]
+            - paragraph [ref=e282]: Multi-agent swarms
+          - generic [ref=e284]: $699/mo
+          - list [ref=e286]:
+            - listitem [ref=e287]:
+              - img [ref=e288]
+              - text: 5 Active Projects
+            - listitem [ref=e290]:
+              - img [ref=e291]
+              - text: Unlimited Sessions
+            - listitem [ref=e293]:
+              - img [ref=e294]
+              - text: Advanced Anomaly Rules
+            - listitem [ref=e296]:
+              - img [ref=e297]
+              - text: Slack Webhook Alerts
+          - button "Select Growth" [ref=e299] [cursor=pointer]
+        - generic [ref=e300]:
+          - generic [ref=e301]:
+            - heading "Scale" [level=3] [ref=e302]
+            - paragraph [ref=e303]: Enterprise compliance
+          - generic [ref=e305]: $1,499/mo
+          - list [ref=e307]:
+            - listitem [ref=e308]:
+              - img [ref=e309]
+              - text: Unlimited Projects
+            - listitem [ref=e311]:
+              - img [ref=e312]
+              - text: Priority Support
+            - listitem [ref=e314]:
+              - img [ref=e315]
+              - text: SOC 2 CC6.1 Audit Exports
+            - listitem [ref=e317]:
+              - img [ref=e318]
+              - text: Custom Anomaly Models
+          - button "Select Scale" [ref=e320] [cursor=pointer]
+      - generic [ref=e321]:
+        - generic [ref=e322]:
+          - img [ref=e323]
+          - text: 48-Hour Free Audit
+        - generic [ref=e325]:
+          - img [ref=e326]
+          - text: No Card Required
+        - generic [ref=e328]:
+          - img [ref=e329]
+          - text: Cancel Anytime
+        - generic [ref=e331]:
+          - img [ref=e332]
+          - text: Lock In Rates Forever
+    - generic [ref=e339]:
+      - heading "Ready to stop runaway agents?" [level=2] [ref=e340]
+      - paragraph [ref=e341]: Start your 48-hour free audit. No credit card required. See exactly how many tokens your agents are burning.
+      - generic [ref=e342]:
+        - button "Start Free Audit →" [ref=e343] [cursor=pointer]
+        - link "Talk to Sales" [ref=e344] [cursor=pointer]:
+          - /url: mailto:mohil.sharma@agent-watch.dev?subject=Sales%20Inquiry%20-%20AgentWatch
+  - contentinfo [ref=e345]:
+    - generic [ref=e346]:
+      - generic [ref=e347]:
+        - generic [ref=e348]:
+          - generic [ref=e349]:
+            - img [ref=e351]
+            - generic [ref=e358]: AgentWatch
+          - paragraph [ref=e359]: Proactive LLM governance. Prevent runaway agents, enforce budgets, and stay compliant — all at the edge.
+        - generic [ref=e360]:
+          - heading "Product" [level=4] [ref=e361]
+          - list [ref=e362]:
+            - listitem [ref=e363]:
+              - link "Features" [ref=e364] [cursor=pointer]:
+                - /url: "#features"
+            - listitem [ref=e365]:
+              - link "Pricing" [ref=e366] [cursor=pointer]:
+                - /url: "#pricing"
+            - listitem [ref=e367]:
+              - link "How it Works" [ref=e368] [cursor=pointer]:
+                - /url: "#how-it-works"
+            - listitem [ref=e369]:
+              - link "Contact" [ref=e370] [cursor=pointer]:
+                - /url: mailto:mohil.sharma@agent-watch.dev
+        - generic [ref=e371]:
+          - heading "Legal" [level=4] [ref=e372]
+          - list [ref=e373]:
+            - listitem [ref=e374]:
+              - button "Privacy Policy" [ref=e375] [cursor=pointer]
+            - listitem [ref=e376]:
+              - button "Terms & Conditions" [ref=e377] [cursor=pointer]
+            - listitem [ref=e378]:
+              - button "Refund Policy" [ref=e379] [cursor=pointer]
+      - generic [ref=e381]:
+        - paragraph [ref=e382]: © 2026 Mohil Sharma. All rights reserved.
+        - paragraph [ref=e383]:
+          - text: "Contact:"
+          - link "mohil.sharma@agent-watch.dev" [ref=e384] [cursor=pointer]:
+            - /url: mailto:mohil.sharma@agent-watch.dev
+  - generic:
+    - generic:
+      - generic:
+        - heading "Privacy Policy" [level=2]
+        - button:
+          - img
+      - generic:
+        - paragraph: "Last updated: June 2026"
+        - heading "1. Information Collection" [level=3]
+        - paragraph: We collect telemetry data, token usage metrics, and PII risk classifications from your LLM requests via our proxy. We DO NOT persistently store the prompt content itself.
+        - heading "2. Information Usage" [level=3]
+        - paragraph: Data is used exclusively to enforce budgets, detect anomalies, and generate your weekly compliance reports.
+        - heading "3. Data Protection" [level=3]
+        - paragraph: All data is encrypted at rest and in transit via Cloudflare's edge infrastructure.
+  - generic:
+    - generic:
+      - generic:
+        - heading "Terms & Conditions" [level=2]
+        - button:
+          - img
+      - generic:
+        - paragraph: "Last updated: June 2026"
+        - heading "1. Acceptance of Terms" [level=3]
+        - paragraph: By accessing AgentWatch, you agree to these Terms and Conditions. AgentWatch provides B2B LLM observability services.
+        - heading "2. Service Availability" [level=3]
+        - paragraph: AgentWatch operates on a fail-open architecture to prioritize your production uptime. We do not provide a 99.9% uptime SLA at current pricing tiers.
+        - heading "3. Limitation of Liability" [level=3]
+        - paragraph: AgentWatch shall not be held liable for upstream LLM provider outages, rate limits, or indirect damages caused by third-party APIs.
+  - generic:
+    - generic:
+      - generic:
+        - heading "Refund & Cancellation" [level=2]
+        - button:
+          - img
+      - generic:
+        - paragraph: "Last updated: June 2026"
+        - heading "1. Cancellations" [level=3]
+        - paragraph: You may cancel your monthly or annual subscription at any time via the Stripe Billing Portal. Your service will remain active until the end of your current billing cycle.
+        - heading "2. Refunds" [level=3]
+        - paragraph: Because AgentWatch provisions high-availability infrastructure globally, we do not offer pro-rated refunds for mid-cycle cancellations. If you experience critical technical failures directly attributed to our proxy within your first 14 days, please contact mohil.sharma@agent-watch.dev for a manual refund review.
+  - generic:
+    - generic:
+      - generic:
+        - heading "Request Access" [level=2]
+        - button:
+          - img
+      - generic:
+        - paragraph: AgentWatch is currently onboarding enterprise pilots. Request access and we'll provision your API keys.
+        - generic:
+          - generic:
+            - generic: Full Name
+            - textbox "e.g. Sam Altman"
+          - generic:
+            - generic: Work Email
+            - textbox "e.g. sam@openai.com"
+          - generic:
+            - generic: Company Name
+            - textbox "e.g. OpenAI"
+          - generic:
+            - generic: Est. Monthly LLM Spend
+            - combobox:
+              - option "<$5,000" [selected]
+              - option "$5,000 - $25,000"
+              - option "$25,000+"
+          - button "Submit Request"
