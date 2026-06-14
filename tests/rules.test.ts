@@ -350,3 +350,49 @@ describe("Malformed tenant config", () => {
     expect(result.matched).toBe(true);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Test: throttle action
+// ---------------------------------------------------------------------------
+
+describe("Throttle action", () => {
+  it("returns throttle action with delay_ms from config", () => {
+    const rules = [makeRule({
+      action: "throttle",
+      condition: { model: "gpt-4o" },
+      action_config: { delay_ms: 5000, message: "Rate limited" },
+    })];
+    const ctx = makeContext({ model: "gpt-4o" });
+    const result = evaluateRules(rules, ctx);
+    expect(result.matched).toBe(true);
+    expect(result.action).toBe("throttle");
+    expect(result.delay_ms).toBe(5000);
+    expect(result.message).toBe("Rate limited");
+  });
+
+  it("defaults delay_ms to 0 when not configured", () => {
+    const rules = [makeRule({
+      action: "throttle",
+      condition: { team: "backend" },
+      action_config: {},
+    })];
+    const ctx = makeContext({ team: "backend" });
+    const result = evaluateRules(rules, ctx);
+    expect(result.matched).toBe(true);
+    expect(result.action).toBe("throttle");
+    expect(result.delay_ms).toBe(0);
+  });
+
+  it("throttle is distinct from block", () => {
+    const throttleRule = makeRule({ action: "throttle", condition: { model: "gpt-4o" } });
+    const blockRule = makeRule({ action: "block", condition: { model: "gpt-4o" } });
+    const ctx = makeContext({ model: "gpt-4o" });
+
+    const throttleResult = evaluateRules([throttleRule], ctx);
+    const blockResult = evaluateRules([blockRule], ctx);
+
+    expect(throttleResult.action).toBe("throttle");
+    expect(blockResult.action).toBe("block");
+    expect(throttleResult.action).not.toBe(blockResult.action);
+  });
+});

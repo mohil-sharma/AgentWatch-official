@@ -12,6 +12,7 @@ import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJso
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "./saml";
 
 import { type Provider, type Env } from "./types";
+export { SessionTracker } from "./session_do";
 
 interface RouteMatch {
   provider: Provider;
@@ -78,15 +79,13 @@ const VALID_RISK_TAGS: ReadonlySet<string> = new Set([
   "SECRET_JWT",
 ]);
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX_REQUESTS = 100;
-const rateLimitCounters = new Map<string, { count: number; resetAt: number }>();
-
-const MAX_INGEST_PAYLOAD_BYTES = 1024 * 1024; // 1MB
 const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini"]);
+const MAX_INGEST_PAYLOAD_BYTES = 1024 * 1024; // 1MB
 
 let tenantCache: { raw: string; tokens: Map<string, string> } | undefined;
+const MAX_ENCODER_CACHE = 20;
 const encoderCache = new Map<string, Tiktoken>();
+const MAX_RULES_CACHE = 500;
 
 const worker: ExportedHandler<Env> = {
   scheduled: handleScheduled,
@@ -139,7 +138,7 @@ const worker: ExportedHandler<Env> = {
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
       const url = new URL(request.url);
-      const days = parseInt(url.searchParams.get("days") || "30", 10);
+      const days = safeParseInt(url.searchParams.get("days"), 30);
       const result = await env.SUPABASE_URL
         ? callRpc(env, "get_dashboard_summary", tenantId, days)
         : null;
@@ -152,7 +151,7 @@ const worker: ExportedHandler<Env> = {
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
       const url = new URL(request.url);
-      const days = parseInt(url.searchParams.get("days") || "7", 10);
+      const days = safeParseInt(url.searchParams.get("days"), 7);
       const result = await env.SUPABASE_URL
         ? callRpc(env, "get_dashboard_sessions", tenantId, days)
         : null;
@@ -165,7 +164,7 @@ const worker: ExportedHandler<Env> = {
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
       const url = new URL(request.url);
-      const days = parseInt(url.searchParams.get("days") || "7", 10);
+      const days = safeParseInt(url.searchParams.get("days"), 7);
       const result = await env.SUPABASE_URL
         ? callRpc(env, "get_dashboard_anomalies", tenantId, days)
         : null;
@@ -189,7 +188,7 @@ const worker: ExportedHandler<Env> = {
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
       const url = new URL(request.url);
-      const days = parseInt(url.searchParams.get("days") || "30", 10);
+      const days = safeParseInt(url.searchParams.get("days"), 30);
       const result = await env.SUPABASE_URL
         ? callRpc(env, "get_dashboard_provider_breakdown", tenantId, days)
         : null;
@@ -290,7 +289,9 @@ const worker: ExportedHandler<Env> = {
       const ruleId = url.searchParams.get("id");
       if (!ruleId) return jsonError(400, "Missing rule id parameter");
 
-      const deleteResult = await deleteTenantRule(env, tenantId, parseInt(ruleId, 10));
+      const parsedRuleId = safeParseInt(ruleId, -1);
+      if (parsedRuleId < 0) return jsonError(400, "Invalid rule id");
+      const deleteResult = await deleteTenantRule(env, tenantId, parsedRuleId);
       if (!deleteResult) return jsonError(500, "Failed to delete rule");
 
       rulesCache.delete(tenantId);
@@ -333,8 +334,11 @@ const worker: ExportedHandler<Env> = {
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
-    // SSO / SAML Authentication
+    // SSO / SAML Authentication — GATED: requires SSO_ENABLED=true
     if (request.method === "GET" && new URL(request.url).pathname === "/v1/sso/saml/init") {
+      if (env.SSO_ENABLED !== "true") {
+        return jsonError(501, "SSO/SAML is experimental and not enabled. Set SSO_ENABLED=true to activate. WARNING: XML signature verification is not yet implemented — do not use in production.");
+      }
       const url = new URL(request.url);
       const tenantId = url.searchParams.get("tenant_id");
       if (!tenantId) return jsonError(400, "Missing tenant_id parameter");
@@ -359,6 +363,9 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "POST" && new URL(request.url).pathname === "/v1/sso/saml/acs") {
+      if (env.SSO_ENABLED !== "true") {
+        return jsonError(501, "SSO/SAML is experimental and not enabled.");
+      }
       const formData = await request.formData();
       const samlResponse = formData.get("SAMLResponse") as string | null;
 
@@ -374,7 +381,8 @@ const worker: ExportedHandler<Env> = {
 
       if (!success) {
         ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error }));
-        return new Response(buildSamlResponseHtml("", "", "") + `<script>document.getElementById('error').textContent='${error}';</script>`, {
+        const escapedError = (error || "Unknown error").replace(/'/g, "\\'").replace(/\\/g, "\\\\");
+        return new Response(buildSamlResponseHtml("", "", "") + `<script>document.getElementById('error').textContent='${escapedError}';</script>`, {
           status: 401,
           headers: { "Content-Type": "text/html" },
         });
@@ -427,7 +435,7 @@ const worker: ExportedHandler<Env> = {
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
       const url = new URL(request.url);
-      const days = parseInt(url.searchParams.get("days") || "30", 10);
+      const days = safeParseInt(url.searchParams.get("days"), 30);
       const format = url.searchParams.get("format") || "json";
 
       const reportData = await env.SUPABASE_URL
@@ -464,13 +472,14 @@ const worker: ExportedHandler<Env> = {
         return jsonError(500, "Email service not configured");
       }
 
+      const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const html = `
         <h2>New AgentWatch Access Request</h2>
         <table style="border-collapse:collapse;font-family:sans-serif;font-size:14px;">
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Name</td><td style="padding:4px 0;">${name}</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Email</td><td style="padding:4px 0;"><a href="mailto:${email}">${email}</a></td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Company</td><td style="padding:4px 0;">${company}</td></tr>
-          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Est. Monthly Spend</td><td style="padding:4px 0;">${spend || "Not specified"}</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Name</td><td style="padding:4px 0;">${esc(name)}</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Email</td><td style="padding:4px 0;"><a href="mailto:${esc(email)}">${esc(email)}</a></td></tr>
+          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Company</td><td style="padding:4px 0;">${esc(company)}</td></tr>
+          <tr><td style="padding:4px 12px 4px 0;font-weight:bold;color:#555;">Est. Monthly Spend</td><td style="padding:4px 0;">${esc(spend || "Not specified")}</td></tr>
         </table>
       `;
 
@@ -505,7 +514,8 @@ const worker: ExportedHandler<Env> = {
     if (request.method === "GET" && new URL(request.url).pathname === "/v1/budget-check") {
       const url = new URL(request.url);
       const sessionId = url.searchParams.get("session_id");
-      const limitUsd = parseFloat(url.searchParams.get("limit_usd") || "0");
+      const limitUsdRaw = parseFloat(url.searchParams.get("limit_usd") || "0");
+      const limitUsd = Number.isFinite(limitUsdRaw) && limitUsdRaw >= 0 ? limitUsdRaw : 0;
       if (!sessionId) return jsonError(400, "Missing session_id");
 
       const tenantId = await authenticateTenant(request, env);
@@ -516,7 +526,7 @@ const worker: ExportedHandler<Env> = {
         return jsonError(401, "Missing or invalid AgentWatch bearer token.");
       }
 
-      if (!checkRateLimit(tenantId)) {
+      if (!(await checkRateLimit(tenantId, env))) {
         return jsonError(429, "Rate limit exceeded. Try again later.");
       }
 
@@ -638,7 +648,7 @@ const worker: ExportedHandler<Env> = {
         return jsonError(401, "Missing or invalid AgentWatch bearer token.");
       }
 
-      if (!checkRateLimit(tenantId)) {
+      if (!(await checkRateLimit(tenantId, env))) {
         return jsonError(429, "Rate limit exceeded. Try again later.");
       }
 
@@ -679,7 +689,10 @@ const worker: ExportedHandler<Env> = {
 
         const historyKey = `t:${tenantId}:s:${sessionId}:history`;
         const historyStr = await env.KV.get(historyKey);
-        let recentIterations: number[] = historyStr ? JSON.parse(historyStr) : [];
+        let recentIterations: number[] = [];
+        if (historyStr) {
+          try { recentIterations = JSON.parse(historyStr); } catch { recentIterations = []; }
+        }
         recentIterations.push(promptTokens);
         if (recentIterations.length > 5) {
           recentIterations = recentIterations.slice(-5);
@@ -794,7 +807,7 @@ const worker: ExportedHandler<Env> = {
       return jsonError(401, "Missing or invalid AgentWatch bearer token.");
     }
 
-    if (!checkRateLimit(tenantId)) {
+    if (!(await checkRateLimit(tenantId, env))) {
       return jsonError(429, "Rate limit exceeded. Try again later.");
     }
 
@@ -830,19 +843,26 @@ const worker: ExportedHandler<Env> = {
     // Re-capture payload since we consumed it for rule evaluation
     const requestForProxy = request.clone();
 
-    // Streaming budget enforcement: read session headers from SDK
+    // Streaming budget enforcement
     const streamSessionId = request.headers.get("x-agentwatch-session-id");
-    const streamBudgetUsdStr = request.headers.get("x-agentwatch-budget-usd");
-    const streamBudgetUsd = streamBudgetUsdStr ? parseFloat(streamBudgetUsdStr) : null;
+    let streamBudgetUsd: number | null = null;
     let streamCumulativeTokens = 0;
-    if (streamSessionId && streamBudgetUsd !== null && streamBudgetUsd > 0) {
-      const sessionKey = `t:${tenantId}:s:${streamSessionId}:tokens`;
-      streamCumulativeTokens = parseInt(await env.KV.get(sessionKey) || "0", 10);
-      const spentUsd = streamCumulativeTokens * 0.000003;
-      if (spentUsd >= streamBudgetUsd) {
-        return jsonError(402, JSON.stringify({
-          error: { message: `Session budget exceeded: $${spentUsd.toFixed(4)} spent of $${streamBudgetUsd.toFixed(4)} limit`, type: "agentwatch_budget_exceeded" }
-        }));
+
+    if (streamSessionId) {
+      streamBudgetUsd = await getTeamRemainingBudget(env, tenantId, ruleCtx.team);
+      if (streamBudgetUsd !== null && streamBudgetUsd <= 0) {
+        return jsonError(402, `Team monthly budget exceeded. Hard stop active.`);
+      }
+      
+      const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${streamSessionId}`);
+      const doStub = env.SESSION_TRACKER.get(doId);
+      streamCumulativeTokens = await doStub.incrementTokens(0);
+      
+      if (streamBudgetUsd !== null) {
+        const spentUsd = streamCumulativeTokens * 0.000003;
+        if (spentUsd >= streamBudgetUsd) {
+          return jsonError(402, `Session budget exceeded: $${spentUsd.toFixed(4)} spent of $${streamBudgetUsd.toFixed(4)} limit`);
+        }
       }
     }
 
@@ -957,7 +977,7 @@ const worker: ExportedHandler<Env> = {
       failoverHeaders.set("x-agentwatch-failover", "true");
       failoverHeaders.set("x-agentwatch-failover-reason", failoverReason || "unknown");
       const body = streamSessionId && streamBudgetUsd !== null
-        ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, env, ctx)
+        ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, env, ctx)
         : upstreamResponse.body;
       return new Response(body, {
         status: upstreamResponse.status,
@@ -967,7 +987,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (streamSessionId && streamBudgetUsd !== null) {
-      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, env, ctx);
+      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, env, ctx);
       return new Response(body, {
         status: upstreamResponse.status,
         statusText: upstreamResponse.statusText,
@@ -1569,6 +1589,12 @@ function encoderFor(model: string | null): Tiktoken {
     return cached;
   }
 
+  // Evict oldest if cache is full (should only be 2 entries max, but defensive)
+  if (encoderCache.size >= MAX_ENCODER_CACHE) {
+    const firstKey = encoderCache.keys().next().value;
+    if (firstKey) encoderCache.delete(firstKey);
+  }
+
   const encoder = new Tiktoken(key === "cl100k_base" ? cl100kBase : o200kBase);
   encoderCache.set(key, encoder);
   return encoder;
@@ -1729,12 +1755,21 @@ async function getTenantRules(env: Env, tenantId: string): Promise<TenantRule[]>
   const cached = rulesCache.get(tenantId);
   if (cached && now < cached.expiresAt) return cached.rules;
 
+  // Evict stale entries if cache is too large
+  if (rulesCache.size >= MAX_RULES_CACHE) {
+    for (const [key, val] of rulesCache) {
+      if (now >= val.expiresAt) rulesCache.delete(key);
+    }
+  }
+
   try {
     const result = await callRpc(env, "get_tenant_rules", tenantId);
     const rules = parseRulesFromJson(result);
     rulesCache.set(tenantId, { rules, expiresAt: now + 60_000 });
     return rules;
   } catch {
+    // On Supabase outage, use stale cache if available instead of disabling all rules
+    if (cached && cached.rules.length > 0) return cached.rules;
     return [];
   }
 }
@@ -1754,8 +1789,18 @@ function applyRuleResult(result: RuleEvaluationResult): Response | null {
       }));
 
     case "throttle":
-      // Throttle is a signal to the SDK; the proxy adds a delay header
-      return null; // Handled via headers in the caller
+      // Throttle returns 429 with Retry-After. The delay_ms from action_config
+      // determines the retry delay. This is enforced at the proxy level — the
+      // request never reaches the upstream provider.
+      return jsonError(429, JSON.stringify({
+        error: {
+          message: result.message || `Throttled by policy: ${result.rule_name}`,
+          type: "agentwatch_policy_throttle",
+          rule: result.rule_name,
+          rule_id: result.rule_id,
+          retry_after_ms: result.delay_ms || 1000,
+        }
+      }));
 
     case "alert":
       // Alert is fire-and-forget; the proxy continues but logs the event
@@ -2007,6 +2052,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function safeParseInt(value: string | null, fallback: number): number {
+  if (value === null) return fallback;
+  const n = parseInt(value, 10);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
 function jsonError(status: number, message: string): Response {
   return new Response(
     JSON.stringify({
@@ -2022,17 +2073,38 @@ function jsonError(status: number, message: string): Response {
   );
 }
 
-function checkRateLimit(tenantId: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitCounters.get(tenantId);
+async function checkRateLimit(tenantId: string, env: Env): Promise<boolean> {
+  if (!env.RATE_LIMITER) return true;
+  const { success } = await env.RATE_LIMITER.limit({ key: tenantId });
+  return success;
+}
 
-  if (!entry || now >= entry.resetAt) {
-    rateLimitCounters.set(tenantId, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
+interface TeamBudgetStatus {
+  team: string;
+  monthly_budget_usd: number;
+  current_spend: number;
+  pct_used: number;
+  hard_stop: boolean;
+  status: string;
+}
+
+async function getTeamRemainingBudget(env: Env, tenantId: string, team: string | null): Promise<number | null> {
+  if (!team || !env.SUPABASE_URL) return null;
+  const cacheKey = `t:${tenantId}:budget_status`;
+  let budgetsJson = await env.KV.get(cacheKey);
+  if (!budgetsJson) {
+    const result = await callRpc(env, "check_team_budgets", tenantId);
+    budgetsJson = JSON.stringify(result || []);
+    await env.KV.put(cacheKey, budgetsJson, { expirationTtl: 60 });
   }
-
-  entry.count += 1;
-  return entry.count <= RATE_LIMIT_MAX_REQUESTS;
+  try {
+    const budgets = JSON.parse(budgetsJson) as TeamBudgetStatus[];
+    const tBudget = budgets.find(b => b.team === team);
+    if (tBudget && tBudget.hard_stop) {
+      return Math.max(0, tBudget.monthly_budget_usd - tBudget.current_spend);
+    }
+  } catch {}
+  return null;
 }
 
 function shouldFailover(status: number): boolean {
@@ -2130,17 +2202,18 @@ async function logFailoverEvent(
 // - Otherwise, we estimate ~4 chars per token as a fallback. This is conservative — actual tokenizers
 //   typically yield 3-4 chars/token for English. The estimate may slightly undercount for non-English
 //   or code, but it's sufficient for budget enforcement where we err on the side of allowing more.
-// - KV is updated periodically (every 20 chunks) to avoid excessive writes, and on cutoff.
-
+// - KV is updated periodically (every 20 chunks) to avoid excessive function wrapStreamWithBudget(
 function wrapStreamWithBudget(
   response: Response,
   sessionId: string,
   budgetUsd: number,
   startCumulativeTokens: number,
   tenantId: string,
+  provider: Provider,
   env: Env,
   ctx: ExecutionContext,
 ): ReadableStream {
+  let localTokensToFlush = 0;
   let cumulativeTokens = startCumulativeTokens;
   let chunkCount = 0;
   let closed = false;
@@ -2152,6 +2225,9 @@ function wrapStreamWithBudget(
 
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
+  
+  const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${sessionId}`);
+  const doStub = env.SESSION_TRACKER.get(doId);
 
   return new ReadableStream({
     async pull(controller) {
@@ -2162,6 +2238,9 @@ function wrapStreamWithBudget(
 
       const { done, value } = await reader.read();
       if (done) {
+        if (localTokensToFlush > 0) {
+          ctx.waitUntil(doStub.incrementTokens(localTokensToFlush));
+        }
         controller.close();
         return;
       }
@@ -2182,7 +2261,7 @@ function wrapStreamWithBudget(
             const completionTokens = usage.completion_tokens ?? usage.output_tokens ?? 0;
             const newTokens = promptTokens + completionTokens;
             if (newTokens > 0) {
-              cumulativeTokens += newTokens;
+              localTokensToFlush += newTokens;
             }
           }
         } catch {
@@ -2190,11 +2269,17 @@ function wrapStreamWithBudget(
         }
       }
 
-      if (chunkCount % 10 === 0 && cumulativeTokens === startCumulativeTokens) {
+      if (chunkCount % 10 === 0 && localTokensToFlush === 0) {
         const textContent = chunkText.replace(/^data:.*$/gm, "").trim();
         if (textContent.length > 0) {
-          cumulativeTokens += Math.ceil(textContent.length / 4);
+          localTokensToFlush += Math.ceil(textContent.length / 4);
         }
+      }
+
+      if (localTokensToFlush > 0) {
+        const added = localTokensToFlush;
+        localTokensToFlush = 0;
+        cumulativeTokens = await doStub.incrementTokens(added);
       }
 
       const spentUsd = cumulativeTokens * COST_PER_TOKEN;
@@ -2214,21 +2299,19 @@ function wrapStreamWithBudget(
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
 
-        const sessionKey = `t:${tenantId}:s:${sessionId}:tokens`;
         ctx.waitUntil(
           (async () => {
-            await env.KV.put(sessionKey, cumulativeTokens.toString(), { expirationTtl: 86400 });
             await writeSupabaseLog(env, {
               tenant_id: tenantId,
-              provider: "openai" as Provider,
+              provider: provider,
               upstream_path: "/v1/stream-budget-cutoff",
               model: null,
               request_started_at: new Date().toISOString(),
-              response_status: 200,
+              response_status: 402,
               is_stream: true,
               prompt_tokens: 0,
-              completion_tokens: cumulativeTokens - startCumulativeTokens,
-              upstream_ttfb_ms: null,
+              completion_tokens: cumulativeTokens,
+              upstream_ttfb_ms: 0,
               total_latency_ms: 0,
               upstream_request_id: null,
               identified_risks: [],
@@ -2237,7 +2320,7 @@ function wrapStreamWithBudget(
               session_id: sessionId,
               iteration_index: null,
               cumulative_tokens_in_session: cumulativeTokens,
-              error: `budget_cutoff:$${spentUsd.toFixed(4)}/$${budgetUsd.toFixed(4)}`,
+              error: `budget_cutoff:$${spentUsd.toFixed(4)}/$${budgetUsd.toFixed(4)}`
             });
           })()
         );

@@ -37,7 +37,11 @@ The hot path handles only authentication, routing, and credential management. Pa
 ### Install the SDK
 
 ```bash
+# Python
 pip install aw-sdk
+
+# TypeScript/Node.js
+npm install agentwatch
 ```
 
 ### Basic Usage
@@ -120,6 +124,12 @@ Run these SQL files in the Supabase SQL Editor **in order**:
 4. `supabase/hardening.sql` — Adds model pricing, RLS, retention function
 5. `supabase/retention_cron.sql` — Schedules daily log purge (90-day retention)
 6. `supabase/rpc.sql` — Creates the weekly summary RPC function
+7. `supabase/team_budgets.sql` — Team-level budget governance
+8. `supabase/tenant_rules.sql` — Custom anomaly rules engine
+9. `supabase/dashboard_rpc.sql` — Dashboard data endpoints
+10. `supabase/compliance_report.sql` — EU AI Act compliance reports
+11. `supabase/data_residency.sql` — Data residency routing preferences
+12. `supabase/sso_saml.sql` — SSO/SAML authentication (experimental)
 
 ### Step 2: Configure Cloudflare
 
@@ -245,13 +255,13 @@ watched = wrap(client, agentwatch_api_key="aw_key", ...)
 
 ### Streaming Calls and Budget Enforcement
 
-Budget enforcement (`agentwatch_enforcement_mode=True`) is **not available for streaming calls** (`stream=True`). When streaming, token counts are only available after the stream completes, so the SDK cannot perform a pre-call budget check. Streaming calls will:
+Budget enforcement works for streaming calls, but with important caveats:
 
-- Still fire telemetry (model, latency, risks) — but with `prompt_tokens=0, completion_tokens=0`
-- **Not count toward the session budget**
-- Log a warning if `enforcement_mode=True`
+1. **Pre-flight check:** Before the stream starts, the SDK checks the session budget via KV. If already exceeded, the request is blocked.
+2. **Mid-stream cutoff:** The Worker intercepts the SSE stream and monitors token usage. If the budget is exceeded mid-stream, the stream is terminated with an `agentwatch_budget_cutoff` error event.
+3. **Token estimation:** If the provider returns `usage` in the final SSE chunk (OpenAI does), actual counts are used. Otherwise, a ~4 chars/token heuristic is applied. This may slightly undercount for non-English or code content.
 
-If you need budget enforcement, use non-streaming calls. This is an honest limitation of the architecture — token counts cannot be known before the LLM finishes generating.
+Streaming budget enforcement is best-effort — a race condition between the pre-flight check and the first chunk is possible but unlikely in practice.
 
 ### Token Cost Estimation
 
@@ -277,8 +287,8 @@ The open-source proxy handles session tracking and budget enforcement. The manag
 
 - SOC 2 CC6.1 evidence export — pre-formatted audit packages
 - Anomaly models trained on aggregate network data
-- SSO (Okta, Google Workspace, Azure AD)
-- EU AI Act compliance module (2026)
+- SSO (Okta, Google Workspace, Azure AD) — **experimental, requires SSO_ENABLED=true**
+- EU AI Act compliance report generation
 
 ## Security
 

@@ -1,6 +1,8 @@
 export type Provider = "openai" | "anthropic" | "groq" | "xai" | "gemini";
 
 export interface Env {
+  SESSION_TRACKER: DurableObjectNamespace<import("./session_do").SessionTracker>;
+  RATE_LIMITER: any; // Cloudflare Native RateLimiter binding type
   KV: KVNamespace;
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
@@ -27,4 +29,5 @@ export interface Env {
   FALLBACK_GROQ_API_KEY?: string;
   FALLBACK_XAI_API_KEY?: string;
   FALLBACK_GEMINI_API_KEY?: string;
+  SSO_ENABLED?: string;
 }

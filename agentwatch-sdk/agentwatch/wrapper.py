@@ -349,10 +349,9 @@ class WatchedOpenAI(_OpenAI):
                 headers["x-agentwatch-fallback-model"] = agentwatch_fallback_model
             kwargs["default_headers"] = headers
 
-        if agentwatch_session_id and agentwatch_session_budget_usd is not None:
+        if agentwatch_session_id:
             headers = kwargs.get("default_headers") or {}
             headers["x-agentwatch-session-id"] = agentwatch_session_id
-            headers["x-agentwatch-budget-usd"] = str(agentwatch_session_budget_usd)
             kwargs["default_headers"] = headers
 
         super().__init__(*args, **kwargs)
@@ -540,10 +539,9 @@ def wrap(
             headers["x-agentwatch-fallback-model"] = agentwatch_fallback_model
         openai_client.default_headers = headers
 
-    if agentwatch_session_id and agentwatch_session_budget_usd is not None:
+    if agentwatch_session_id:
         headers = getattr(openai_client, "default_headers", {}) or {}
         headers["x-agentwatch-session-id"] = agentwatch_session_id
-        headers["x-agentwatch-budget-usd"] = str(agentwatch_session_budget_usd)
         openai_client.default_headers = headers
 
     logger = _AsyncLogger(api_key=agentwatch_api_key, ingest_url=ingest_url, timeout=timeout_seconds)

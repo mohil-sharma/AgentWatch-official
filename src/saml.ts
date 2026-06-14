@@ -1,13 +1,28 @@
 // AgentWatch SSO / SAML Authentication
 //
-// Implementation boundaries:
-// - This module handles SAML AuthnRequest generation and ACS endpoint logic.
-// - SAML Response XML parsing is STUBBED — production use requires a proper
-//   XML parser and signature verification library (e.g., xml2js + xml-crypto).
-// - The module validates basic SAML Response structure but does NOT verify
-//   XML signatures. This is explicitly documented.
-// - Tenant mapping is done via the NameID (email) from the SAML Response.
-// - Auth events are logged to Supabase for audit.
+// IMPLEMENTATION STATUS: EXPERIMENTAL / NOT PRODUCTION-READY
+//
+// This module provides SAML SSO flow scaffolding. It generates AuthnRequests
+// and parses basic SAML Response structure. However:
+//
+// CRITICAL GAP: XML signature verification is NOT implemented.
+// A SAML Response without signature verification is a security vulnerability —
+// any attacker can forge a SAML Response and authenticate as any user.
+//
+// This module is gated behind the SSO_ENABLED environment variable.
+// It is DISABLED by default. Do not enable it in production until a proper
+// XML signature verification library is integrated (e.g., xml-crypto with
+// canonicalization support).
+//
+// When SSO_ENABLED is not set or false, all SAML endpoints return 501.
+//
+// TODO before production SSO:
+// - Integrate xml-crypto or equivalent for XML signature verification
+// - Implement XML canonicalization (C14N)
+// - Validate Assertion Conditions (NotBefore, NotOnOrAfter)
+// - Validate AudienceRestriction
+// - Add IdP certificate rotation support
+// - Add SP key pair for signing AuthnRequests
 
 export interface SamlConfig {
   tenant_id: string;

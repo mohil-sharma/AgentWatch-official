@@ -26,11 +26,10 @@ export class WatchedOpenAI extends OpenAI {
     const { apiKey, project, team, sessionId, sessionBudgetUsd, monthlyBudgetUsd,
       enforcementMode, enforcementFailOpen, ingestUrl, timeoutSeconds, ...openaiOpts } = options;
 
-    if (sessionId && sessionBudgetUsd != null) {
+    if (sessionId) {
       openaiOpts.defaultHeaders = {
         ...openaiOpts.defaultHeaders,
         "x-agentwatch-session-id": sessionId,
-        "x-agentwatch-budget-usd": String(sessionBudgetUsd),
       };
     }
 
