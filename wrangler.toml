@@ -2,8 +2,7 @@ name = "agentwatch-edge-proxy"
 main = "src/index.ts"
 compatibility_date = "2026-06-09"
 
-[site]
-bucket = "./assets"
+assets = { directory = "./assets", binding = "ASSETS" }
 [[routes]]
 pattern = "agent-watch.dev"
 custom_domain = true

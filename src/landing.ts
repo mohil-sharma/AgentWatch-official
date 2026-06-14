@@ -425,7 +425,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                             </div>
                             <h3 class="text-lg font-bold mb-3">Uber's Uncontrolled Agent Spend</h3>
                             <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mb-6 flex-grow">A simple logic bug caused an autonomous agent to loop infinitely over the weekend, racking up $500,000 in OpenAI API charges. AgentWatch prevents this instantly via team-level hard budget caps and runaway loop detection heuristics.</p>
-                            <a href="https://linkedin.com" target="_blank" class="btn-secondary self-start text-[12px] py-2 px-4" data-cursor-hover>Read my LinkedIn breakdown →</a>
+                            <a href="https://www.linkedin.com/feed/update/urn:li:activity:7470741118054379520" target="_blank" class="btn-secondary self-start text-[12px] py-2 px-4" data-cursor-hover>Read my LinkedIn breakdown →</a>
                         </div>
                     </div>
 
@@ -440,7 +440,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                             </div>
                             <h3 class="text-lg font-bold mb-3">The Anthropic Claude Shutdown</h3>
                             <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mb-6 flex-grow">Anthropic suffered a major global outage, returning 503s for hours. Teams single-threaded on Claude were frozen. AgentWatch's dynamic failover routing seamlessly translated payloads and rerouted traffic to OpenAI in 40ms. Zero downtime.</p>
-                            <a href="https://linkedin.com" target="_blank" class="btn-secondary self-start text-[12px] py-2 px-4" data-cursor-hover>Read my LinkedIn breakdown →</a>
+                            <a href="https://www.linkedin.com/feed/update/urn:li:activity:7471616903636013057" target="_blank" class="btn-secondary self-start text-[12px] py-2 px-4" data-cursor-hover>Read my LinkedIn breakdown →</a>
                         </div>
                     </div>
                 </div>
