@@ -158,46 +158,6 @@ export const dashboardHtml = `<!DOCTYPE html>
     let currentTab = 'sessions';
     let sessionsData = [];
 
-    const MOCK = {
-        summary: { total_cost_usd: 1247.83, total_requests: 28419, total_sessions: 342, total_providers: 4, error_rate: 0.12 },
-        sessions: [
-            { session_id: 'ci-run-447', team: 'payments-eng', provider: 'openai', model: 'gpt-4o', estimated_cost_usd: 312.47, request_count: 4820, total_tokens: 18748200 },
-            { session_id: 'ses_8f2k9x3m', team: 'data-science', provider: 'anthropic', model: 'claude-3-5-sonnet-20241022', estimated_cost_usd: 284.12, request_count: 1240, total_tokens: 9471300 },
-            { session_id: 'prod-agent-12', team: 'backend', provider: 'openai', model: 'gpt-4o-mini', estimated_cost_usd: 187.63, request_count: 8930, total_tokens: 42180000 },
-            { session_id: 'research-bot-7', team: 'data-science', provider: 'anthropic', model: 'claude-3-haiku-20240307', estimated_cost_usd: 156.29, request_count: 6210, total_tokens: 31290000 },
-            { session_id: 'test-harness-3', team: 'qa', provider: 'openai', model: 'gpt-4o', estimated_cost_usd: 98.44, request_count: 2140, total_tokens: 8940000 },
-            { session_id: 'deploy-checker', team: 'devops', provider: 'groq', model: 'llama-3.1-70b-versatile', estimated_cost_usd: 42.18, request_count: 3120, total_tokens: 15630000 },
-            { session_id: 'ticket-triage', team: 'support', provider: 'openai', model: 'gpt-4o-mini', estimated_cost_usd: 28.71, request_count: 1890, total_tokens: 9870000 },
-            { session_id: 'code-review-9', team: 'backend', provider: 'anthropic', model: 'claude-3-5-sonnet-20241022', estimated_cost_usd: 19.53, request_count: 420, total_tokens: 1260000 },
-            { session_id: 'api-docs-gen', team: 'devrel', provider: 'xai', model: 'grok-2-1212', estimated_cost_usd: 12.84, request_count: 310, total_tokens: 1540000 },
-            { session_id: 'slack-summary', team: 'support', provider: 'openai', model: 'gpt-4o-mini', estimated_cost_usd: 5.62, request_count: 530, total_tokens: 2650000 },
-        ],
-        anomalies: [
-            { session_id: 'ci-run-447', team: 'payments-eng', model: 'gpt-4o', iteration_index: 47, growth_ratio: 1.82, request_started_at: '2026-06-14T03:14:22Z', alert_type: 'runaway_detected' },
-            { session_id: 'ses_8f2k9x3m', team: 'data-science', model: 'claude-3-5-sonnet-20241022', iteration_index: 23, growth_ratio: 1.55, request_started_at: '2026-06-14T01:08:11Z', alert_type: 'runaway_detected' },
-            { session_id: 'prod-agent-12', team: 'backend', model: 'gpt-4o-mini', iteration_index: 89, growth_ratio: 1.43, request_started_at: '2026-06-13T22:41:55Z', alert_type: 'growth_warning' },
-            { session_id: 'research-bot-7', team: 'data-science', model: 'claude-3-haiku-20240307', iteration_index: 12, growth_ratio: 1.61, request_started_at: '2026-06-13T18:27:03Z', alert_type: 'runaway_detected' },
-        ],
-        trend: [
-            { month: '2025-12', total_cost: 623.41, total_requests: 14200 },
-            { month: '2026-01', total_cost: 789.22, total_requests: 18900 },
-            { month: '2026-02', total_cost: 912.55, total_requests: 21400 },
-            { month: '2026-03', total_cost: 1047.38, total_requests: 24100 },
-            { month: '2026-04', total_cost: 1189.71, total_requests: 26800 },
-            { month: '2026-05', total_cost: 1324.19, total_requests: 29200 },
-            { month: '2026-06', total_cost: 1247.83, total_requests: 28419 },
-        ],
-        providers: [
-            { provider: 'openai', model: 'gpt-4o', request_count: 12890, estimated_cost_usd: 613.24, avg_latency_ms: 423, error_count: 8 },
-            { provider: 'anthropic', model: 'claude-3-5-sonnet-20241022', request_count: 4680, estimated_cost_usd: 472.65, avg_latency_ms: 512, error_count: 3 },
-            { provider: 'anthropic', model: 'claude-3-haiku-20240307', request_count: 6210, estimated_cost_usd: 156.29, avg_latency_ms: 187, error_count: 1 },
-            { provider: 'groq', model: 'llama-3.1-70b-versatile', request_count: 3120, estimated_cost_usd: 42.18, avg_latency_ms: 89, error_count: 0 },
-            { provider: 'openai', model: 'gpt-4o-mini', request_count: 10820, estimated_cost_usd: 216.34, avg_latency_ms: 198, error_count: 2 },
-            { provider: 'xai', model: 'grok-2-1212', request_count: 310, estimated_cost_usd: 12.84, avg_latency_ms: 341, error_count: 0 },
-            { provider: 'gemini', model: 'gemini-2.0-flash', request_count: 389, estimated_cost_usd: 8.29, avg_latency_ms: 267, error_count: 0 },
-        ]
-    };
-
     async function tryApi(path) {
         try {
             const resp = await fetch('/v1' + path);
@@ -208,7 +168,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function loadSummary() {
         tryApi('/dashboard/summary?days=30').then(data => {
-            const d = data || MOCK.summary;
+            const d = data || { total_cost_usd: 0, total_requests: 0, total_sessions: 0, total_providers: 0, error_rate: 0 };
             document.getElementById('statCost').textContent = '$' + (d.total_cost_usd || 0).toFixed(2);
             document.getElementById('statRequests').textContent = (d.total_requests || 0).toLocaleString();
             document.getElementById('statSessions').textContent = (d.total_sessions || 0).toLocaleString();
@@ -218,7 +178,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function loadSessions() {
         tryApi('/dashboard/sessions?days=7').then(data => {
-            sessionsData = Array.isArray(data) && data.length ? data : MOCK.sessions;
+            sessionsData = Array.isArray(data) ? data : [];
             renderSessions(sessionsData);
         });
     }
@@ -242,7 +202,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function loadAnomalies() {
         tryApi('/dashboard/anomalies?days=7').then(data => {
-            const list = Array.isArray(data) && data.length ? data : MOCK.anomalies;
+            const list = Array.isArray(data) ? data : [];
             const el = document.getElementById('anomaliesList');
             if (!list.length) {
                 el.innerHTML = '<div class="text-center py-8" style="color:var(--text-muted);">No anomalies detected</div>';
@@ -265,7 +225,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function loadTrend() {
         tryApi('/dashboard/spend-trend').then(data => {
-            const months = Array.isArray(data) && data.length ? data : MOCK.trend;
+            const months = Array.isArray(data) ? data : [];
             const el = document.getElementById('trendChart');
             const maxCost = Math.max(...months.map(m => m.total_cost || 0), 0.01);
             el.innerHTML = months.map(m => {
@@ -281,7 +241,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function loadProviders() {
         tryApi('/dashboard/providers?days=30').then(data => {
-            const providers = Array.isArray(data) && data.length ? data : MOCK.providers;
+            const providers = Array.isArray(data) ? data : [];
             const el = document.getElementById('providersGrid');
             el.innerHTML = providers.map(p => '<div class="stat-card">'
                 + '<div class="flex items-center justify-between mb-3">'
