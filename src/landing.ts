@@ -282,8 +282,12 @@ export const landingHtml = `<!DOCTYPE html>
                 <a href="#features" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Features</a>
                 <a href="#how-it-works" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">How it Works</a>
                 <a href="#pricing" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Pricing</a>
+                <a href="/v1/dashboard" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Dashboard</a>
             </div>
-            <button onclick="openModal('accessModal')" class="btn-primary" data-cursor-hover>Get Started</button>
+            <div class="flex items-center gap-4">
+                <a href="/v1/dashboard" class="hidden sm:inline-block text-[13px] font-medium text-[var(--text-dim)] hover:text-white transition-colors">Login</a>
+                <button onclick="openModal('accessModal')" class="btn-primary" data-cursor-hover>Get Started</button>
+            </div>
         </div>
     </nav>
 
