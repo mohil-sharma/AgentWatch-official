@@ -25,6 +25,15 @@ export class WatchedOpenAI extends OpenAI {
   constructor(options: WatchedOpenAIOptions & ConstructorParameters<typeof OpenAI>[0] = {} as any) {
     const { apiKey, project, team, sessionId, sessionBudgetUsd, monthlyBudgetUsd,
       enforcementMode, enforcementFailOpen, ingestUrl, timeoutSeconds, ...openaiOpts } = options;
+
+    if (sessionId && sessionBudgetUsd != null) {
+      openaiOpts.defaultHeaders = {
+        ...openaiOpts.defaultHeaders,
+        "x-agentwatch-session-id": sessionId,
+        "x-agentwatch-budget-usd": String(sessionBudgetUsd),
+      };
+    }
+
     super(openaiOpts);
 
     this.logger = new AsyncLogger(

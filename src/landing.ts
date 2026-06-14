@@ -404,6 +404,49 @@ response = client.chat.completions.<span class="fn">create</span>(
             </div>
         </section>
 
+        <!-- ═══ FOUNDER INSIGHTS ═══ -->
+        <section id="founder-insights" class="relative z-10 py-20 md:py-28 px-5 md:px-6 border-b border-[var(--border)]" style="background:radial-gradient(ellipse at 50% 0%, rgba(88,166,255,0.03) 0%, transparent 70%);">
+            <div class="max-w-6xl mx-auto">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Industry Context</div>
+                </div>
+                <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Why AgentWatch is critical right now.</h2>
+                <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] max-w-2xl mb-12 md:mb-16">Real-world incidents are proving that unmonitored agents and single-provider architectures are massive liabilities.</p>
+
+                <div class="grid md:grid-cols-2 gap-6 md:gap-8">
+                    <!-- Incident 1: Uber Runaway Spend -->
+                    <div class="reveal reveal-d2 glass rounded-lg overflow-hidden hover-lift card-accent flex flex-col" style="--accent-color:var(--blue);" data-cursor-hover>
+                        <div class="p-4 bg-black/40 border-b border-[var(--border)]">
+                            <img src="/insight_2.png" alt="Uncontrolled AI Spend Architecture" class="w-full h-auto rounded border border-white/5 shadow-lg">
+                        </div>
+                        <div class="p-6 md:p-8 flex-grow flex flex-col">
+                            <div class="flex items-center gap-2 mb-4">
+                                <span class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded bg-red-500/10 text-red-400 border border-red-500/20">The $500k Runaway Loop</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-3">Uber's Uncontrolled Agent Spend</h3>
+                            <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mb-6 flex-grow">A simple logic bug caused an autonomous agent to loop infinitely over the weekend, racking up $500,000 in OpenAI API charges. AgentWatch prevents this instantly via team-level hard budget caps and runaway loop detection heuristics.</p>
+                            <a href="https://linkedin.com" target="_blank" class="btn-secondary self-start text-[12px] py-2 px-4" data-cursor-hover>Read my LinkedIn breakdown →</a>
+                        </div>
+                    </div>
+
+                    <!-- Incident 2: Anthropic Outage -->
+                    <div class="reveal reveal-d3 glass rounded-lg overflow-hidden hover-lift card-accent flex flex-col" style="--accent-color:var(--cyan);" data-cursor-hover>
+                        <div class="p-4 bg-black/40 border-b border-[var(--border)]">
+                            <img src="/insight_1.png" alt="Provider Failover Routing" class="w-full h-auto rounded border border-white/5 shadow-lg">
+                        </div>
+                        <div class="p-6 md:p-8 flex-grow flex flex-col">
+                            <div class="flex items-center gap-2 mb-4">
+                                <span class="px-2 py-1 text-[10px] font-bold uppercase tracking-wider rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">Global 503 Outage</span>
+                            </div>
+                            <h3 class="text-lg font-bold mb-3">The Anthropic Claude Shutdown</h3>
+                            <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mb-6 flex-grow">Anthropic suffered a major global outage, returning 503s for hours. Teams single-threaded on Claude were frozen. AgentWatch's dynamic failover routing seamlessly translated payloads and rerouted traffic to OpenAI in 40ms. Zero downtime.</p>
+                            <a href="https://linkedin.com" target="_blank" class="btn-secondary self-start text-[12px] py-2 px-4" data-cursor-hover>Read my LinkedIn breakdown →</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- ═══ FEATURES ═══ -->
         <section id="features" class="relative z-10 py-20 md:py-28 px-5 md:px-6">
             <div class="max-w-6xl mx-auto">

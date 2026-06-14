@@ -6,6 +6,10 @@ import { handleScheduled } from "./cron";
 import { landingHtml } from "./landing";
 import { dashboardHtml } from "./dashboard";
 import { robotsTxt, sitemapXml, logoSocialSvg, faviconSvg } from "./seo";
+import { evaluateRules, parseRulesFromJson, type TenantRule, type RequestContext, type RuleEvaluationResult } from "./rules";
+import { generateReportHtml, type ComplianceReport } from "./compliance";
+import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
+import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "./saml";
 
 import { type Provider, type Env } from "./types";
 
@@ -236,6 +240,211 @@ const worker: ExportedHandler<Env> = {
       const upsertResult = await upsertTeamBudget(env, tenantId, team, monthlyBudgetUsd, alertThresholdPct, hardStop);
       if (!upsertResult) return jsonError(500, "Failed to save team budget");
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Custom anomaly rules management
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/rules") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const rules = await getTenantRules(env, tenantId);
+      return Response.json(rules, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && new URL(request.url).pathname === "/v1/rules") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const name = typeof body.name === "string" ? body.name.trim() : null;
+      const condition = body.condition;
+      const action = typeof body.action === "string" ? body.action : null;
+
+      if (!name || !condition || !action) return jsonError(400, "name, condition, and action are required");
+      if (!["allow", "block", "throttle", "alert", "tag"].includes(action)) return jsonError(400, "action must be allow, block, throttle, alert, or tag");
+      if (typeof condition !== "object" || condition === null) return jsonError(400, "condition must be an object");
+
+      const priority = typeof body.priority === "number" ? body.priority : 100;
+      const enabled = body.enabled !== false;
+      const actionConfig = (typeof body.action_config === "object" && body.action_config !== null) ? body.action_config : {};
+
+      const insertResult = await upsertTenantRule(env, tenantId, name, enabled, priority, condition, action, actionConfig);
+      if (!insertResult) return jsonError(500, "Failed to save rule");
+
+      // Invalidate rules cache
+      rulesCache.delete(tenantId);
+
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "DELETE" && new URL(request.url).pathname === "/v1/rules") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const url = new URL(request.url);
+      const ruleId = url.searchParams.get("id");
+      if (!ruleId) return jsonError(400, "Missing rule id parameter");
+
+      const deleteResult = await deleteTenantRule(env, tenantId, parseInt(ruleId, 10));
+      if (!deleteResult) return jsonError(500, "Failed to delete rule");
+
+      rulesCache.delete(tenantId);
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Data Residency
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/residency") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const residencyData = await env.SUPABASE_URL
+        ? callRpc(env, "get_tenant_residency", tenantId)
+        : null;
+
+      return Response.json(residencyData || parseResidencyFromJson({ tenant_id: tenantId }), {
+        status: 200,
+        headers: corsHeaders(env),
+      });
+    }
+
+    if (request.method === "POST" && new URL(request.url).pathname === "/v1/residency") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const region = typeof body.region === "string" ? body.region : "global";
+      if (!["global", "eu", "us", "apac"].includes(region)) return jsonError(400, "region must be global, eu, us, or apac");
+
+      const enforced = body.data_residency_enforced === true;
+      const fallback = body.eu_fallback_allowed === true;
+
+      const upsertResult = await upsertTenantResidency(env, tenantId, region, enforced, fallback);
+      if (!upsertResult) return jsonError(500, "Failed to save residency config");
+
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // SSO / SAML Authentication
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/sso/saml/init") {
+      const url = new URL(request.url);
+      const tenantId = url.searchParams.get("tenant_id");
+      if (!tenantId) return jsonError(400, "Missing tenant_id parameter");
+
+      const samlConfig = await env.SUPABASE_URL
+        ? callRpc(env, "get_tenant_saml_config", tenantId)
+        : null;
+
+      if (!samlConfig || samlConfig === null) {
+        return jsonError(404, "SSO not configured for this tenant");
+      }
+
+      const config = samlConfig as unknown as SamlConfig;
+      const acsUrl = config.sp_acs_url || `${url.origin}/v1/sso/saml/acs`;
+      const { redirectUrl } = generateAuthnRequest(config.sp_entity_id || `agentwatch-${tenantId}`, acsUrl);
+
+      // Log auth request event
+      ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_request", null, request, { idp_sso_url: config.idp_sso_url }));
+
+      // Redirect to IdP
+      return Response.redirect(`${config.idp_sso_url}${config.idp_sso_url.includes("?") ? "&" : "?"}SAMLRequest=${encodeURIComponent(redirectUrl.replace("?SAMLRequest=", ""))}`, 302);
+    }
+
+    if (request.method === "POST" && new URL(request.url).pathname === "/v1/sso/saml/acs") {
+      const formData = await request.formData();
+      const samlResponse = formData.get("SAMLResponse") as string | null;
+
+      if (!samlResponse) {
+        return jsonError(400, "Missing SAMLResponse");
+      }
+
+      const { success, subject, sessionIndex, error } = parseSamlResponse(samlResponse);
+
+      // Extract tenant_id from RelayState or determine from subject
+      const relayState = formData.get("RelayState") as string | null;
+      const tenantId = relayState || "unknown";
+
+      if (!success) {
+        ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error }));
+        return new Response(buildSamlResponseHtml("", "", "") + `<script>document.getElementById('error').textContent='${error}';</script>`, {
+          status: 401,
+          headers: { "Content-Type": "text/html" },
+        });
+      }
+
+      // Map subject to tenant
+      const samlConfig = await env.SUPABASE_URL
+        ? callRpc(env, "get_tenant_saml_config", tenantId)
+        : null;
+
+      if (samlConfig && subject) {
+        const config = samlConfig as unknown as SamlConfig;
+        const mappedTenant = mapSubjectToTenant(subject, config);
+
+        if (mappedTenant) {
+          // Generate session token
+          const sessionToken = `aw_sso_${crypto.randomUUID().replace(/-/g, "")}`;
+
+          // Store session in KV
+          ctx.waitUntil(
+            (async () => {
+              await env.KV.put(`tenant:token:${sessionToken}`, JSON.stringify({
+                tenantId: mappedTenant,
+                subject,
+                sessionIndex,
+                authMethod: "saml_sso",
+                createdAt: new Date().toISOString(),
+              }), { expirationTtl: 86400 });
+
+              await logAuthEvent(env, mappedTenant, "saml_auth_success", subject, request, { session_index: sessionIndex });
+            })()
+          );
+
+          // Return success page with token
+          return new Response(`<!DOCTYPE html><html><body><h2>SSO Login Successful</h2><p>Session token: <code>${sessionToken}</code></p><p>Use this token in your AgentWatch SDK configuration.</p></body></html>`, {
+            status: 200,
+            headers: { "Content-Type": "text/html" },
+          });
+        }
+      }
+
+      ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error: "Tenant mapping failed" }));
+      return jsonError(401, "SSO authentication failed");
+    }
+
+    // EU AI Act Compliance Report
+    if (request.method === "GET" && new URL(request.url).pathname === "/v1/compliance/report") {
+      const tenantId = await authenticateTenant(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const url = new URL(request.url);
+      const days = parseInt(url.searchParams.get("days") || "30", 10);
+      const format = url.searchParams.get("format") || "json";
+
+      const reportData = await env.SUPABASE_URL
+        ? callRpc(env, "generate_compliance_report", tenantId, days)
+        : null;
+
+      if (!reportData) return jsonError(500, "Failed to generate compliance report");
+
+      if (format === "html") {
+        const html = generateReportHtml(reportData as unknown as ComplianceReport);
+        return new Response(html, {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+        });
+      }
+
+      return Response.json(reportData, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "POST" && new URL(request.url).pathname === "/v1/contact") {
@@ -516,6 +725,28 @@ const worker: ExportedHandler<Env> = {
           rawRisks.filter((tag: unknown): tag is string => typeof tag === "string" && VALID_RISK_TAGS.has(tag))
         ));
 
+        // Evaluate custom anomaly rules and tag the log record
+        const now = new Date();
+        const ruleCtx: RequestContext = {
+          model: typeof payload.model === "string" ? payload.model : null,
+          provider: typeof payload.provider === "string" && ALLOWED_PROVIDERS.has(payload.provider) ? payload.provider : "openai",
+          team: typeof payload.team === "string" ? payload.team : null,
+          project: typeof payload.project === "string" ? payload.project : null,
+          prompt_tokens: promptTokens,
+          completion_tokens: completionTokens,
+          hour_utc: now.getUTCHours(),
+          day_of_week: now.getUTCDay(),
+        };
+        const tenantRules = await getTenantRules(env, tenantId);
+        const ruleResult = evaluateRules(tenantRules, ruleCtx);
+        if (ruleResult.matched && ruleResult.tag) {
+          sanitizedRisks.push(`RULE_${ruleResult.tag}`);
+        }
+        if (ruleResult.matched && ruleResult.action === "block") {
+          // For ingest, block rules log the violation but don't reject (the call already happened)
+          sanitizedRisks.push(`RULE_BLOCKED:${ruleResult.rule_name}`);
+        }
+
         const providerStr = typeof payload.provider === "string" && ALLOWED_PROVIDERS.has(payload.provider) ? payload.provider : "openai";
 
         const sanitizedRecord: LogRecord = {
@@ -576,6 +807,44 @@ const worker: ExportedHandler<Env> = {
     const startMs = Date.now();
     const requestForLogging = request.clone();
     const capturedPayload = capturePayload(requestForLogging);
+
+    // Custom anomaly rules: evaluate tenant policies against request metadata
+    const payloadData = await capturedPayload;
+    const ruleCtx: RequestContext = {
+      model: extractModel(payloadData.json),
+      provider: route.provider,
+      team: typeof (payloadData.json as Record<string, unknown>)?.team === "string"
+        ? ((payloadData.json as Record<string, unknown>).team as string) : null,
+      project: typeof (payloadData.json as Record<string, unknown>)?.project === "string"
+        ? ((payloadData.json as Record<string, unknown>).project as string) : null,
+      prompt_tokens: estimatePromptTokens(payloadData, route.provider, extractModel(payloadData.json)),
+      completion_tokens: 0,
+      hour_utc: requestStartedAt.getUTCHours(),
+      day_of_week: requestStartedAt.getUTCDay(),
+    };
+    const tenantRules = await getTenantRules(env, tenantId);
+    const ruleResult = evaluateRules(tenantRules, ruleCtx);
+    const ruleBlockResponse = applyRuleResult(ruleResult);
+    if (ruleBlockResponse) return ruleBlockResponse;
+
+    // Re-capture payload since we consumed it for rule evaluation
+    const requestForProxy = request.clone();
+
+    // Streaming budget enforcement: read session headers from SDK
+    const streamSessionId = request.headers.get("x-agentwatch-session-id");
+    const streamBudgetUsdStr = request.headers.get("x-agentwatch-budget-usd");
+    const streamBudgetUsd = streamBudgetUsdStr ? parseFloat(streamBudgetUsdStr) : null;
+    let streamCumulativeTokens = 0;
+    if (streamSessionId && streamBudgetUsd !== null && streamBudgetUsd > 0) {
+      const sessionKey = `t:${tenantId}:s:${streamSessionId}:tokens`;
+      streamCumulativeTokens = parseInt(await env.KV.get(sessionKey) || "0", 10);
+      const spentUsd = streamCumulativeTokens * 0.000003;
+      if (spentUsd >= streamBudgetUsd) {
+        return jsonError(402, JSON.stringify({
+          error: { message: `Session budget exceeded: $${spentUsd.toFixed(4)} spent of $${streamBudgetUsd.toFixed(4)} limit`, type: "agentwatch_budget_exceeded" }
+        }));
+      }
+    }
 
     let upstreamResponse: Response;
     let upstreamTtfbMs: number;
@@ -687,10 +956,22 @@ const worker: ExportedHandler<Env> = {
       const failoverHeaders = new Headers(upstreamResponse.headers);
       failoverHeaders.set("x-agentwatch-failover", "true");
       failoverHeaders.set("x-agentwatch-failover-reason", failoverReason || "unknown");
-      return new Response(upstreamResponse.body, {
+      const body = streamSessionId && streamBudgetUsd !== null
+        ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, env, ctx)
+        : upstreamResponse.body;
+      return new Response(body, {
         status: upstreamResponse.status,
         statusText: upstreamResponse.statusText,
         headers: failoverHeaders,
+      });
+    }
+
+    if (streamSessionId && streamBudgetUsd !== null) {
+      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, env, ctx);
+      return new Response(body, {
+        status: upstreamResponse.status,
+        statusText: upstreamResponse.statusText,
+        headers: upstreamResponse.headers,
       });
     }
 
@@ -1440,6 +1721,192 @@ async function upsertTeamBudget(env: Env, tenantId: string, team: string, monthl
   }
 }
 
+// Rules engine: fetch tenant rules with KV cache (60s TTL)
+const rulesCache = new Map<string, { rules: TenantRule[]; expiresAt: number }>();
+
+async function getTenantRules(env: Env, tenantId: string): Promise<TenantRule[]> {
+  const now = Date.now();
+  const cached = rulesCache.get(tenantId);
+  if (cached && now < cached.expiresAt) return cached.rules;
+
+  try {
+    const result = await callRpc(env, "get_tenant_rules", tenantId);
+    const rules = parseRulesFromJson(result);
+    rulesCache.set(tenantId, { rules, expiresAt: now + 60_000 });
+    return rules;
+  } catch {
+    return [];
+  }
+}
+
+function applyRuleResult(result: RuleEvaluationResult): Response | null {
+  if (!result.matched || !result.action) return null;
+
+  switch (result.action) {
+    case "block":
+      return jsonError(403, JSON.stringify({
+        error: {
+          message: result.message || `Blocked by policy: ${result.rule_name}`,
+          type: "agentwatch_policy_block",
+          rule: result.rule_name,
+          rule_id: result.rule_id,
+        }
+      }));
+
+    case "throttle":
+      // Throttle is a signal to the SDK; the proxy adds a delay header
+      return null; // Handled via headers in the caller
+
+    case "alert":
+      // Alert is fire-and-forget; the proxy continues but logs the event
+      return null;
+
+    case "tag":
+      // Tag is metadata; the proxy continues but adds the tag to the log
+      return null;
+
+    case "allow":
+      return null;
+
+    default:
+      return null;
+  }
+}
+
+async function upsertTenantRule(
+  env: Env, tenantId: string, name: string, enabled: boolean, priority: number,
+  condition: unknown, action: string, actionConfig: unknown,
+): Promise<boolean> {
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/tenant_rules`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        tenant_id: tenantId,
+        name,
+        enabled,
+        priority,
+        condition,
+        action,
+        action_config: actionConfig,
+      }),
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch (error) {
+    console.error("AgentWatch upsertTenantRule error", error);
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function deleteTenantRule(env: Env, tenantId: string, ruleId: number): Promise<boolean> {
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/tenant_rules?id=eq.${ruleId}&tenant_id=eq.${tenantId}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const response = await fetch(url, {
+      method: "DELETE",
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      },
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch (error) {
+    console.error("AgentWatch deleteTenantRule error", error);
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function logAuthEvent(
+  env: Env,
+  tenantId: string,
+  eventType: string,
+  subject: string | null,
+  request: Request,
+  details: Record<string, unknown>,
+): Promise<void> {
+  if (!env.SUPABASE_URL) return;
+
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/auth_events`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        tenant_id: tenantId,
+        event_type: eventType,
+        subject,
+        ip_address: request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || null,
+        user_agent: request.headers.get("user-agent") || null,
+        details,
+      }),
+      signal: controller.signal,
+    });
+  } catch {
+    // Auth event logging is best-effort
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function upsertTenantResidency(
+  env: Env, tenantId: string, region: string, enforced: boolean, fallbackAllowed: boolean,
+): Promise<boolean> {
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/tenant_residency`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        prefer: "resolution=merge-duplicates",
+      },
+      body: JSON.stringify({
+        tenant_id: tenantId,
+        region,
+        data_residency_enforced: enforced,
+        eu_fallback_allowed: fallbackAllowed,
+        updated_at: new Date().toISOString(),
+      }),
+      signal: controller.signal,
+    });
+    return response.ok;
+  } catch (error) {
+    console.error("AgentWatch upsertTenantResidency error", error);
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function callRpc(env: Env, functionName: string, tenantId: string, ...args: (string | number)[]): Promise<unknown> {
   const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${functionName}`;
   const params: Record<string, string> = { tenant_id_param: tenantId };
@@ -1651,6 +2118,144 @@ async function logFailoverEvent(
     iteration_index: null,
     cumulative_tokens_in_session: null,
     error: `failover:${primaryProvider}->${fallbackProvider}:${reason}`,
+  });
+}
+
+// Streaming budget enforcement: wraps a response body to monitor token usage
+// and terminate the stream if the session budget is exceeded mid-response.
+//
+// Token estimation approach:
+// - If the provider returns `usage` in the final SSE chunk (OpenAI does, Anthropic does not always),
+//   we use actual counts.
+// - Otherwise, we estimate ~4 chars per token as a fallback. This is conservative — actual tokenizers
+//   typically yield 3-4 chars/token for English. The estimate may slightly undercount for non-English
+//   or code, but it's sufficient for budget enforcement where we err on the side of allowing more.
+// - KV is updated periodically (every 20 chunks) to avoid excessive writes, and on cutoff.
+
+function wrapStreamWithBudget(
+  response: Response,
+  sessionId: string,
+  budgetUsd: number,
+  startCumulativeTokens: number,
+  tenantId: string,
+  env: Env,
+  ctx: ExecutionContext,
+): ReadableStream {
+  let cumulativeTokens = startCumulativeTokens;
+  let chunkCount = 0;
+  let closed = false;
+
+  const COST_PER_TOKEN = 0.000003;
+
+  const reader = response.body?.getReader();
+  if (!reader) return response.body || new ReadableStream();
+
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+
+  return new ReadableStream({
+    async pull(controller) {
+      if (closed) {
+        controller.close();
+        return;
+      }
+
+      const { done, value } = await reader.read();
+      if (done) {
+        controller.close();
+        return;
+      }
+
+      chunkCount++;
+      const chunkText = decoder.decode(value, { stream: true });
+
+      for (const line of chunkText.split("\n")) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (!data || data === "[DONE]") continue;
+
+        try {
+          const parsed = JSON.parse(data);
+          const usage = parsed.usage;
+          if (usage) {
+            const promptTokens = usage.prompt_tokens ?? usage.input_tokens ?? 0;
+            const completionTokens = usage.completion_tokens ?? usage.output_tokens ?? 0;
+            const newTokens = promptTokens + completionTokens;
+            if (newTokens > 0) {
+              cumulativeTokens += newTokens;
+            }
+          }
+        } catch {
+          // Not JSON or no usage — continue
+        }
+      }
+
+      if (chunkCount % 10 === 0 && cumulativeTokens === startCumulativeTokens) {
+        const textContent = chunkText.replace(/^data:.*$/gm, "").trim();
+        if (textContent.length > 0) {
+          cumulativeTokens += Math.ceil(textContent.length / 4);
+        }
+      }
+
+      const spentUsd = cumulativeTokens * COST_PER_TOKEN;
+      if (spentUsd >= budgetUsd) {
+        closed = true;
+        const cutoffEvent = `data: ${JSON.stringify({
+          error: {
+            message: `Stream terminated: session budget exceeded ($${spentUsd.toFixed(4)} / $${budgetUsd.toFixed(4)})`,
+            type: "agentwatch_budget_cutoff",
+            session_id: sessionId,
+            spent_usd: spentUsd,
+            limit_usd: budgetUsd,
+            cumulative_tokens: cumulativeTokens,
+          }
+        })}\n\n`;
+        controller.enqueue(encoder.encode(cutoffEvent));
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+
+        const sessionKey = `t:${tenantId}:s:${sessionId}:tokens`;
+        ctx.waitUntil(
+          (async () => {
+            await env.KV.put(sessionKey, cumulativeTokens.toString(), { expirationTtl: 86400 });
+            await writeSupabaseLog(env, {
+              tenant_id: tenantId,
+              provider: "openai" as Provider,
+              upstream_path: "/v1/stream-budget-cutoff",
+              model: null,
+              request_started_at: new Date().toISOString(),
+              response_status: 200,
+              is_stream: true,
+              prompt_tokens: 0,
+              completion_tokens: cumulativeTokens - startCumulativeTokens,
+              upstream_ttfb_ms: null,
+              total_latency_ms: 0,
+              upstream_request_id: null,
+              identified_risks: [],
+              project: null,
+              team: null,
+              session_id: sessionId,
+              iteration_index: null,
+              cumulative_tokens_in_session: cumulativeTokens,
+              error: `budget_cutoff:$${spentUsd.toFixed(4)}/$${budgetUsd.toFixed(4)}`,
+            });
+          })()
+        );
+        return;
+      }
+
+      controller.enqueue(value);
+
+      if (chunkCount % 20 === 0) {
+        const sessionKey = `t:${tenantId}:s:${sessionId}:tokens`;
+        ctx.waitUntil(env.KV.put(sessionKey, cumulativeTokens.toString(), { expirationTtl: 86400 }));
+      }
+    },
+
+    cancel() {
+      closed = true;
+      reader.cancel();
+    }
   });
 }
 
