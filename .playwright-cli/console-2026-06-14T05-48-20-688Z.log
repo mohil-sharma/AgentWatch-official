@@ -30,3 +30,8 @@
 [  300219ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
 [  300219ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
 [  300220ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
+[  360217ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/summary?days=30:0
+[  360218ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/sessions?days=7:0
+[  360219ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/anomalies?days=7:0
+[  360220ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/spend-trend:0
+[  360220ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:8787/v1/dashboard/providers?days=30:0
