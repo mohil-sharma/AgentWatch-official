@@ -179,6 +179,10 @@ export const landingHtml = `<!DOCTYPE html>
 
         .pricing-highlight { position: relative; }
         .pricing-highlight::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, var(--blue), var(--purple)); -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+
+        /* Plan selector */
+        .plan-option input:checked + div { border-color: var(--blue); background: var(--blue); }
+        .plan-option:has(input:checked) { border-color: rgba(88,166,255,0.4); background: rgba(88,166,255,0.05); }
         .pricing-glow { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(ellipse at 50% 0%, rgba(88,166,255,0.06) 0%, transparent 50%); pointer-events: none; }
 
         .btn-primary { display: inline-flex; align-items: center; justify-content: center; padding: 10px 24px; border-radius: 6px; font-size: 13px; font-weight: 600; background: #fff; color: #000; transition: all 0.25s cubic-bezier(0.16,1,0.3,1); position: relative; overflow: hidden; }
@@ -192,6 +196,25 @@ export const landingHtml = `<!DOCTYPE html>
         .btn-ghost:hover { color: var(--text); background: rgba(255,255,255,0.08); }
 
         .check-icon { color: var(--cyan); }
+
+        /* ── Enhanced animations ── */
+        .reveal-left { opacity: 0; transform: translateX(-30px); transition: all 0.7s cubic-bezier(0.16,1,0.3,1); }
+        .reveal-right { opacity: 0; transform: translateX(30px); transition: all 0.7s cubic-bezier(0.16,1,0.3,1); }
+        .reveal-left.visible, .reveal-right.visible { opacity: 1; transform: translateX(0); }
+
+        .line-reveal { position: relative; overflow: hidden; }
+        .line-reveal::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 0; height: 2px; background: linear-gradient(90deg, var(--blue), var(--purple)); transition: all 0.8s cubic-bezier(0.16,1,0.3,1); transform: translateX(-50%); }
+        .line-reveal.visible::after { width: 80px; }
+
+        .tilt-card { transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), box-shadow 0.3s; transform-style: preserve-3d; }
+        @media (hover: hover) { .tilt-card:hover { box-shadow: 0 20px 60px -12px rgba(0,0,0,0.5); } }
+
+        .typing-text { display: inline; }
+        .typing-cursor { display: inline-block; width: 2px; height: 1em; background: var(--blue); margin-left: 2px; animation: blink 1s step-end infinite; vertical-align: text-bottom; }
+
+        .stat-value { font-variant-numeric: tabular-nums; }
+
+        .parallax-slow { will-change: transform; transition: transform 0.1s linear; }
 
         .price-tag { font-size: 3rem; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
         .price-tag .currency { font-size: 1.5rem; font-weight: 700; vertical-align: super; margin-right: 2px; opacity: 0.6; }
@@ -283,11 +306,10 @@ export const landingHtml = `<!DOCTYPE html>
                 <a href="#features" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Features</a>
                 <a href="#how-it-works" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">How it Works</a>
                 <a href="#pricing" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Pricing</a>
-                <a href="/v1/dashboard" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Dashboard</a>
             </div>
             <div class="flex items-center gap-4">
-                <a href="/v1/dashboard" class="hidden sm:inline-block text-[13px] font-medium text-[var(--text-dim)] hover:text-white transition-colors">Login</a>
-                <button onclick="openModal('accessModal')" class="btn-primary" data-cursor-hover>Get Started</button>
+                <a href="/login" class="hidden sm:inline-block text-[13px] font-medium text-[var(--text-dim)] hover:text-white transition-colors">Login</a>
+                <button onclick="openModal('accessModal','free_audit')" class="btn-primary" data-cursor-hover>Get Started</button>
             </div>
         </div>
     </nav>
@@ -296,8 +318,8 @@ export const landingHtml = `<!DOCTYPE html>
 
         <!-- ═══ HERO ═══ -->
         <section class="relative min-h-screen flex items-center pt-16 pb-20 px-5 md:px-6 overflow-hidden">
-            <div class="hero-glow hero-glow-blue"></div>
-            <div class="hero-glow hero-glow-purple"></div>
+            <div class="hero-glow hero-glow-blue parallax-slow" data-parallax="0.12"></div>
+            <div class="hero-glow hero-glow-purple parallax-slow" data-parallax="-0.08"></div>
             <div class="max-w-6xl mx-auto w-full grid lg:grid-cols-[1fr,420px] gap-10 lg:gap-16 items-center relative z-10">
                 <!-- Left: copy -->
                 <div>
@@ -313,7 +335,7 @@ export const landingHtml = `<!DOCTYPE html>
                         Agent loops fail exponentially, not linearly. AgentWatch enforces strict server-side session budgets <strong class="text-[var(--text)]">before</strong> the API calls are ever made.
                     </p>
                     <div class="reveal reveal-d3 flex flex-col sm:flex-row gap-3">
-                        <button onclick="openModal('accessModal')" class="btn-primary btn-glow" data-cursor-hover>
+                        <button onclick="openModal('accessModal','free_audit')" class="btn-primary btn-glow" data-cursor-hover>
                             Start 48-Hour Audit →
                         </button>
                         <a href="#how-it-works" class="btn-secondary" data-cursor-hover>
@@ -433,12 +455,12 @@ response = client.chat.completions.<span class="fn">create</span>(
                 <div class="flex items-center gap-3 mb-3">
                     <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Industry Context</div>
                 </div>
-                <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Why AgentWatch is critical right now.</h2>
+                <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Why AgentWatch is critical right now.</h2>
                 <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] max-w-2xl mb-12 md:mb-16">Real-world incidents are proving that unmonitored agents and single-provider architectures are massive liabilities.</p>
 
                 <div class="grid md:grid-cols-2 gap-6 md:gap-8">
                     <!-- Incident 1: Uber Runaway Spend -->
-                    <div class="reveal reveal-d2 glass rounded-lg overflow-hidden hover-lift card-accent flex flex-col" style="--accent-color:var(--blue);" data-cursor-hover>
+                    <div class="reveal reveal-d2 glass rounded-lg overflow-hidden card-accent tilt-card flex flex-col" style="--accent-color:var(--blue);" data-cursor-hover>
                         <div class="p-4 bg-black/40 border-b border-[var(--border)]">
                             <img src="/insight_2.png?v=2" alt="Uncontrolled AI Spend Architecture" class="w-full h-auto rounded border border-white/5 shadow-lg">
                         </div>
@@ -453,7 +475,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                     </div>
 
                     <!-- Incident 2: Anthropic Outage -->
-                    <div class="reveal reveal-d3 glass rounded-lg overflow-hidden hover-lift card-accent flex flex-col" style="--accent-color:var(--cyan);" data-cursor-hover>
+                    <div class="reveal reveal-d3 glass rounded-lg overflow-hidden card-accent tilt-card flex flex-col" style="--accent-color:var(--cyan);" data-cursor-hover>
                         <div class="p-4 bg-black/40 border-b border-[var(--border)]">
                             <img src="/insight_1.png?v=2" alt="Provider Failover Routing" class="w-full h-auto rounded border border-white/5 shadow-lg">
                         </div>
@@ -476,7 +498,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                 <div class="flex items-center gap-3 mb-3">
                     <div class="section-label" style="color:var(--blue);"><span class="dot" style="background:var(--blue);"></span> Core Capabilities</div>
                 </div>
-                <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Built for the edge.</h2>
+                <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Built for the edge.</h2>
                 <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] max-w-lg mb-12 md:mb-16">Everything you need to prevent runaway agents, enforce budgets, and stay compliant — all at the edge.</p>
 
                 <!-- Asymmetric layout: 2col left + 1col right -->
@@ -507,7 +529,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                         </div>
                     </div>
                     <!-- Right column: dashboard mockup -->
-                    <div class="reveal reveal-d2 glass rounded-lg p-5 md:p-6 hover-lift relative overflow-hidden card-accent" style="--accent-color:var(--cyan);" data-cursor-hover>
+                    <div class="reveal reveal-d2 glass rounded-lg p-5 md:p-6 hover-lift relative overflow-hidden card-accent" style="--accent-color:var(--cyan);" data-parallax="0.05" data-cursor-hover>
                         <div class="absolute top-0 right-0 w-40 h-40 rounded-full blur-[80px]" style="background:rgba(88,166,255,0.06);"></div>
                         <div class="relative z-10">
                             <div class="flex items-center justify-between mb-4">
@@ -526,15 +548,15 @@ response = client.chat.completions.<span class="fn">create</span>(
                                 </div>
                             </div>
                             <div class="grid grid-cols-3 gap-2 mb-4">
-                                <div class="rounded p-2 text-center" style="background:rgba(255,255,255,0.03);">
-                                    <div class="text-sm font-bold" style="color:var(--blue);" id="iterCount">0</div>
+                                <div class="bg-white/5 rounded-xl p-2 text-center">
+                                    <div class="text-sm font-bold stat-value" style="color:var(--blue);" id="iterCount">0</div>
                                     <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider">Iters</div>
                                 </div>
-                                <div class="rounded p-2 text-center" style="background:rgba(255,255,255,0.03);">
-                                    <div class="text-sm font-bold" style="color:var(--purple);" id="tokenCount">0</div>
+                                <div class="bg-white/5 rounded-xl p-2 text-center">
+                                    <div class="text-sm font-bold stat-value" style="color:var(--purple);" id="tokenCount">0</div>
                                     <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider">Tokens</div>
                                 </div>
-                                <div class="rounded p-2 text-center" style="background:rgba(255,255,255,0.03);">
+                                <div class="bg-white/5 rounded-xl p-2 text-center">
                                     <div class="text-sm font-bold" style="color:var(--green);">0</div>
                                     <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider">Alerts</div>
                                 </div>
@@ -734,7 +756,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                     <div class="reveal inline-flex items-center gap-3 mb-3">
                         <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Pricing</div>
                     </div>
-                    <h2 class="reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Transparent Pricing</h2>
+                    <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Transparent Pricing</h2>
                     <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] max-w-md mx-auto">No hidden overages. Lock in founding member rates for life.</p>
                     <div class="reveal reveal-d2 mt-4">
                         <span class="founding-badge">✦ Founding Member Pricing — Limited Time</span>
@@ -758,7 +780,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                             <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Weekly Reports</li>
                             <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Anomaly Alerts</li>
                         </ul>
-                        <button onclick="openModal('accessModal')" class="btn-ghost w-full" data-cursor-hover>Select Starter</button>
+                        <button onclick="openModal('accessModal','starter')" class="btn-ghost w-full" data-cursor-hover>Select Starter</button>
                     </div>
 
                     <!-- Growth (featured) -->
@@ -779,7 +801,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                             <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Advanced Anomaly Rules</li>
                             <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Slack Webhook Alerts</li>
                         </ul>
-                        <button onclick="openModal('accessModal')" class="btn-primary w-full" data-cursor-hover>Select Growth</button>
+                        <button onclick="openModal('accessModal','growth')" class="btn-primary w-full" data-cursor-hover>Select Growth</button>
                     </div>
 
                     <!-- Scale -->
@@ -798,7 +820,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                             <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> SOC 2 CC6.1 Audit Exports</li>
                             <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Models</li>
                         </ul>
-                        <button onclick="openModal('accessModal')" class="btn-ghost w-full" data-cursor-hover>Select Scale</button>
+                        <button onclick="openModal('accessModal','scale')" class="btn-ghost w-full" data-cursor-hover>Select Scale</button>
                     </div>
                 </div>
 
@@ -815,7 +837,7 @@ response = client.chat.completions.<span class="fn">create</span>(
         <!-- ═══ CTA ═══ -->
         <section class="relative z-10 py-20 md:py-28 px-5 md:px-6">
             <div class="max-w-3xl mx-auto text-center">
-                <div class="reveal glass rounded-lg p-8 md:p-12 relative overflow-hidden">
+                <div class="reveal glass rounded-lg p-8 md:p-12 relative overflow-hidden parallax-slow" data-parallax="0.03">
                     <div class="cta-glow"></div>
                     <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[400px] h-[200px] rounded-full blur-[100px]" style="background:rgba(88,166,255,0.08);"></div>
                     <div class="absolute bottom-0 left-1/4 w-[200px] h-[100px] rounded-full blur-[80px]" style="background:rgba(188,140,255,0.05);"></div>
@@ -823,7 +845,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                         <h2 class="text-[1.6rem] sm:text-[2rem] md:text-[2.4rem] font-black tracking-tight mb-4">Ready to stop <span class="gradient-text">runaway agents?</span></h2>
                         <p class="text-[15px] text-[var(--text-dim)] mb-8 max-w-md mx-auto">Start your 48-hour free audit. No credit card required. See exactly how many tokens your agents are burning.</p>
                         <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                            <button onclick="openModal('accessModal')" class="btn-primary" data-cursor-hover>Start Free Audit →</button>
+                            <button onclick="openModal('accessModal','free_audit')" class="btn-primary" data-cursor-hover>Start Free Audit →</button>
                             <a href="mailto:mohil.sharma@agent-watch.dev?subject=Sales%20Inquiry%20-%20AgentWatch" class="btn-secondary" data-cursor-hover>Talk to Sales</a>
                         </div>
                     </div>
@@ -1028,44 +1050,132 @@ response = client.chat.completions.<span class="fn">create</span>(
 
     <div id="accessModal" class="modal fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
         <div class="absolute inset-0 bg-black/70 backdrop-blur-sm" onclick="closeModal('accessModal')"></div>
-        <div class="modal-inner relative bg-[var(--surface)] border border-[var(--border)] rounded-lg w-full max-w-md max-h-[85vh] sm:max-h-[80vh] flex flex-col shadow-2xl text-left">
+        <div class="modal-inner relative bg-[var(--surface)] border border-[var(--border)] rounded-lg w-full max-w-md max-h-[90vh] sm:max-h-[85vh] flex flex-col shadow-2xl text-left">
             <div class="p-4 sm:p-5 border-b border-[var(--border)] flex justify-between items-center">
-                <h2 class="text-lg font-bold">Request Access</h2>
+                <h2 class="text-lg font-bold">Get Started</h2>
                 <button onclick="closeModal('accessModal')" class="text-[var(--text-muted)] hover:text-white p-1.5 rounded transition-colors" data-cursor-hover><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
             </div>
-            <div class="p-4 sm:p-5 overflow-y-auto text-[13px] text-[var(--text-dim)] leading-relaxed space-y-4">
-                <p>AgentWatch is currently onboarding enterprise pilots. Request access and we'll provision your API keys.</p>
-                <form id="accessForm" onsubmit="return handleAccessSubmit(event)" class="space-y-4">
-                    <div>
-                        <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Full Name</label>
-                        <input type="text" name="name" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. Sam Altman">
+            <div class="p-4 sm:p-5 overflow-y-auto text-[13px] text-[var(--text-dim)] leading-relaxed">
+                <!-- Step 1: Plan Selection -->
+                <div id="step-plan">
+                    <p class="mb-4 text-[var(--text)] font-medium">Choose your plan:</p>
+                    <div class="space-y-2 mb-6">
+                        <label class="plan-option flex items-center gap-3 p-3 rounded-lg border border-[var(--border)] cursor-pointer transition-all hover:border-[var(--blue)]" data-plan="free_audit">
+                            <input type="radio" name="plan" value="free_audit" class="hidden">
+                            <div class="w-4 h-4 rounded-full border-2 border-[var(--text-muted)] flex items-center justify-center shrink-0"><div class="w-2 h-2 rounded-full bg-[var(--blue)] hidden"></div></div>
+                            <div>
+                                <div class="text-sm font-semibold text-[var(--text)]">48-Hour Free Audit</div>
+                                <div class="text-[11px] text-[var(--text-muted)]">See your token burn — no commitment</div>
+                            </div>
+                        </label>
+                        <label class="plan-option flex items-center gap-3 p-3 rounded-lg border border-[var(--border)] cursor-pointer transition-all hover:border-[var(--blue)]" data-plan="starter">
+                            <input type="radio" name="plan" value="starter" class="hidden">
+                            <div class="w-4 h-4 rounded-full border-2 border-[var(--text-muted)] flex items-center justify-center shrink-0"><div class="w-2 h-2 rounded-full bg-[var(--blue)] hidden"></div></div>
+                            <div>
+                                <div class="text-sm font-semibold text-[var(--text)]">Starter — $299/mo</div>
+                                <div class="text-[11px] text-[var(--text-muted)]">1 project, unlimited sessions</div>
+                            </div>
+                        </label>
+                        <label class="plan-option flex items-center gap-3 p-3 rounded-lg border border-[var(--border)] cursor-pointer transition-all hover:border-[var(--blue)]" data-plan="growth">
+                            <input type="radio" name="plan" value="growth" class="hidden">
+                            <div class="w-4 h-4 rounded-full border-2 border-[var(--text-muted)] flex items-center justify-center shrink-0"><div class="w-2 h-2 rounded-full bg-[var(--blue)] hidden"></div></div>
+                            <div>
+                                <div class="text-sm font-semibold text-[var(--text)]">Growth — $699/mo</div>
+                                <div class="text-[11px] text-[var(--text-muted)]">5 projects, advanced anomaly rules</div>
+                            </div>
+                        </label>
+                        <label class="plan-option flex items-center gap-3 p-3 rounded-lg border border-[var(--border)] cursor-pointer transition-all hover:border-[var(--blue)]" data-plan="scale">
+                            <input type="radio" name="plan" value="scale" class="hidden">
+                            <div class="w-4 h-4 rounded-full border-2 border-[var(--text-muted)] flex items-center justify-center shrink-0"><div class="w-2 h-2 rounded-full bg-[var(--blue)] hidden"></div></div>
+                            <div>
+                                <div class="text-sm font-semibold text-[var(--text)]">Scale — $1,499/mo</div>
+                                <div class="text-[11px] text-[var(--text-muted)]">Unlimited, SOC 2 exports, priority support</div>
+                            </div>
+                        </label>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Work Email</label>
-                        <input type="email" name="email" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. sam@openai.com">
+                    <button onclick="showStep('form')" class="btn-primary w-full" id="planNextBtn" disabled>Continue</button>
+                </div>
+
+                <!-- Step 2: Contact Form -->
+                <div id="step-form" class="hidden">
+                    <div class="flex items-center gap-2 mb-4">
+                        <button onclick="showStep('plan')" class="text-[var(--text-muted)] hover:text-white transition-colors">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                        </button>
+                        <span class="text-[11px] text-[var(--text-muted)]" id="selectedPlanLabel">Selected: Free Audit</span>
                     </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Company Name</label>
-                        <input type="text" name="company" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. OpenAI">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Est. Monthly LLM Spend</label>
-                        <select name="spend" class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors">
-                            <option value="<$5k">&lt;$5,000</option>
-                            <option value="$5k-$25k">$5,000 - $25,000</option>
-                            <option value="$25k+">$25,000+</option>
-                        </select>
-                    </div>
-                    <div id="formError" class="hidden text-xs" style="color:var(--red);"></div>
-                    <div id="formSuccess" class="hidden text-xs" style="color:var(--green);">Request sent! We'll be in touch within 24 hours.</div>
-                    <button type="submit" id="formSubmitBtn" class="btn-primary w-full !mt-6" data-cursor-hover>Submit Request</button>
-                </form>
+                    <form id="accessForm" onsubmit="return handleAccessSubmit(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Full Name</label>
+                            <input type="text" name="name" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. Sam Altman">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Work Email</label>
+                            <input type="email" name="email" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. sam@openai.com">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Company Name</label>
+                            <input type="text" name="company" required class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors" placeholder="e.g. OpenAI">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider mb-1.5">Est. Monthly LLM Spend</label>
+                            <select name="spend" class="w-full bg-black/30 border border-[var(--border)] rounded px-3 py-2 text-[var(--text)] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                                <option value="<$5k">&lt;$5,000</option>
+                                <option value="$5k-$25k">$5,000 - $25,000</option>
+                                <option value="$25k+">$25,000+</option>
+                            </select>
+                        </div>
+                        <input type="hidden" name="plan" id="planInput" value="">
+                        <div id="formError" class="hidden text-xs" style="color:var(--red);"></div>
+                        <div id="formSuccess" class="hidden text-xs" style="color:var(--green);">Request sent! We'll be in touch within 24 hours.</div>
+                        <button type="submit" id="formSubmitBtn" class="btn-primary w-full !mt-4" data-cursor-hover>Submit Request</button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
     (function(){
+        // ── Plan Selection & Lead Capture ──
+        let selectedPlan = '';
+
+        window.showStep = function(step) {
+            document.getElementById('step-plan').classList.toggle('hidden', step !== 'plan');
+            document.getElementById('step-form').classList.toggle('hidden', step !== 'form');
+            if (step === 'form') {
+                document.getElementById('planInput').value = selectedPlan;
+                const labels = { free_audit: 'Free Audit', starter: 'Starter ($299/mo)', growth: 'Growth ($699/mo)', scale: 'Scale ($1,499/mo)' };
+                document.getElementById('selectedPlanLabel').textContent = 'Selected: ' + (labels[selectedPlan] || 'Free Audit');
+            }
+        };
+
+        document.querySelectorAll('.plan-option').forEach(opt => {
+            opt.addEventListener('click', function() {
+                document.querySelectorAll('.plan-option').forEach(o => o.classList.remove('selected'));
+                this.classList.add('selected');
+                this.querySelector('input').checked = true;
+                selectedPlan = this.dataset.plan;
+                document.getElementById('planNextBtn').disabled = false;
+            });
+        });
+
+        // Pre-select plan from CTA button data attribute
+        window.openModal = function(id, plan) {
+            document.getElementById(id).classList.add('active');
+            document.body.style.overflow = 'hidden';
+            if (plan) {
+                selectedPlan = plan;
+                const radio = document.querySelector('.plan-option[data-plan="' + plan + '"]');
+                if (radio) { radio.click(); }
+            } else {
+                showStep('plan');
+                selectedPlan = '';
+                document.getElementById('planNextBtn').disabled = true;
+                document.querySelectorAll('.plan-option input').forEach(i => i.checked = false);
+                document.querySelectorAll('.plan-option').forEach(o => o.classList.remove('selected'));
+            }
+        };
         // ── Cursor ──
         const dot = document.getElementById('cursorDot');
         const ring = document.getElementById('cursorRing');
@@ -1180,11 +1290,90 @@ response = client.chat.completions.<span class="fn">create</span>(
         }
         animate();
 
-        // ── Scroll Reveal ──
+        // ── Scroll Reveal (enhanced) ──
         const obs = new IntersectionObserver(entries => {
             entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
         }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
-        document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+        document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .line-reveal').forEach(el => obs.observe(el));
+
+        // ── 3D Tilt on Cards ──
+        if (window.matchMedia('(hover: hover)').matches) {
+            document.querySelectorAll('.tilt-card').forEach(card => {
+                card.addEventListener('mousemove', e => {
+                    const rect = card.getBoundingClientRect();
+                    const x = (e.clientX - rect.left) / rect.width - 0.5;
+                    const y = (e.clientY - rect.top) / rect.height - 0.5;
+                    card.style.transform = 'perspective(800px) rotateY(' + (x * 6) + 'deg) rotateX(' + (-y * 6) + 'deg) translateY(-3px)';
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'perspective(800px) rotateY(0deg) rotateX(0deg) translateY(0px)';
+                });
+            });
+        }
+
+        // ── Animated Counters ──
+        function animateCounter(el, target, prefix, suffix, duration) {
+            const start = 0;
+            const startTime = performance.now();
+            function update(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const current = Math.round(start + (target - start) * eased);
+                el.textContent = (prefix || '') + current.toLocaleString() + (suffix || '');
+                if (progress < 1) requestAnimationFrame(update);
+            }
+            requestAnimationFrame(update);
+        }
+
+        const counterObs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting && !e.target.dataset.counted) {
+                    e.target.dataset.counted = 'true';
+                    const target = parseInt(e.target.dataset.target);
+                    const prefix = e.target.dataset.prefix || '';
+                    const suffix = e.target.dataset.suffix || '';
+                    animateCounter(e.target, target, prefix, suffix, 1500);
+                }
+            });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('[data-counter]').forEach(el => counterObs.observe(el));
+
+        // ── Scroll Parallax ──
+        let ticking = false;
+        window.addEventListener('scroll', () => {
+            if (!ticking) {
+                requestAnimationFrame(() => {
+                    const scrollY = window.scrollY;
+                    document.querySelectorAll('.parallax-slow').forEach(el => {
+                        const speed = parseFloat(el.dataset.parallax) || 0.1;
+                        const rect = el.getBoundingClientRect();
+                        if (rect.top < window.innerHeight && rect.bottom > 0) {
+                            el.style.transform = 'translateY(' + (scrollY * speed * -0.3) + 'px)';
+                        }
+                    });
+                    ticking = false;
+                });
+                ticking = true;
+            }
+        });
+
+        // ── Typing Headline Effect ──
+        const heroHeadline = document.querySelector('.typing-headline');
+        if (heroHeadline) {
+            const text = heroHeadline.dataset.text;
+            heroHeadline.textContent = '';
+            heroHeadline.style.opacity = '1';
+            let i = 0;
+            function typeChar() {
+                if (i < text.length) {
+                    heroHeadline.textContent += text[i];
+                    i++;
+                    setTimeout(typeChar, 40 + Math.random() * 30);
+                }
+            }
+            setTimeout(typeChar, 800);
+        }
 
         // ── Hero Live Feed ──
         const feed = document.getElementById('heroFeed');
@@ -1280,7 +1469,6 @@ response = client.chat.completions.<span class="fn">create</span>(
         });
 
         // ── Modal ──
-        window.openModal = function(id) { document.getElementById(id).classList.add('active'); document.body.style.overflow = 'hidden'; };
         window.closeModal = function(id) { document.getElementById(id).classList.remove('active'); document.body.style.overflow = ''; };
         document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.active').forEach(m => closeModal(m.id)); });
 
