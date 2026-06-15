@@ -30,4 +30,5 @@ export interface Env {
   FALLBACK_XAI_API_KEY?: string;
   FALLBACK_GEMINI_API_KEY?: string;
   SSO_ENABLED?: string;
+  ADMIN_SECRET?: string;
 }
