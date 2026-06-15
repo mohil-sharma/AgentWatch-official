@@ -2617,7 +2617,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                 <tr>
                   <td align="center" style="padding: 48px 40px 32px; background: linear-gradient(180deg, #111115 0%, #0a0a0a 100%); border-bottom: 1px solid #1f1f22;">
                     <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 8px;">
-                      <span style="background: linear-gradient(135deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">AgentWatch</span>
+                      AgentWatch
                     </h1>
                     <p style="margin: 16px 0 0 0; font-size: 16px; line-height: 1.5; color: #a1a1aa; font-weight: 400;">
                       Enterprise AI Gateway & zero-trust budgeting.
