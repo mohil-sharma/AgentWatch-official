@@ -5,13 +5,13 @@ Drop-in OpenAI SDK wrapper with built-in LLM governance, budget enforcement, and
 ## Installation
 
 ```bash
-npm install agentwatch
+npm install @agentwatch-sdk/sdk
 ```
 
 ## Quick Start
 
 ```typescript
-import { WatchedOpenAI } from "agentwatch";
+import { WatchedOpenAI } from "@agentwatch-sdk/sdk";
 
 const client = new WatchedOpenAI({
   apiKey: "your-openai-api-key",

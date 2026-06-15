@@ -20,7 +20,7 @@ Instead of treating API requests as isolated events, AgentWatch tracks iterative
 ### 2. Synchronous Pre-Call Budget Enforcement
 AgentWatch acts as a strict financial gatekeeper for agent sessions.
 - Developers define a budget ceiling (e.g., `$2.00`) per session via the AgentWatch Python SDK.
-- Before any upstream LLM call is made, the SDK performs a sub-millisecond synchronous pre-flight check to the AgentWatch Edge Engine.
+- Before any upstream LLM call is made, the SDK performs a low-latency synchronous pre-flight check to the AgentWatch Edge Engine.
 - If the session's cumulative token cost exceeds the limit, the SDK instantly blocks the execution and raises an `AgentBudgetExceeded` exception.
 - **Fail-Open Resilience:** By default, if the AgentWatch infrastructure experiences downtime, the budget check silently fails open. This ensures our infrastructure never causes a hard outage for your production traffic.
 
@@ -68,7 +68,7 @@ response = client.chat.completions.create(
 The open-source proxy handles session tracking and budget enforcement.
 The managed cloud adds what cannot be self-hosted:
 
-→ SOC 2 CC6.1 evidence export — pre-formatted audit packages, timestamped and control-mapped for your auditor
+→ SOC 2 CC6.1 evidence export — compliance telemetry reports with audit-ready summaries
 → Anomaly models trained on aggregate session data across the entire AgentWatch network — not just your sessions  
 → SSO (Okta, Google Workspace, Azure AD)
 → EU AI Act compliance module (2026)

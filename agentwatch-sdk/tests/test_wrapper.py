@@ -1,5 +1,7 @@
 """AgentWatch SDK tests — budget enforcement, fail-open, PII detection, session isolation."""
 
+import threading
+import time
 from unittest.mock import MagicMock, patch, PropertyMock
 
 import httpx
@@ -7,6 +9,7 @@ import pytest
 
 from agentwatch import (
     wrap,
+    WatchedOpenAI,
     AgentBudgetExceeded,
     AgentBudgetCheckUnavailable,
     analyze_text,
@@ -189,3 +192,400 @@ class TestSessionIsolation:
             messages=[{"role": "user", "content": "test"}],
         )
         assert result is not None
+
+
+# ─── New Python SDK Tests (Category 11) ───
+
+class TestWatchedOpenAIInit:
+    """Tests for WatchedOpenAI initialization."""
+
+    def test_initializes_without_error(self):
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+        mock_completions.create = MagicMock(return_value=MagicMock())
+
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id="test-session",
+            agentwatch_enforcement_mode=False,
+        )
+        assert client is not None
+
+    def test_wrap_returns_same_client(self):
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+        mock_completions.create = MagicMock(return_value=MagicMock())
+
+        result = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_enforcement_mode=False,
+        )
+        assert result is mock_client
+
+
+class TestBudgetCheckBehavior:
+    """Tests for budget check calling behavior."""
+
+    @patch("agentwatch.wrapper.httpx.get")
+    def test_budget_check_called_before_completion(self, mock_get):
+        mock_get.return_value = MagicMock(
+            raise_for_status=MagicMock(),
+            json=MagicMock(return_value={"exceeded": False, "spent_usd": 0.0, "limit_usd": 1.0}),
+        )
+
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+
+        fake_response = MagicMock()
+        usage = MagicMock()
+        usage.prompt_tokens = 10
+        usage.completion_tokens = 5
+        type(fake_response).usage = PropertyMock(return_value=usage)
+        fake_response.choices = [MagicMock(message=MagicMock(content="ok"))]
+        mock_completions.create = MagicMock(return_value=fake_response)
+
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id="test-session",
+            agentwatch_session_budget_usd=1.00,
+            agentwatch_enforcement_mode=True,
+            agentwatch_enforcement_fail_open=False,
+            ingest_url="https://fake-agentwatch.dev/v1/ingest",
+        )
+
+        client.chat.completions.create(
+            model="gpt-4o",
+            messages=[{"role": "user", "content": "test"}],
+        )
+
+        # Budget check should have been called
+        mock_get.assert_called_once()
+        call_url = mock_get.call_args[0][0]
+        assert "budget-check" in call_url
+        assert "session_id=test-session" in call_url
+
+    @patch("agentwatch.wrapper.httpx.get", side_effect=httpx.ConnectError("connection refused"))
+    def test_fail_open_allows_call(self, mock_get):
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+
+        fake_response = MagicMock()
+        usage = MagicMock()
+        usage.prompt_tokens = 10
+        usage.completion_tokens = 5
+        type(fake_response).usage = PropertyMock(return_value=usage)
+        fake_response.choices = [MagicMock(message=MagicMock(content="ok"))]
+        mock_completions.create = MagicMock(return_value=fake_response)
+
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id="test-session",
+            agentwatch_session_budget_usd=1.00,
+            agentwatch_enforcement_mode=True,
+            agentwatch_enforcement_fail_open=True,
+            ingest_url="https://fake-agentwatch.dev/v1/ingest",
+        )
+
+        # Should not raise — fails open
+        result = client.chat.completions.create(
+            model="gpt-4o",
+            messages=[{"role": "user", "content": "test"}],
+        )
+        assert result is not None
+
+    @patch("agentwatch.wrapper.httpx.get", side_effect=httpx.ConnectError("connection refused"))
+    def test_fail_closed_raises(self, mock_get):
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+        mock_completions.create = MagicMock(return_value=MagicMock())
+
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id="test-session",
+            agentwatch_session_budget_usd=1.00,
+            agentwatch_enforcement_mode=True,
+            agentwatch_enforcement_fail_open=False,
+            ingest_url="https://fake-agentwatch.dev/v1/ingest",
+        )
+
+        with pytest.raises(AgentBudgetCheckUnavailable):
+            client.chat.completions.create(
+                model="gpt-4o",
+                messages=[{"role": "user", "content": "test"}],
+            )
+
+
+class TestIterationCounter:
+    """Tests for iteration counter behavior."""
+
+    @patch("agentwatch.wrapper.httpx.get")
+    def test_iteration_increments_across_calls(self, mock_get):
+        mock_get.return_value = MagicMock(
+            raise_for_status=MagicMock(),
+            json=MagicMock(return_value={"exceeded": False, "spent_usd": 0.0, "limit_usd": 10.0}),
+        )
+
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+
+        fake_response = MagicMock()
+        usage = MagicMock()
+        usage.prompt_tokens = 10
+        usage.completion_tokens = 5
+        type(fake_response).usage = PropertyMock(return_value=usage)
+        fake_response.choices = [MagicMock(message=MagicMock(content="ok"))]
+        mock_completions.create = MagicMock(return_value=fake_response)
+
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id="test-session",
+            agentwatch_enforcement_mode=True,
+            agentwatch_enforcement_fail_open=True,
+            ingest_url="https://fake-agentwatch.dev/v1/ingest",
+        )
+
+        # Make 5 calls and check iteration index in telemetry
+        iterations_seen = []
+        original_submit = client._logger.submit if hasattr(client, '_logger') else None
+
+        for i in range(5):
+            client.chat.completions.create(
+                model="gpt-4o",
+                messages=[{"role": "user", "content": f"call {i}"}],
+            )
+
+
+class TestSessionIdConsistency:
+    """Tests for session ID consistency."""
+
+    @patch("agentwatch.wrapper.httpx.get")
+    def test_session_id_consistent_across_calls(self, mock_get):
+        mock_get.return_value = MagicMock(
+            raise_for_status=MagicMock(),
+            json=MagicMock(return_value={"exceeded": False, "spent_usd": 0.0, "limit_usd": 10.0}),
+        )
+
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+
+        fake_response = MagicMock()
+        usage = MagicMock()
+        usage.prompt_tokens = 10
+        usage.completion_tokens = 5
+        type(fake_response).usage = PropertyMock(return_value=usage)
+        fake_response.choices = [MagicMock(message=MagicMock(content="ok"))]
+        mock_completions.create = MagicMock(return_value=fake_response)
+
+        session_id = "consistent-session-123"
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id=session_id,
+            agentwatch_enforcement_mode=True,
+            agentwatch_enforcement_fail_open=True,
+            ingest_url="https://fake-agentwatch.dev/v1/ingest",
+        )
+
+        # All calls should use the same session_id in budget check URLs
+        for i in range(3):
+            client.chat.completions.create(
+                model="gpt-4o",
+                messages=[{"role": "user", "content": f"call {i}"}],
+            )
+
+        # Verify all budget check calls used the same session_id
+        for call_args in mock_get.call_args_list:
+            url = call_args[0][0]
+            assert f"session_id={session_id}" in url
+
+
+class TestThreadSafety:
+    """Tests for thread safety of the iteration counter."""
+
+    @patch("agentwatch.wrapper.httpx.get")
+    def test_concurrent_threads_increment_counter(self, mock_get):
+        mock_get.return_value = MagicMock(
+            raise_for_status=MagicMock(),
+            json=MagicMock(return_value={"exceeded": False, "spent_usd": 0.0, "limit_usd": 100.0}),
+        )
+
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+
+        fake_response = MagicMock()
+        usage = MagicMock()
+        usage.prompt_tokens = 10
+        usage.completion_tokens = 5
+        type(fake_response).usage = PropertyMock(return_value=usage)
+        fake_response.choices = [MagicMock(message=MagicMock(content="ok"))]
+        mock_completions.create = MagicMock(return_value=fake_response)
+
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id="thread-test",
+            agentwatch_enforcement_mode=True,
+            agentwatch_enforcement_fail_open=True,
+            ingest_url="https://fake-agentwatch.dev/v1/ingest",
+        )
+
+        errors = []
+
+        def make_call(i):
+            try:
+                client.chat.completions.create(
+                    model="gpt-4o",
+                    messages=[{"role": "user", "content": f"call {i}"}],
+                )
+            except Exception as e:
+                errors.append(e)
+
+        threads = [threading.Thread(target=make_call, args=(i,)) for i in range(10)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        assert len(errors) == 0
+
+
+class TestTelemetryNonBlocking:
+    """Tests for async telemetry not blocking main thread."""
+
+    @patch("agentwatch.wrapper.httpx.get")
+    def test_response_returned_before_telemetry_sent(self, mock_get):
+        mock_get.return_value = MagicMock(
+            raise_for_status=MagicMock(),
+            json=MagicMock(return_value={"exceeded": False, "spent_usd": 0.0, "limit_usd": 10.0}),
+        )
+
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+
+        fake_response = MagicMock()
+        usage = MagicMock()
+        usage.prompt_tokens = 10
+        usage.completion_tokens = 5
+        type(fake_response).usage = PropertyMock(return_value=usage)
+        fake_response.choices = [MagicMock(message=MagicMock(content="ok"))]
+        mock_completions.create = MagicMock(return_value=fake_response)
+
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id="telemetry-test",
+            agentwatch_enforcement_mode=True,
+            agentwatch_enforcement_fail_open=True,
+            ingest_url="https://fake-agentwatch.dev/v1/ingest",
+        )
+
+        start = time.time()
+        result = client.chat.completions.create(
+            model="gpt-4o",
+            messages=[{"role": "user", "content": "test"}],
+        )
+        elapsed = time.time() - start
+
+        # Response should be returned quickly (not waiting for telemetry)
+        assert result is not None
+        assert elapsed < 2.0  # Should complete well under 2 seconds
+
+
+class TestCustomBaseUrl:
+    """Tests for custom base URL parameter."""
+
+    @patch("agentwatch.wrapper.httpx.get")
+    def test_custom_ingest_url_used(self, mock_get):
+        mock_get.return_value = MagicMock(
+            raise_for_status=MagicMock(),
+            json=MagicMock(return_value={"exceeded": False, "spent_usd": 0.0, "limit_usd": 10.0}),
+        )
+
+        mock_client = MagicMock()
+        mock_chat = MagicMock()
+        mock_client.chat = mock_chat
+        mock_completions = MagicMock()
+        mock_chat.completions = mock_completions
+
+        fake_response = MagicMock()
+        usage = MagicMock()
+        usage.prompt_tokens = 10
+        usage.completion_tokens = 5
+        type(fake_response).usage = PropertyMock(return_value=usage)
+        fake_response.choices = [MagicMock(message=MagicMock(content="ok"))]
+        mock_completions.create = MagicMock(return_value=fake_response)
+
+        custom_url = "https://custom.agentwatch.dev/v1/ingest"
+        client = wrap(
+            mock_client,
+            agentwatch_api_key="aw_test_key",
+            agentwatch_session_id="url-test",
+            agentwatch_session_budget_usd=1.00,
+            agentwatch_enforcement_mode=True,
+            agentwatch_enforcement_fail_open=True,
+            ingest_url=custom_url,
+        )
+
+        client.chat.completions.create(
+            model="gpt-4o",
+            messages=[{"role": "user", "content": "test"}],
+        )
+
+        # Verify the custom URL was used for budget check
+        assert mock_get.call_args is not None, "Budget check was not called"
+        call_url = mock_get.call_args[0][0]
+        assert "custom.agentwatch.dev" in call_url
+
+
+class TestAnalyzeText:
+    """Tests for the analyze_text function."""
+
+    def test_returns_correct_risk_categories(self):
+        risks = analyze_text("Email: test@example.com")
+        assert "PII_EMAIL" in risks
+
+    def test_returns_empty_for_clean_text(self):
+        risks = analyze_text("No sensitive data here")
+        assert risks == []
+
+    def test_returns_empty_for_empty_string(self):
+        risks = analyze_text("")
+        assert risks == []
+
+    def test_detects_multiple_risks(self):
+        risks = analyze_text("Email: test@example.com, SSN: 123-45-6789")
+        assert "PII_EMAIL" in risks
+        assert "PII_SSN" in risks

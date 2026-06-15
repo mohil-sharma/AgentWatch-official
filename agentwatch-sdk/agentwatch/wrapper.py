@@ -239,7 +239,7 @@ def _extract_completion_text(response: Any) -> str:
 # Async logger — single worker thread + bounded queue (never blocks caller)
 # ---------------------------------------------------------------------------
 
-INGEST_URL = "https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1/ingest"
+INGEST_URL = "https://agent-watch.dev/v1/ingest"
 MAX_PENDING_LOGS = 1024
 
 
@@ -338,9 +338,14 @@ class WatchedOpenAI(_OpenAI):
         timeout_seconds: float = 2.0,
         **kwargs: Any,
     ) -> None:
+        self._proxy_base_url = None
+        self._direct_base_url = None
+        self._primary_provider = agentwatch_primary_provider
+
         if agentwatch_primary_provider and "base_url" not in kwargs:
             base_url_prefix = ingest_url.rsplit("/", 1)[0]
-            kwargs["base_url"] = f"{base_url_prefix}/proxy/{agentwatch_primary_provider}"
+            self._proxy_base_url = f"{base_url_prefix}/proxy/{agentwatch_primary_provider}"
+            kwargs["base_url"] = self._proxy_base_url
 
         if agentwatch_fallback_provider:
             headers = kwargs.get("default_headers") or {}
@@ -355,6 +360,10 @@ class WatchedOpenAI(_OpenAI):
             kwargs["default_headers"] = headers
 
         super().__init__(*args, **kwargs)
+
+        if self._proxy_base_url and not self._direct_base_url:
+            self._direct_base_url = kwargs.get("base_url", self._proxy_base_url)
+
         self._logger = _AsyncLogger(api_key=agentwatch_api_key, ingest_url=ingest_url, timeout=timeout_seconds)
         self._project = agentwatch_project
         self._team = agentwatch_team
@@ -440,7 +449,19 @@ class WatchedOpenAI(_OpenAI):
         prompt_risks = set(analyze_text(prompt_text))
 
         t0 = time.time()
-        response = self._orig_create(*args, **kwargs)
+        try:
+            response = self._orig_create(*args, **kwargs)
+        except Exception as proxy_error:
+            if self._proxy_base_url and self._enforcement_fail_open:
+                _log.warning("agentwatch: proxy unreachable, falling back to direct provider: %s", proxy_error)
+                original_base = self.base_url
+                try:
+                    self.base_url = self._direct_base_url or original_base
+                    response = self._orig_create(*args, **kwargs)
+                finally:
+                    self.base_url = original_base
+            else:
+                raise
         latency = int((time.time() - t0) * 1000)
 
         if is_stream:
@@ -528,9 +549,13 @@ def wrap(
     timeout_seconds: float = 2.0,
 ) -> Any:
     """Wrap an existing OpenAI client with AgentWatch telemetry via composition."""
+    proxy_base_url = None
+    direct_base_url = openai_client.base_url
+
     if agentwatch_primary_provider:
         base_url_prefix = ingest_url.rsplit("/", 1)[0]
-        openai_client.base_url = f"{base_url_prefix}/proxy/{agentwatch_primary_provider}"
+        proxy_base_url = f"{base_url_prefix}/proxy/{agentwatch_primary_provider}"
+        openai_client.base_url = proxy_base_url
         
     if agentwatch_fallback_provider:
         headers = getattr(openai_client, "default_headers", {}) or {}
@@ -623,7 +648,19 @@ def wrap(
         prompt_risks = set(analyze_text(prompt_text))
 
         t0 = time.time()
-        response = orig_create(*args, **kwargs)
+        try:
+            response = orig_create(*args, **kwargs)
+        except Exception as proxy_error:
+            if proxy_base_url and agentwatch_enforcement_fail_open:
+                _log.warning("agentwatch: proxy unreachable, falling back to direct provider: %s", proxy_error)
+                original_base = openai_client.base_url
+                try:
+                    openai_client.base_url = direct_base_url
+                    response = orig_create(*args, **kwargs)
+                finally:
+                    openai_client.base_url = original_base
+            else:
+                raise
         latency = int((time.time() - t0) * 1000)
 
         if is_stream:

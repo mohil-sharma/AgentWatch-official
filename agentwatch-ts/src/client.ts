@@ -22,7 +22,7 @@ export class WatchedOpenAI extends OpenAI {
   private iterationIndex = 0;
   private iterationMutex: Promise<void> = Promise.resolve();
 
-  constructor(options: WatchedOpenAIOptions & ConstructorParameters<typeof OpenAI>[0] = {} as any) {
+  constructor(options: WatchedOpenAIOptions & ConstructorParameters<typeof OpenAI>[0] = {} as WatchedOpenAIOptions & ConstructorParameters<typeof OpenAI>[0]) {
     const { apiKey, project, team, sessionId, sessionBudgetUsd, monthlyBudgetUsd,
       enforcementMode, enforcementFailOpen, ingestUrl, timeoutSeconds, ...openaiOpts } = options;
 
@@ -49,7 +49,7 @@ export class WatchedOpenAI extends OpenAI {
     this._awEnforcementFailOpen = enforcementFailOpen ?? true;
 
     const origCreate = this.chat.completions.create.bind(this.chat.completions);
-    this.chat.completions.create = this.watchedCreate(origCreate) as any;
+    this.chat.completions.create = this.watchedCreate(origCreate) as typeof this.chat.completions.create;
   }
 
   private async nextIteration(): Promise<number> {
@@ -135,7 +135,7 @@ export class WatchedOpenAI extends OpenAI {
 
   private watchedCreate(origCreate: typeof this.chat.completions.create) {
     return async (...args: Parameters<typeof origCreate>): Promise<any> => {
-      const params = args[0] as any;
+      const params = args[0] as Record<string, unknown>;
       const isStream = params?.stream === false ? false : !!params?.stream;
 
       if (!isStream || this._awEnforcementMode) await this.checkBudget();

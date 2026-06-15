@@ -139,8 +139,8 @@ const worker: ExportedHandler<Env> = {
 
       const url = new URL(request.url);
       const days = safeParseInt(url.searchParams.get("days"), 30);
-      const result = await env.SUPABASE_URL
-        ? callRpc(env, "get_dashboard_summary", tenantId, days)
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_summary", tenantId, days)
         : null;
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
@@ -152,8 +152,8 @@ const worker: ExportedHandler<Env> = {
 
       const url = new URL(request.url);
       const days = safeParseInt(url.searchParams.get("days"), 7);
-      const result = await env.SUPABASE_URL
-        ? callRpc(env, "get_dashboard_sessions", tenantId, days)
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_sessions", tenantId, days)
         : null;
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
@@ -165,8 +165,8 @@ const worker: ExportedHandler<Env> = {
 
       const url = new URL(request.url);
       const days = safeParseInt(url.searchParams.get("days"), 7);
-      const result = await env.SUPABASE_URL
-        ? callRpc(env, "get_dashboard_anomalies", tenantId, days)
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_anomalies", tenantId, days)
         : null;
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
@@ -176,8 +176,8 @@ const worker: ExportedHandler<Env> = {
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      const result = await env.SUPABASE_URL
-        ? callRpc(env, "get_dashboard_spend_trend", tenantId)
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_spend_trend", tenantId)
         : null;
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
@@ -189,8 +189,8 @@ const worker: ExportedHandler<Env> = {
 
       const url = new URL(request.url);
       const days = safeParseInt(url.searchParams.get("days"), 30);
-      const result = await env.SUPABASE_URL
-        ? callRpc(env, "get_dashboard_provider_breakdown", tenantId, days)
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_provider_breakdown", tenantId, days)
         : null;
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
@@ -343,8 +343,8 @@ const worker: ExportedHandler<Env> = {
       const tenantId = url.searchParams.get("tenant_id");
       if (!tenantId) return jsonError(400, "Missing tenant_id parameter");
 
-      const samlConfig = await env.SUPABASE_URL
-        ? callRpc(env, "get_tenant_saml_config", tenantId)
+      const samlConfig = env.SUPABASE_URL
+        ? await callRpc(env, "get_tenant_saml_config", tenantId)
         : null;
 
       if (!samlConfig || samlConfig === null) {
@@ -389,8 +389,8 @@ const worker: ExportedHandler<Env> = {
       }
 
       // Map subject to tenant
-      const samlConfig = await env.SUPABASE_URL
-        ? callRpc(env, "get_tenant_saml_config", tenantId)
+      const samlConfig = env.SUPABASE_URL
+        ? await callRpc(env, "get_tenant_saml_config", tenantId)
         : null;
 
       if (samlConfig && subject) {
@@ -532,7 +532,7 @@ const worker: ExportedHandler<Env> = {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>",
+            from: env.REPORT_FROM_EMAIL || "AgentWatch <mohil.sharma@agent-watch.dev>",
             to: ["mohil.sharma@agent-watch.dev"],
             replyTo: email,
             subject: `AgentWatch Access Request — ${company}`,
@@ -544,6 +544,8 @@ const worker: ExportedHandler<Env> = {
           console.error("AgentWatch contact email failed", resp.status);
           return jsonError(500, "Failed to send message");
         }
+
+        ctx.waitUntil(logApiAccess(env, "__system", "contact_submit", "/v1/contact", "POST", request, 200, { email }));
 
         return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
       } catch (err) {
@@ -576,6 +578,8 @@ const worker: ExportedHandler<Env> = {
       const spentUsd = currentTotalTokens * 0.000003;
 
       const exceeded = limitUsd > 0 && spentUsd >= limitUsd;
+
+      ctx.waitUntil(logApiAccess(env, tenantId, exceeded ? "budget_enforce_blocked" : "budget_check", "/v1/budget-check", "GET", request, 200, { session_id: sessionId, exceeded }));
 
       return new Response(JSON.stringify({
         exceeded,
@@ -658,7 +662,7 @@ const worker: ExportedHandler<Env> = {
                     <h3 style="font-size: 16px; font-weight: 600; margin-top: 32px; color: #e4e4e7;">Integration Guide</h3>
                     <div style="background-color: #111111; border: 1px solid #222; border-radius: 8px; padding: 20px; margin-top: 16px;">
                       <ol style="margin: 0; padding-left: 20px; color: #a1a1aa; line-height: 1.8; font-size: 15px;">
-                        <li style="margin-bottom: 12px;">Install the SDK via pip: <code style="background: #222; padding: 2px 6px; border-radius: 4px; color: #e4e4e7;">pip install agentwatch-sdk</code></li>
+                        <li style="margin-bottom: 12px;">Install the SDK via pip: <code style="background: #222; padding: 2px 6px; border-radius: 4px; color: #e4e4e7;">pip install aw-sdk</code></li>
                         <li style="margin-bottom: 12px;">Initialize your client: <code style="background: #222; padding: 2px 6px; border-radius: 4px; color: #e4e4e7;">WatchedOpenAI(agentwatch_api_key="aw_live_...")</code></li>
                         <li>Run your agent. Your zero-trust budget enforcement and dashboard will immediately activate.</li>
                       </ol>
@@ -687,6 +691,8 @@ const worker: ExportedHandler<Env> = {
           );
         }
       }
+
+      ctx.waitUntil(logApiAccess(env, "__system", "webhook_stripe", "/v1/webhook", "POST", request, 200, { event_type: event?.type }));
 
       return new Response("Webhook processed", { status: 200 });
     }
@@ -841,6 +847,7 @@ const worker: ExportedHandler<Env> = {
         };
 
         ctx.waitUntil(writeSupabaseLog(env, sanitizedRecord));
+        ctx.waitUntil(logApiAccess(env, tenantId, "ingest", "/v1/ingest", "POST", request, 200, { session_id: sessionId }));
 
         return new Response("Success", { status: 200, headers: { "content-type": "text/plain" } });
       } catch (err: unknown) {
@@ -1028,6 +1035,8 @@ const worker: ExportedHandler<Env> = {
       }),
     );
 
+    ctx.waitUntil(logApiAccess(env, tenantId, "proxy_request", route.upstreamPath, "POST", request, upstreamResponse.status, { provider: route.provider }));
+
     if (failoverUsed) {
       const failoverHeaders = new Headers(upstreamResponse.headers);
       failoverHeaders.set("x-agentwatch-failover", "true");
@@ -1106,7 +1115,7 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
 
 async function authenticateTenant(request: Request, env: Env): Promise<string | null | "CONFIG_ERROR"> {
   const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token) {
+  if (!token || token.length > 256) {
     return null;
   }
 
@@ -1998,6 +2007,51 @@ async function logAuthEvent(
     });
   } catch {
     // Auth event logging is best-effort
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function logApiAccess(
+  env: Env,
+  tenantId: string,
+  eventType: string,
+  endpoint: string,
+  method: string,
+  request: Request,
+  responseStatus: number,
+  details?: Record<string, unknown>,
+): Promise<void> {
+  if (!env.SUPABASE_URL) return;
+
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/api_access_log`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2000);
+
+  try {
+    await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        tenant_id: tenantId,
+        event_type: eventType,
+        endpoint,
+        method,
+        response_status: responseStatus,
+        ip_address: request.headers.get("cf-connecting-ip") || null,
+        user_agent: request.headers.get("user-agent") || null,
+        session_id: null,
+        details: details || null,
+      }),
+      signal: controller.signal,
+    });
+  } catch {
+    // API access logging is best-effort
   } finally {
     clearTimeout(timeout);
   }

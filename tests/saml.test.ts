@@ -9,8 +9,25 @@
  * the flag is not set. This test suite verifies the gate behavior.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "../src/saml";
+import { makeEnv, makeRequest, makeCtx } from "./helpers";
+
+let worker: any;
+let env: any;
+let ctx: any;
+
+beforeEach(async () => {
+  vi.resetModules();
+  const mod = await import("../src/index");
+  worker = mod.default;
+  env = makeEnv({ SSO_ENABLED: "true", SUPABASE_URL: "https://test.supabase.co" });
+  ctx = makeCtx();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function makeSamlConfig(overrides: Partial<SamlConfig> = {}): SamlConfig {
   return {
@@ -158,5 +175,67 @@ describe("SSO gate behavior", () => {
     // This SHOULD fail in a production implementation, but currently succeeds
     // because signatures are not verified. This is the documented gap.
     expect(result.success).toBe(true);
+  });
+});
+
+describe("SAML Worker Endpoints", () => {
+  it("GET /v1/sso/saml/init returns 302 redirect to IdP", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
+      const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
+      if (urlStr.includes("supabase.co")) {
+        return new Response(JSON.stringify({
+          idp_sso_url: "https://idp.example.com/sso",
+          idp_entity_id: "https://idp.example.com",
+          sp_entity_id: "aw-test",
+          sp_acs_url: "https://agent-watch.dev/v1/sso/saml/acs"
+        }), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response("ok", { status: 200 });
+    });
+
+    const req = makeRequest("GET", "/v1/sso/saml/init?tenant_id=tenant_a", {});
+    const res = await worker.fetch(req, env, ctx);
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toContain("https://idp.example.com/sso");
+  });
+
+  it("GET /v1/sso/saml/init returns 501 when SSO_ENABLED is false", async () => {
+    const noSsoEnv = makeEnv({ SSO_ENABLED: "false" });
+    const req = makeRequest("GET", "/v1/sso/saml/init?tenant_id=tenant_a", {});
+    const res = await worker.fetch(req, noSsoEnv, ctx);
+    expect(res.status).toBe(501);
+  });
+
+  it("POST /v1/sso/saml/acs returns HTML response and maps tenant", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
+      const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
+      if (urlStr.includes("supabase.co")) {
+        if (urlStr.includes("get_tenant_saml_config")) {
+          return new Response(JSON.stringify({
+            tenant_id: "tenant_mapped",
+            mapping_rules: [{ attribute: "email", pattern: ".*@test.com", target_tenant: "tenant_mapped" }]
+          }), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        return new Response(JSON.stringify({}), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response("ok", { status: 200 });
+    });
+
+    const xml = `<saml:Assertion><saml:Subject><saml:NameID>user@test.com</saml:NameID></saml:Subject></saml:Assertion>`;
+    
+    // We need to use FormData for the POST body
+    const formData = new FormData();
+    formData.append("SAMLResponse", btoa(xml));
+    formData.append("RelayState", "aw_test_token_1");
+    
+    const req = new Request("https://agent-watch.dev/v1/sso/saml/acs", {
+      method: "POST",
+      body: formData
+    });
+    
+    const res = await worker.fetch(req, env, ctx);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).toContain("SSO Login Successful");
   });
 });

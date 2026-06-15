@@ -22,8 +22,8 @@ crons = ["0 8 * * 1"]
 
 [vars]
 ANTHROPIC_VERSION = "2023-06-01"
-REPORT_FROM_EMAIL = "AgentWatch <mohil.sharma@agent-watch.dev>"
-REPORT_RECIPIENT_MAP = "{\"your_tenant\":\"recipient@example.com\"}"
+REPORT_FROM_EMAIL = "reports@agentwatch.dev"
+REPORT_RECIPIENT_MAP = "{}"
 
 [[durable_objects.bindings]]
 name = "SESSION_TRACKER"
@@ -45,3 +45,8 @@ id = "7c32fe80106a4be188b5eb7e86017190"
 [[queues.producers]]
 binding = "TELEMETRY_QUEUE"
 queue = "agentwatch-telemetry"
+[[queues.consumers]]
+queue = "agentwatch-telemetry"
+max_batch_size = 100
+max_batch_timeout = 5
+max_retries = 3

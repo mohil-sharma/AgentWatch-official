@@ -11,3 +11,15 @@ build/
 .env.*
 .env.local
 .env.production
+coverage/
+.pytest_cache/
+.playwright-cli/
+tail.log
+*.log
+fix.js
+rewrite_cron.cjs
+test.py
+test2.py
+test-env.js
+CLAIMS_AUDIT.md
+v2_compliance_report.sql

@@ -5,7 +5,7 @@ This example demonstrates session-aware budget enforcement.
 The agent loop will be blocked once the $0.05 budget is exceeded,
 preventing runaway cost accumulation.
 
-Install: pip install agentwatch-sdk openai
+Install: pip install aw-sdk openai
 Run:     python examples/basic_usage.py
 """
 

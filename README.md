@@ -20,7 +20,7 @@ Every request is tagged with a `session_id` and `iteration_index`. The cumulativ
 
 ### Synchronous Pre-Call Budget Enforcement
 
-Developers define a budget ceiling (e.g., `$2.00`) per session. Before any upstream LLM call, the SDK performs a sub-millisecond pre-flight check. If the session exceeds the limit, execution is blocked instantly and an `AgentBudgetExceeded` exception is raised.
+Developers define a budget ceiling (e.g., `$2.00`) per session. Before any upstream LLM call, the SDK performs a low-latency pre-flight check to the AgentWatch edge. If the session exceeds the limit, execution is blocked instantly and an `AgentBudgetExceeded` exception is raised.
 
 **Fail-Open Resilience:** If AgentWatch infrastructure experiences downtime, budget checks silently fail open. Our infrastructure never causes a hard outage for your production traffic.
 
@@ -41,7 +41,7 @@ The hot path handles only authentication, routing, and credential management. Pa
 pip install aw-sdk
 
 # TypeScript/Node.js
-npm install agentwatch
+npm install @agentwatch-sdk/sdk
 ```
 
 ### Basic Usage
@@ -124,6 +124,7 @@ Run these SQL files in the Supabase SQL Editor **in order**:
 4. `supabase/hardening.sql` — Adds model pricing, RLS, retention function
 5. `supabase/retention_cron.sql` — Schedules daily log purge (90-day retention)
 6. `supabase/rpc.sql` — Creates the weekly summary RPC function
+7. `supabase/soc2_hardening.sql` — SOC 2 CC6.1 compliance (RLS, audit logs, data classification)
 7. `supabase/team_budgets.sql` — Team-level budget governance
 8. `supabase/tenant_rules.sql` — Custom anomaly rules engine
 9. `supabase/dashboard_rpc.sql` — Dashboard data endpoints
@@ -281,11 +282,13 @@ For models cheaper than the blended rate, budget enforcement will trigger earlie
 | Growth | $699/mo | 5 | Advanced anomaly rules, Slack alerts |
 | Scale | $1,499/mo | Unlimited | SOC 2 exports, priority support |
 
+> **Note:** In the open-source version, all features are available to all tenants. Plan-tier enforcement (feature gating by subscription level) is handled by the managed AgentWatch Cloud billing system, not the OSS proxy.
+
 ## AgentWatch Cloud
 
 The open-source proxy handles session tracking and budget enforcement. The managed cloud adds:
 
-- SOC 2 CC6.1 evidence export — pre-formatted audit packages
+- SOC 2 CC6.1 evidence export — compliance telemetry reports with audit-ready summaries
 - Anomaly models trained on aggregate network data
 - SSO (Okta, Google Workspace, Azure AD) — **experimental, requires SSO_ENABLED=true**
 - EU AI Act compliance report generation
@@ -293,12 +296,35 @@ The open-source proxy handles session tracking and budget enforcement. The manag
 ## Security
 
 - **Prompt content is never stored.** Only token counts and metadata are logged.
-- **Tenant isolation** — KV keys are namespaced by tenant ID.
-- **Timing-safe token validation** — Constant-time comparison prevents timing attacks.
+- **Tenant isolation** — KV keys are namespaced by `t:{tenantId}:s:{sessionId}:*`.
+- **Timing-safe token validation** — Constant-time comparison via `crypto.subtle.timingSafeEqual`.
 - **Fail-open architecture** — AgentWatch downtime never causes customer outages.
-- **Stripe webhook verification** — Webhook signatures are cryptographically verified.
-- **Input validation** — All endpoints validate payload size and field types.
-- **90-day retention** — Logs are automatically purged after 90 days.
+- **Stripe webhook verification** — HMAC-SHA256 signature verification on all webhook events.
+- **Input validation** — All POST endpoints validate payload size (1MB max), numeric fields (finite, non-negative), and string lengths.
+- **90-day retention** — Telemetry logs are automatically purged after 90 days via pg_cron.
+- **1-year auth audit retention** — SSO/SAML authentication events retained for 1 year.
+- **API access audit trail** — All authenticated API calls logged with tenant, endpoint, status, and IP.
+- **RLS on all tables** — Row Level Security enabled on `llm_request_logs`, `auth_events`, and `api_access_log`. Access restricted to `service_role` only.
+- **SECURITY DEFINER functions** — Data purge functions use `SECURITY DEFINER` to restrict execution to the function owner.
+- **Data classification** — All tables labeled with classification levels (CONFIDENTIAL/INTERNAL) per SOC 2 requirements.
+
+### SOC 2 CC6.1 Compliance
+
+AgentWatch implements controls aligned with SOC 2 CC6.1 (Logical and Physical Access Controls):
+
+| Control | Implementation |
+|---------|---------------|
+| Logical access controls | Bearer token authentication on all endpoints |
+| Authentication mechanism | Timing-safe token comparison, KV + static map dual lookup |
+| Tenant isolation | KV namespace prefix `t:{tenantId}:` prevents cross-tenant access |
+| Encryption in transit | HTTPS via Cloudflare edge, TLS to Supabase |
+| Encryption at rest | Cloudflare KV and Supabase encrypt data at rest |
+| Audit logging | `auth_events` (SSO), `api_access_log` (API calls), `llm_request_logs` (telemetry) |
+| Data retention | 90-day telemetry, 1-year auth logs, automated purge via pg_cron |
+| Least privilege | SECURITY DEFINER on purge functions, service_role-only RLS policies |
+| Data classification | All tables tagged CONFIDENTIAL or INTERNAL |
+
+See `supabase/soc2_hardening.sql` for the full compliance schema.
 
 ## Contributing
 

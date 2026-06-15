@@ -324,15 +324,21 @@ export const landingHtml = `<!DOCTYPE html>
                 <!-- Right: code + live feed -->
                 <div class="reveal reveal-d2 space-y-3 hero-float">
                     <!-- Code block -->
-                    <div class="terminal-block terminal-float">
-                        <div class="terminal-header">
-                            <div class="terminal-dot" style="background:#FF5F57;"></div>
-                            <div class="terminal-dot" style="background:#FEBC2E;"></div>
-                            <div class="terminal-dot" style="background:#28C840;"></div>
-                            <span class="ml-2 text-[11px] text-[var(--text-muted)]">agent.py</span>
+                    <div class="terminal-block terminal-float relative">
+                        <div class="terminal-header flex justify-between items-center pr-2">
+                            <div class="flex items-center">
+                                <div class="terminal-dot" style="background:#FF5F57;"></div>
+                                <div class="terminal-dot" style="background:#FEBC2E;"></div>
+                                <div class="terminal-dot" style="background:#28C840;"></div>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="toggleLang('py')" id="btn-py" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors">Python</button>
+                                <button onclick="toggleLang('ts')" id="btn-ts" class="text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors">TypeScript</button>
+                            </div>
                         </div>
-                        <div class="terminal-body">
-<pre style="margin:0;white-space:pre;"><span class="kw">from</span> agentwatch <span class="kw">import</span> <span class="fn">WatchedOpenAI</span>
+                        <div class="terminal-body" id="code-py">
+<pre style="margin:0;white-space:pre;"><span class="cmt"># pip install aw-sdk</span>
+<span class="kw">from</span> agentwatch <span class="kw">import</span> <span class="fn">WatchedOpenAI</span>
 
 client = <span class="fn">WatchedOpenAI</span>(
     <span class="op">agentwatch_api_key</span>=<span class="str">"aw_live_..."</span>,
@@ -345,6 +351,22 @@ response = client.chat.completions.<span class="fn">create</span>(
     model=<span class="str">"gpt-4o"</span>,
     messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
 )</pre>
+                        </div>
+                        <div class="terminal-body hidden" id="code-ts">
+<pre style="margin:0;white-space:pre;"><span class="cmt">// npm install @agentwatch-sdk/sdk</span>
+<span class="kw">import</span> { WatchedOpenAI } <span class="kw">from</span> <span class="str">'@agentwatch-sdk/sdk'</span>;
+
+<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">WatchedOpenAI</span>({
+    <span class="op">agentwatchApiKey</span>: <span class="str">"aw_live_..."</span>,
+    <span class="op">agentwatchSessionBudgetUsd</span>: <span class="num">2.00</span>,
+    <span class="op">agentwatchEnforcementMode</span>: <span class="str">true</span>
+});
+
+<span class="cmt">// Budget enforced at the edge</span>
+<span class="kw">const</span> response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
+    model: <span class="str">"gpt-4o"</span>,
+    messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
+});</pre>
                         </div>
                     </div>
                     <!-- Live event feed -->
@@ -374,7 +396,7 @@ response = client.chat.completions.<span class="fn">create</span>(
         <section class="relative z-10 py-6 border-y border-[var(--border)] overflow-hidden" style="background:rgba(255,255,255,0.01);">
             <div class="flex ticker-scroll whitespace-nowrap">
                 <div class="flex items-center gap-10 px-6">
-                    <span class="data-readout"><span class="val" style="color:var(--cyan);">Sub-1ms</span> edge latency</span>
+                    <span class="data-readout"><span class="val" style="color:var(--cyan);">Low Latency</span> budget checks</span>
                     <span style="color:var(--text-muted);">│</span>
                     <span class="data-readout"><span class="val" style="color:var(--green);">$0</span> runaway spend</span>
                     <span style="color:var(--text-muted);">│</span>
@@ -388,7 +410,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                     <span style="color:var(--text-muted);">│</span>
                 </div>
                 <div class="flex items-center gap-10 px-6" aria-hidden="true">
-                    <span class="data-readout"><span class="val" style="color:var(--cyan);">Sub-1ms</span> edge latency</span>
+                    <span class="data-readout"><span class="val" style="color:var(--cyan);">Low Latency</span> budget checks</span>
                     <span style="color:var(--text-muted);">│</span>
                     <span class="data-readout"><span class="val" style="color:var(--green);">$0</span> runaway spend</span>
                     <span style="color:var(--text-muted);">│</span>
@@ -542,7 +564,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                         </div>
                         <div>
                             <h3 class="text-base font-bold mb-1.5">SOC 2 Compliance</h3>
-                            <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Automated weekly CC6.1 compliance and vulnerability exports. Pre-formatted audit packages, control-mapped for your auditor.</p>
+                            <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Automated weekly CC6.1 compliance telemetry reports. Audit-ready summaries with request volume, risk events, and provider breakdown.</p>
                         </div>
                     </div>
                 </div>
@@ -555,12 +577,29 @@ response = client.chat.completions.<span class="fn">create</span>(
                         </div>
                         <div class="flex-grow">
                             <h3 class="text-base font-bold mb-1.5">Anomaly Detection</h3>
-                            <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Identifies the 1.4× consecutive context-growth signature of a stuck loop at iteration 10, not 100. Alert before it burns.</p>
+                            <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Identifies the 1.4× consecutive context-growth signature of a stuck loop within the first few iterations. Alert before it burns.</p>
                         </div>
                         <div class="flex items-center gap-3 shrink-0">
                             <div class="data-readout"><span class="val" style="color:var(--red);">1.4×</span> threshold</div>
                             <div class="data-readout"><span class="val" style="color:var(--amber);">3</span> consecutive</div>
                             <div class="data-readout"><span class="val" style="color:var(--green);">5</span> window</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Local AI Agent Tracking card — full width -->
+                <div class="reveal mt-4 md:mt-5 glass rounded-lg p-6 md:p-7 hover-lift card-accent" style="--accent-color:var(--cyan);" data-cursor-hover>
+                    <div class="flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
+                        <div class="w-9 h-9 rounded-md flex items-center justify-center shrink-0" style="background:rgba(88,166,255,0.1);border:1px solid rgba(88,166,255,0.2);">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                        </div>
+                        <div class="flex-grow">
+                            <h3 class="text-base font-bold mb-1.5">Developer AI Tool Tracking</h3>
+                            <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Track and budget local CLI coding agents (Antigravity, Aider, Claude Code) by simply setting <code style="color:var(--cyan);background:rgba(88,166,255,0.1);padding:2px 4px;border-radius:4px;font-family:monospace;font-size:11px;">OPENAI_BASE_URL</code> to our edge proxy. No custom integration required.</p>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <div class="data-readout"><span class="val" style="color:var(--cyan);">100%</span> visibility</div>
+                            <div class="data-readout"><span class="val" style="color:var(--purple);">0</span> leaks</div>
                         </div>
                     </div>
                 </div>
@@ -1274,6 +1313,25 @@ response = client.chat.completions.<span class="fn">create</span>(
                 btn.disabled = false;
             }
             return false;
+        };
+
+        // ── Code Language Toggle ──
+        window.toggleLang = function(lang) {
+            const pyBtn = document.getElementById('btn-py');
+            const tsBtn = document.getElementById('btn-ts');
+            const pyCode = document.getElementById('code-py');
+            const tsCode = document.getElementById('code-ts');
+            if (lang === 'py') {
+                pyBtn.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors';
+                tsBtn.className = 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
+                pyCode.classList.remove('hidden');
+                tsCode.classList.add('hidden');
+            } else {
+                tsBtn.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors';
+                pyBtn.className = 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
+                tsCode.classList.remove('hidden');
+                pyCode.classList.add('hidden');
+            }
         };
     })();
     </script>
