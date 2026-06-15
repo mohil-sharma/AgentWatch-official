@@ -617,6 +617,10 @@ const worker: ExportedHandler<Env> = {
     const url = new URL(request.url);
     const pathname = url.pathname.replace(/\/+$/, "");
 
+    if (pathname === "/docs") {
+      return Response.redirect("https://docs.agent-watch.dev", 302);
+    }
+
     if (pathname === "/v1/admin/provision" && request.method === "POST") {
       if (!env.ADMIN_SECRET) {
         return jsonError(500, "ADMIN_SECRET is not configured on the server.");

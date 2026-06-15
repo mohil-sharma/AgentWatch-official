@@ -279,6 +279,7 @@ export const landingHtml = `<!DOCTYPE html>
                 <span class="text-[17px] font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-white/80 group-hover:to-white transition-colors drop-shadow-sm">AgentWatch</span>
             </a>
             <div class="hidden md:flex items-center gap-7">
+                <a href="https://docs.agent-watch.dev" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Documentation</a>
                 <a href="#features" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Features</a>
                 <a href="#how-it-works" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">How it Works</a>
                 <a href="#pricing" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Pricing</a>
