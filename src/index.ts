@@ -2571,31 +2571,103 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
 
   if (env.RESEND_API_KEY) {
     const emailHtml = `
-      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #000000; padding: 40px; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); border: 1px solid #333; color: #ffffff;">
-        <div style="text-align: center; margin-bottom: 32px;">
-          <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -1px; color: #ffffff;">AgentWatch</h1>
-        </div>
-        
-        <h2 style="margin-top: 0; font-size: 20px; font-weight: 600;">Welcome aboard!</h2>
-        <p style="color: #a1a1aa; font-size: 16px; line-height: 1.6;">Your subscription is now active. You are officially protected against runaway AI spend and provider outages.</p>
-        
-        <div style="background-color: #111111; border: 1px solid #222; border-radius: 8px; padding: 24px; margin: 32px 0;">
-          <p style="margin-top: 0; color: #71717a; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Your API Key</p>
-          <code style="display: block; background: #000; padding: 16px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 15px; color: #58a6ff; word-break: break-all; border: 1px solid #333;">${newTenantToken}</code>
-        </div>
-
-        <h3 style="font-size: 16px; font-weight: 600; margin-top: 32px; color: #e4e4e7;">Integration Guide</h3>
-        <div style="background-color: #111111; border: 1px solid #222; border-radius: 8px; padding: 20px; margin-top: 16px;">
-          <ol style="margin: 0; padding-left: 20px; color: #a1a1aa; line-height: 1.8; font-size: 15px;">
-            <li style="margin-bottom: 12px;">Install the SDK via pip: <code style="background: #222; padding: 2px 6px; border-radius: 4px; color: #e4e4e7;">pip install aw-sdk</code></li>
-            <li style="margin-bottom: 12px;">Initialize your client: <code style="background: #222; padding: 2px 6px; border-radius: 4px; color: #e4e4e7;">WatchedOpenAI(agentwatch_api_key="aw_live_...")</code></li>
-            <li>Run your agent. Your zero-trust budget enforcement and dashboard will immediately activate.</li>
-          </ol>
-        </div>
-
-        <hr style="border: 0; border-top: 1px solid #333; margin: 40px 0 24px 0;">
-        <p style="color: #71717a; font-size: 14px; text-align: center; margin: 0;">If you need assistance, simply reply directly to this email.</p>
-      </div>
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Welcome to AgentWatch</title>
+      <style>
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+        body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #050505; }
+      </style>
+      </head>
+      <body style="background-color: #050505; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #050505; padding: 40px 20px;">
+          <tr>
+            <td align="center">
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #0a0a0a; border: 1px solid #1f1f22; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);">
+                <tr>
+                  <td align="center" style="padding: 48px 40px 32px; background: linear-gradient(180deg, #111115 0%, #0a0a0a 100%); border-bottom: 1px solid #1f1f22;">
+                    <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: #ffffff; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                      <span style="background: linear-gradient(135deg, #3b82f6, #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">AgentWatch</span>
+                    </h1>
+                    <p style="margin: 16px 0 0 0; font-size: 16px; line-height: 1.5; color: #a1a1aa; font-weight: 400;">
+                      Enterprise AI Gateway & zero-trust budgeting.
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="left" style="padding: 40px;">
+                    <h2 style="margin: 0 0 24px; font-size: 20px; font-weight: 600; color: #f4f4f5; letter-spacing: -0.5px;">Welcome to the next generation of AI security.</h2>
+                    <p style="margin: 0 0 32px; font-size: 15px; line-height: 1.6; color: #a1a1aa;">
+                      Your enterprise workspace is now fully provisioned. You have successfully activated automated protection against runaway LLM spend, provider outages, and prompt injection vulnerabilities.
+                    </p>
+                    <div style="background: #111115; border: 1px solid #27272a; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
+                      <p style="margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700; color: #71717a;">Production API Key</p>
+                      <div style="background: #000000; border: 1px solid #3f3f46; border-radius: 8px; padding: 16px; margin: 0;">
+                        <code style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 15px; color: #60a5fa; word-break: break-all;">${newTenantToken}</code>
+                      </div>
+                      <p style="margin: 12px 0 0; font-size: 13px; color: #71717a;">Keep this key highly secure. Do not commit it to version control.</p>
+                    </div>
+                    <h3 style="margin: 0 0 20px; font-size: 16px; font-weight: 600; color: #e4e4e7; letter-spacing: -0.3px;">Quick Start Integration</h3>
+                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #09090b; border: 1px solid #1f1f22; border-radius: 12px;">
+                      <tr>
+                        <td style="padding: 24px;">
+                          <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                            <tr>
+                              <td valign="top" style="width: 28px; color: #8b5cf6; font-weight: 600; font-size: 15px;">1.</td>
+                              <td style="padding-bottom: 20px; font-size: 15px; color: #a1a1aa; line-height: 1.5;">
+                                <strong style="color: #d4d4d8;">Install the Python SDK</strong><br>
+                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">pip install agentwatch-sdk</code>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td valign="top" style="width: 28px; color: #8b5cf6; font-weight: 600; font-size: 15px;">2.</td>
+                              <td style="padding-bottom: 20px; font-size: 15px; color: #a1a1aa; line-height: 1.5;">
+                                <strong style="color: #d4d4d8;">Initialize the Client</strong><br>
+                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">client = WatchedOpenAI(api_key="aw_live_...")</code>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td valign="top" style="width: 28px; color: #8b5cf6; font-weight: 600; font-size: 15px;">3.</td>
+                              <td style="font-size: 15px; color: #a1a1aa; line-height: 1.5;">
+                                <strong style="color: #d4d4d8;">Deploy with Confidence</strong><br>
+                                Execute your AI agents. All telemetry, budget enforcement, and failovers are instantly active globally.
+                              </td>
+                            </tr>
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 40px;">
+                      <tr>
+                        <td align="center">
+                          <a href="https://agent-watch.dev/docs" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">View Full Documentation</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding: 32px 40px; background-color: #050505; border-top: 1px solid #1f1f22;">
+                    <p style="margin: 0; font-size: 13px; color: #52525b; line-height: 1.6;">
+                      AgentWatch Enterprise Inc.<br>
+                      Securing the future of AI infrastructure.
+                    </p>
+                    <p style="margin: 12px 0 0; font-size: 13px; color: #52525b;">
+                      Need architectural support? Reply directly to this email to reach our engineering team.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
     `;
 
     await fetch("https://api.resend.com/emails", {
