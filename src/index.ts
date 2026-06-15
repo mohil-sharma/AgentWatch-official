@@ -2642,13 +2642,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                         </td>
                       </tr>
                     </table>
-                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 40px;">
-                      <tr>
-                        <td align="center">
-                          <a href="https://agent-watch.dev/docs" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">View Full Documentation</a>
-                        </td>
-                      </tr>
-                    </table>
+
                   </td>
                 </tr>
                 <tr>
