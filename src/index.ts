@@ -474,54 +474,79 @@ const worker: ExportedHandler<Env> = {
 
       const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const html = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background-color: #f9fafb; padding: 40px; border-radius: 12px;">
-          
-          <div style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;">
-            <!-- Header Section -->
-            <div style="background: linear-gradient(135deg, #1e3a8a, #3b82f6); padding: 30px 40px; text-align: center;">
-              <span style="background: rgba(255,255,255,0.2); color: #ffffff; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px;">Hot Lead</span>
-              <h2 style="color: #ffffff; margin: 16px 0 0 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">New Access Request</h2>
-            </div>
-            
-            <!-- Body Section -->
-            <div style="padding: 40px;">
-              
-              <!-- Contact Details Group -->
-              <h3 style="color: #9ca3af; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; border-bottom: 1px solid #f3f4f6; padding-bottom: 8px; margin-bottom: 20px;">👤 Contact Information</h3>
-              <div style="margin-bottom: 32px;">
-                <div style="margin-bottom: 16px;">
-                  <span style="display: block; color: #6b7280; font-size: 13px; margin-bottom: 4px;">Full Name</span>
-                  <strong style="color: #111827; font-size: 18px;">${esc(name)}</strong>
-                </div>
-                <div>
-                  <span style="display: block; color: #6b7280; font-size: 13px; margin-bottom: 4px;">Work Email</span>
-                  <a href="mailto:${esc(email)}" style="color: #2563eb; font-size: 16px; text-decoration: none; font-weight: 600;">${esc(email)}</a>
-                </div>
-              </div>
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>New Access Request</title>
+      <style>
+        body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+        img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+        body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #050505; }
+      </style>
+      </head>
+      <body style="background-color: #050505; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #050505; padding: 40px 20px;">
+          <tr>
+            <td align="center">
+              <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; background-color: #0a0a0a; border: 1px solid #1f1f22; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);">
+                <tr>
+                  <td align="center" style="padding: 48px 40px 32px; background: linear-gradient(180deg, #111115 0%, #0a0a0a 100%); border-bottom: 1px solid #1f1f22;">
+                    <span style="display: inline-block; background: rgba(59, 130, 246, 0.1); color: #60a5fa; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; border: 1px solid rgba(59, 130, 246, 0.2);">Hot Lead</span>
+                    <h1 style="margin: 16px 0 0 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: #ffffff;">New Access Request</h1>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="left" style="padding: 40px;">
+                    <!-- Contact Details Group -->
+                    <h3 style="color: #71717a; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; border-bottom: 1px solid #1f1f22; padding-bottom: 8px; margin: 0 0 20px 0;">Contact Information</h3>
+                    <div style="margin-bottom: 32px;">
+                      <div style="margin-bottom: 16px;">
+                        <span style="display: block; color: #a1a1aa; font-size: 13px; margin-bottom: 4px;">Full Name</span>
+                        <strong style="color: #e4e4e7; font-size: 18px;">${esc(name)}</strong>
+                      </div>
+                      <div>
+                        <span style="display: block; color: #a1a1aa; font-size: 13px; margin-bottom: 4px;">Work Email</span>
+                        <a href="mailto:${esc(email)}" style="color: #60a5fa; font-size: 16px; text-decoration: none; font-weight: 600;">${esc(email)}</a>
+                      </div>
+                    </div>
 
-              <!-- Company Details Group -->
-              <h3 style="color: #9ca3af; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; border-bottom: 1px solid #f3f4f6; padding-bottom: 8px; margin-bottom: 20px;">🏢 Company Profile</h3>
-              <div>
-                <div style="margin-bottom: 16px;">
-                  <span style="display: block; color: #6b7280; font-size: 13px; margin-bottom: 4px;">Organization</span>
-                  <strong style="color: #111827; font-size: 18px;">${esc(company)}</strong>
-                </div>
-                <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 16px; margin-top: 20px;">
-                  <span style="display: block; color: #065f46; font-size: 13px; margin-bottom: 4px;">Estimated Monthly AI Spend</span>
-                  <strong style="color: #059669; font-size: 24px;">${esc(spend || "Not specified")}</strong>
-                </div>
-              </div>
-              
-              <!-- Action Button -->
-              <div style="margin-top: 40px; text-align: center;">
-                <a href="mailto:${esc(email)}?subject=Re: AgentWatch Early Access" style="display: inline-block; background-color: #111827; color: #ffffff; text-decoration: none; font-weight: 600; padding: 14px 32px; border-radius: 8px; font-size: 15px;">Reply to Prospect</a>
-              </div>
-
-            </div>
-          </div>
-          
-          <p style="color: #9ca3af; font-size: 12px; margin-top: 24px; text-align: center;">Captured directly from the AgentWatch Edge Network</p>
-        </div>
+                    <!-- Company Details Group -->
+                    <h3 style="color: #71717a; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; border-bottom: 1px solid #1f1f22; padding-bottom: 8px; margin: 0 0 20px 0;">Company Profile</h3>
+                    <div>
+                      <div style="margin-bottom: 16px;">
+                        <span style="display: block; color: #a1a1aa; font-size: 13px; margin-bottom: 4px;">Organization</span>
+                        <strong style="color: #e4e4e7; font-size: 18px;">${esc(company)}</strong>
+                      </div>
+                      <div style="background-color: #052e16; border: 1px solid #064e3b; border-radius: 8px; padding: 16px; margin-top: 20px;">
+                        <span style="display: block; color: #34d399; font-size: 13px; margin-bottom: 4px;">Estimated Monthly AI Spend</span>
+                        <strong style="color: #6ee7b7; font-size: 24px;">${esc(spend || "Not specified")}</strong>
+                      </div>
+                    </div>
+                    
+                    <!-- Action Button -->
+                    <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 40px;">
+                      <tr>
+                        <td align="center">
+                          <a href="mailto:${esc(email)}?subject=Re: AgentWatch Early Access" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">Reply to Prospect</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td align="center" style="padding: 32px 40px; background-color: #050505; border-top: 1px solid #1f1f22;">
+                    <p style="color: #52525b; font-size: 12px; margin: 0; text-align: center;">Captured directly from the AgentWatch Edge Network</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+      </html>
       `;
 
       try {
