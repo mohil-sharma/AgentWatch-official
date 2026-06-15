@@ -35,7 +35,6 @@ export default defineConfig({
       {
         text: 'Operations',
         items: [
-          { text: 'Self-Hosting', link: '/self-hosting' },
           { text: 'Security & Compliance', link: '/security' },
           { text: 'Troubleshooting', link: '/troubleshooting' }
         ]
