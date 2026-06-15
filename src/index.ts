@@ -2621,7 +2621,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                               <td valign="top" style="width: 28px; color: #8b5cf6; font-weight: 600; font-size: 15px;">1.</td>
                               <td style="padding-bottom: 20px; font-size: 15px; color: #a1a1aa; line-height: 1.5;">
                                 <strong style="color: #d4d4d8;">Install the Python SDK</strong><br>
-                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">pip install agentwatch-sdk</code>
+                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">pip install aw-sdk</code>
                               </td>
                             </tr>
                             <tr>
