@@ -647,6 +647,45 @@ const worker: ExportedHandler<Env> = {
       }
     }
 
+    if (pathname === "/v1/admin/budget" && request.method === "POST") {
+      if (!env.ADMIN_SECRET) {
+        return jsonError(500, "ADMIN_SECRET is not configured on the server.");
+      }
+      
+      const secret = request.headers.get("x-admin-secret");
+      if (secret !== env.ADMIN_SECRET) {
+        return jsonError(401, "Invalid x-admin-secret header.");
+      }
+
+      let tenantId: string, team: string, monthlyBudgetUsd: number;
+      let alertThresholdPct = 80;
+      let hardStop = true;
+
+      try {
+        const body = await request.json() as { tenantId?: string; team?: string; monthlyBudgetUsd?: number; alertThresholdPct?: number; hardStop?: boolean };
+        if (!body.tenantId || !body.team || typeof body.monthlyBudgetUsd !== "number") {
+          throw new Error("Missing required fields");
+        }
+        tenantId = body.tenantId;
+        team = body.team;
+        monthlyBudgetUsd = body.monthlyBudgetUsd;
+        if (typeof body.alertThresholdPct === "number") alertThresholdPct = body.alertThresholdPct;
+        if (typeof body.hardStop === "boolean") hardStop = body.hardStop;
+      } catch {
+        return jsonError(400, "Invalid JSON body. Please provide tenantId, team, and monthlyBudgetUsd.");
+      }
+
+      const success = await upsertTeamBudget(env, tenantId, team, monthlyBudgetUsd, alertThresholdPct, hardStop);
+      if (success) {
+        return new Response(JSON.stringify({ success: true, message: "Budget configured successfully." }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
+      } else {
+        return jsonError(500, "Failed to configure budget in Supabase.");
+      }
+    }
+
     if (pathname === "/v1/webhook") {
       if (request.method === "GET") {
         return new Response("Webhook endpoint is live and ready to receive POST requests.", { status: 200 });
