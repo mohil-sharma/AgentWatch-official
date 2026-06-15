@@ -25,7 +25,7 @@ curl -X POST https://agent-watch.dev/v1/admin/budget \
 
 To enforce the budget in code, developers simply need to pass the `AgentWatch-Team` header (or SDK configuration) with the name of their team.
 
-<CodeGroup>
+
 ```python Python
 from agentwatch import WatchedOpenAI
 
@@ -35,6 +35,6 @@ client = WatchedOpenAI(
     agentwatch_team="backend-engineers" # Links this traffic to the $500 budget
 )
 ```
-</CodeGroup>
+
 
 When the total cost of all tokens processed for `backend-engineers` hits `$500.00`, AgentWatch will intercept the request and return a `429 Too Many Requests` (Budget Exceeded) error before the provider is billed.

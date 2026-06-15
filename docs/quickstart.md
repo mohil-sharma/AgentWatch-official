@@ -7,7 +7,7 @@ description: "Start protecting your agents in under 2 minutes."
 
 Install the official AgentWatch SDK for your language:
 
-<CodeGroup>
+
 ```bash Python
 pip install aw-sdk
 ```
@@ -15,13 +15,13 @@ pip install aw-sdk
 ```bash TypeScript
 npm install @agentwatch-sdk/sdk
 ```
-</CodeGroup>
+
 
 ## 2. Initialize the Proxy Client
 
 AgentWatch seamlessly wraps your existing LLM clients. You simply provide your AgentWatch API key and define the budget for the agent's current session.
 
-<CodeGroup>
+
 ```python Python
 from agentwatch import WatchedOpenAI, AgentBudgetExceeded
 
@@ -41,7 +41,7 @@ try:
 except AgentBudgetExceeded as e:
     print(f"Blocked: spent ${e.spent:.4f}, limit ${e.limit:.4f}")
 ```
-</CodeGroup>
+
 
 ## 3. How It Works
 
