@@ -12,7 +12,7 @@ export default defineConfig({
       {
         text: 'Get Started',
         items: [
-          { text: 'Introduction', link: '/introduction' },
+          { text: 'Introduction', link: '/' },
           { text: 'Quickstart', link: '/quickstart' }
         ]
       },
