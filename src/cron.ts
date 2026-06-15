@@ -19,11 +19,39 @@ export async function handleScheduled(
     return;
   }
 
-  let recipientMap: Record<string, string>;
+  let recipientMap: Record<string, string> = {};
+
+  // 1. Load static map from wrangler.toml
   try {
-    recipientMap = JSON.parse(env.REPORT_RECIPIENT_MAP || "{}");
+    const staticMap = JSON.parse(env.REPORT_RECIPIENT_MAP || "{}");
+    Object.assign(recipientMap, staticMap);
   } catch {
-    return;
+    // Ignore static map parsing errors
+  }
+
+  // 2. Load dynamic tenants from KV
+  try {
+    let cursor: string | undefined;
+    do {
+      const result = await env.KV.list({ prefix: "tenant:token:", cursor });
+      for (const key of result.keys) {
+        const val = await env.KV.get(key.name);
+        if (val) {
+          try {
+            const data = JSON.parse(val);
+            if (data.tenantId && data.email) {
+              recipientMap[data.tenantId] = data.email;
+            }
+          } catch {
+            // Ignore corrupted JSON in KV
+          }
+        }
+      }
+      cursor = result.list_complete ? undefined : result.cursor;
+    } while (cursor);
+  } catch (err) {
+    // If KV is unavailable, we just proceed with the static map
+    console.error("Failed to list KV tenants", err);
   }
 
   const tenantIds = Object.keys(recipientMap);
