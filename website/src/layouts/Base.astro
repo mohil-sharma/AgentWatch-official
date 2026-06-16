@@ -115,6 +115,121 @@ const {
         };
         window.closeModal = (id) => { document.getElementById(id)?.classList.remove('active'); document.body.style.overflow = ''; };
         document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.active').forEach(m => closeModal(m.id)); });
+
+        // Animated Counters
+        function animateCounter(el, target, prefix, suffix, duration) {
+            const start = 0;
+            const startTime = performance.now();
+            function update(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const current = Math.round(start + (target - start) * eased);
+                el.textContent = (prefix || '') + current.toLocaleString() + (suffix || '');
+                if (progress < 1) requestAnimationFrame(update);
+            }
+            requestAnimationFrame(update);
+        }
+
+        const counterObs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting && !e.target.dataset.counted) {
+                    e.target.dataset.counted = 'true';
+                    const target = parseInt(e.target.dataset.target);
+                    const prefix = e.target.dataset.prefix || '';
+                    const suffix = e.target.dataset.suffix || '';
+                    animateCounter(e.target, target, prefix, suffix, 1500);
+                }
+            });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('[data-counter]').forEach(el => counterObs.observe(el));
+
+        // Typing Headline Effect
+        const heroHeadline = document.querySelector('.typing-headline');
+        if (heroHeadline) {
+            const text = heroHeadline.dataset.text;
+            heroHeadline.textContent = '';
+            heroHeadline.style.opacity = '1';
+            let i = 0;
+            function typeChar() {
+                if (i < text.length) {
+                    heroHeadline.textContent += text[i];
+                    i++;
+                    setTimeout(typeChar, 40 + Math.random() * 30);
+                }
+            }
+            setTimeout(typeChar, 800);
+        }
+
+        // Hero Live Feed
+        const feed = document.getElementById('heroFeed');
+        if (feed) {
+            const events = [
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.87 / $2.00' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-4o', detail: '' },
+                { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 148' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.44 / $2.00' },
+                { cls: 'ev-anomaly', icon: '⚠', text: 'growth ratio 1.38×', detail: 'near threshold' },
+                { cls: 'ev-session', icon: '→', text: 'routed to anthropic/claude-3-5-sonnet', detail: '' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.46 / $2.00' },
+                { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 149' },
+                { cls: 'ev-block', icon: '✗', text: 'budget exceeded', detail: '$2.01 / $2.00 — BLOCKED' },
+                { cls: 'ev-session', icon: '↻', text: 'new session ses_a3b7k2m9', detail: 'iter 1' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.00 / $5.00' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-4o-mini', detail: '' },
+            ];
+            let idx = 0;
+            function addEvent() {
+                const ev = events[idx % events.length];
+                const now = new Date();
+                const ts = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+                const div = document.createElement('div');
+                div.innerHTML = '<span class="ts">' + ts + '</span> <span class="' + ev.cls + '">' + ev.icon + ' ' + ev.text + '</span>' + (ev.detail ? ' <span style="color:var(--text-muted);">— ' + ev.detail + '</span>' : '');
+                div.style.opacity = '0';
+                div.style.transform = 'translateY(-4px)';
+                feed.appendChild(div);
+                requestAnimationFrame(() => { div.style.transition = 'all 0.3s ease'; div.style.opacity = '1'; div.style.transform = 'translateY(0)'; });
+                while (feed.children.length > 5) feed.removeChild(feed.firstChild);
+                idx++;
+            }
+            setInterval(addEvent, 2500);
+        }
+
+        // Dashboard Animated Counters
+        const budgetFill = document.getElementById('budgetFill');
+        const budgetLabel = document.getElementById('budgetLabel');
+        const iterCount = document.getElementById('iterCount');
+        const tokenCount = document.getElementById('tokenCount');
+        if (budgetFill && iterCount && tokenCount) {
+            let currentBudget = 0;
+            const targetBudget = 71;
+            let currentIter = 0;
+            const targetIter = 147;
+            let currentTokens = 0;
+            const targetTokens = 284;
+            function animateCounters() {
+                const speed = 0.02;
+                currentBudget += (targetBudget - currentBudget) * speed;
+                currentIter += (targetIter - currentIter) * speed;
+                currentTokens += (targetTokens - currentTokens) * speed;
+                budgetFill.style.width = Math.round(currentBudget) + '%';
+                iterCount.textContent = Math.round(currentIter);
+                tokenCount.textContent = Math.round(currentTokens) + 'K';
+                if (Math.abs(currentBudget - targetBudget) > 0.5 || Math.abs(currentIter - targetIter) > 0.5) {
+                    requestAnimationFrame(animateCounters);
+                }
+            }
+            const dashObs = new IntersectionObserver(entries => {
+                if (entries[0].isIntersecting) { animateCounters(); dashObs.disconnect(); }
+            }, { threshold: 0.3 });
+            dashObs.observe(budgetFill.closest('.glass'));
+        }
+
+        // Architecture stats reveal
+        const archObs = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('.arch-stat').forEach(el => archObs.observe(el));
     })();
     </script>
 </body>
