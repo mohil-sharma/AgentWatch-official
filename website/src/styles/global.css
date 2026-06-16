@@ -147,6 +147,14 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', system-u
 .footer-link::after { content: ''; position: absolute; bottom: -1px; left: 0; width: 0; height: 1px; background: var(--text-dim); transition: width 0.3s; }
 .footer-link:hover::after { width: 100%; }
 
+.hero-float { animation: heroFloatSoft 6s ease-in-out infinite; }
+@keyframes heroFloatSoft { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
+
+.arch-stat { opacity: 0; transform: translateY(8px); transition: all 0.5s cubic-bezier(0.16,1,0.3,1); }
+.arch-stat.visible { opacity: 1; transform: translateY(0); }
+.arch-stat-d1 { transition-delay: 0.15s; }
+.arch-stat-d2 { transition-delay: 0.3s; }
+
 .plan-option input:checked + div { border-color: var(--blue); background: var(--blue); }
 .plan-option:has(input:checked) { border-color: rgba(88,166,255,0.4); background: rgba(88,166,255,0.05); }
 

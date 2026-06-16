@@ -101,13 +101,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && new URL(request.url).pathname === "/") {
-      return new Response(landingHtml, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/html; charset=utf-8",
-          ...corsHeaders(env)
-        }
-      });
+      return Response.redirect("https://agent-watch.dev", 302);
     }
 
     if (request.method === "GET" && new URL(request.url).pathname === "/robots.txt") {

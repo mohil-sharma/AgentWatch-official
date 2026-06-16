@@ -87,7 +87,7 @@ response = client.chat.completions.<span class="fn">create</span>(
     </div>
 </section>
 
-<script>
+<script is:inline>
 window.toggleLang = (lang) => {
     document.getElementById('btn-py').className = lang === 'py' ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors' : 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
     document.getElementById('btn-ts').className = lang === 'ts' ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors' : 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
