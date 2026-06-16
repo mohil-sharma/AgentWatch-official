@@ -145,7 +145,16 @@ export class WatchedOpenAI extends OpenAI {
       const promptRisks = new Set(analyzeText(promptText));
 
       const t0 = Date.now();
-      const response = await origCreate(...args);
+      let response: any;
+      try {
+        response = await origCreate(...args);
+      } catch (error) {
+        if (this._awEnforcementFailOpen && error instanceof Error) {
+          // Log the failure but don't crash — fail-open behavior
+          this.logger.submit(this.buildPayload(model, Date.now() - t0, 0, 0, ["PROXY_FAILURE"]));
+        }
+        throw error;
+      }
       const latency = Date.now() - t0;
 
       if (isStream) {

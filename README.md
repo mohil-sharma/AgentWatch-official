@@ -44,8 +44,11 @@ pip install aw-sdk
 npm install @agentwatch-sdk/sdk
 ```
 
-### Basic Usage
+### Integration Modes
 
+AgentWatch offers two integration modes:
+
+**SDK-Only Mode (default):** Budget checks and telemetry only. Calls go directly to the provider.
 ```python
 from agentwatch import WatchedOpenAI, AgentBudgetExceeded
 
@@ -57,7 +60,22 @@ client = WatchedOpenAI(
     agentwatch_session_id="ci-run-123",
     agentwatch_session_budget_usd=2.00,
     agentwatch_enforcement_mode=True,
+    # No agentwatch_primary_provider — calls go directly to OpenAI
 )
+```
+
+**Proxy Mode:** Full edge routing with failover, PII blocking, rules engine, and stream budget enforcement.
+```python
+client = WatchedOpenAI(
+    api_key="your-openai-key",
+    agentwatch_api_key="your_aw_key",
+    agentwatch_primary_provider="openai",
+    agentwatch_fallback_provider="anthropic",
+    agentwatch_session_budget_usd=2.00,
+    agentwatch_enforcement_mode=True,
+    # All traffic routes through AgentWatch edge proxy
+)
+```
 
 try:
     response = client.chat.completions.create(

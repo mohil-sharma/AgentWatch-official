@@ -96,45 +96,50 @@ const worker: ExportedHandler<Env> = {
       return new Response(null, { status: 204, headers: corsHeaders(env) });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/healthz") {
+    // Normalize pathname — strip trailing slashes (but not root "/")
+    const url = new URL(request.url);
+    const rawPathname = url.pathname;
+    const pathname = rawPathname === "/" ? "/" : rawPathname.replace(/\/+$/, "");
+
+    if (pathname === "/healthz") {
       return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/") {
+    if (request.method === "GET" && pathname === "/") {
       return Response.redirect("https://agent-watch.dev", 302);
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/robots.txt") {
+    if (request.method === "GET" && pathname === "/robots.txt") {
       return new Response(robotsTxt, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/sitemap.xml") {
+    if (request.method === "GET" && pathname === "/sitemap.xml") {
       return new Response(sitemapXml, { status: 200, headers: { "Content-Type": "application/xml; charset=utf-8" } });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/logo_social.svg") {
+    if (request.method === "GET" && pathname === "/logo_social.svg") {
       return new Response(logoSocialSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/favicon.svg") {
+    if (request.method === "GET" && pathname === "/favicon.svg") {
       return new Response(faviconSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/login") {
+    if (request.method === "GET" && pathname === "/login") {
       return new Response(loginHtml, {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
       });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard") {
+    if (request.method === "GET" && pathname === "/v1/dashboard") {
       return new Response(dashboardHtml, {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
       });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/summary") {
+    if (request.method === "GET" && pathname === "/v1/dashboard/summary") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -147,7 +152,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/sessions") {
+    if (request.method === "GET" && pathname === "/v1/dashboard/sessions") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -160,7 +165,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/anomalies") {
+    if (request.method === "GET" && pathname === "/v1/dashboard/anomalies") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -173,7 +178,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/spend-trend") {
+    if (request.method === "GET" && pathname === "/v1/dashboard/spend-trend") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -184,7 +189,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard/providers") {
+    if (request.method === "GET" && pathname === "/v1/dashboard/providers") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -197,7 +202,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/teams/budgets") {
+    if (request.method === "GET" && pathname === "/v1/teams/budgets") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -208,7 +213,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/teams/budget-check") {
+    if (request.method === "GET" && pathname === "/v1/teams/budget-check") {
       const url = new URL(request.url);
       const team = url.searchParams.get("team");
       if (!team) return jsonError(400, "Missing team parameter");
@@ -223,7 +228,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
-    if (request.method === "POST" && new URL(request.url).pathname === "/v1/teams/budgets") {
+    if (request.method === "POST" && pathname === "/v1/teams/budgets") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -244,7 +249,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     // Custom anomaly rules management
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/rules") {
+    if (request.method === "GET" && pathname === "/v1/rules") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -253,7 +258,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json(rules, { status: 200, headers: corsHeaders(env) });
     }
 
-    if (request.method === "POST" && new URL(request.url).pathname === "/v1/rules") {
+    if (request.method === "POST" && pathname === "/v1/rules") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -282,7 +287,7 @@ const worker: ExportedHandler<Env> = {
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
-    if (request.method === "DELETE" && new URL(request.url).pathname === "/v1/rules") {
+    if (request.method === "DELETE" && pathname === "/v1/rules") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -301,7 +306,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     // Data Residency
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/residency") {
+    if (request.method === "GET" && pathname === "/v1/residency") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -316,7 +321,7 @@ const worker: ExportedHandler<Env> = {
       });
     }
 
-    if (request.method === "POST" && new URL(request.url).pathname === "/v1/residency") {
+    if (request.method === "POST" && pathname === "/v1/residency") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -337,7 +342,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     // SSO / SAML Authentication — GATED: requires SSO_ENABLED=true
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/sso/saml/init") {
+    if (request.method === "GET" && pathname === "/v1/sso/saml/init") {
       if (env.SSO_ENABLED !== "true") {
         return jsonError(501, "SSO/SAML is experimental and not enabled. Set SSO_ENABLED=true to activate. WARNING: XML signature verification is not yet implemented — do not use in production.");
       }
@@ -364,7 +369,7 @@ const worker: ExportedHandler<Env> = {
       return Response.redirect(`${config.idp_sso_url}${config.idp_sso_url.includes("?") ? "&" : "?"}SAMLRequest=${encodeURIComponent(redirectUrl.replace("?SAMLRequest=", ""))}`, 302);
     }
 
-    if (request.method === "POST" && new URL(request.url).pathname === "/v1/sso/saml/acs") {
+    if (request.method === "POST" && pathname === "/v1/sso/saml/acs") {
       if (env.SSO_ENABLED !== "true") {
         return jsonError(501, "SSO/SAML is experimental and not enabled.");
       }
@@ -431,7 +436,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     // EU AI Act Compliance Report
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/compliance/report") {
+    if (request.method === "GET" && pathname === "/v1/compliance/report") {
       const tenantId = await authenticateTenant(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
@@ -457,7 +462,16 @@ const worker: ExportedHandler<Env> = {
       return Response.json(reportData, { status: 200, headers: corsHeaders(env) });
     }
 
-    if (request.method === "POST" && new URL(request.url).pathname === "/v1/contact") {
+    if (request.method === "POST" && pathname === "/v1/contact") {
+      // Rate limit contact form (5 requests per minute per IP)
+      const contactIp = request.headers.get("cf-connecting-ip") || "unknown";
+      const contactKey = `contact_rate:${contactIp}`;
+      const contactCount = parseInt(await env.KV.get(contactKey) || "0", 10);
+      if (contactCount >= 5) {
+        return jsonError(429, "Too many requests. Please try again later.");
+      }
+      await env.KV.put(contactKey, (contactCount + 1).toString(), { expirationTtl: 60 });
+
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
 
@@ -586,7 +600,7 @@ const worker: ExportedHandler<Env> = {
       }
     }
 
-    if (request.method === "GET" && new URL(request.url).pathname === "/v1/budget-check") {
+    if (request.method === "GET" && pathname === "/v1/budget-check") {
       const url = new URL(request.url);
       const sessionId = url.searchParams.get("session_id");
       const limitUsdRaw = parseFloat(url.searchParams.get("limit_usd") || "0");
@@ -620,9 +634,6 @@ const worker: ExportedHandler<Env> = {
         cumulative_tokens: currentTotalTokens
       }), { status: 200, headers: { "content-type": "application/json" } });
     }
-
-    const url = new URL(request.url);
-    const pathname = url.pathname.replace(/\/+$/, "");
 
     if (pathname === "/docs") {
       return Response.redirect("https://docs.agent-watch.dev", 302);
@@ -742,7 +753,7 @@ const worker: ExportedHandler<Env> = {
       return new Response("Webhook processed", { status: 200 });
     }
 
-    if (request.method === "POST" && new URL(request.url).pathname === "/v1/ingest") {
+    if (request.method === "POST" && pathname === "/v1/ingest") {
       if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
         return jsonError(500, "Supabase config is missing.");
       }

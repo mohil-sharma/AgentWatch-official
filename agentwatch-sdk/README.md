@@ -74,7 +74,7 @@ AgentWatch Cloud adds enterprise features:
 
 *AgentWatch runs on Cloudflare's global edge infrastructure with built-in redundancy. No uptime SLA is offered at current pricing tiers.*
 
-Pricing starts at $299/month (Growth) to $3,000/month (Enterprise).
+Pricing starts at $299/month (Starter) to $1,499/month (Scale).
 
 
 ## Supported Providers

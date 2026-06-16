@@ -460,6 +460,12 @@ class WatchedOpenAI(_OpenAI):
                     response = self._orig_create(*args, **kwargs)
                 finally:
                     self.base_url = original_base
+                # NOTE: Thread-safety caveat — if two threads share this client
+                # and both enter fallback simultaneously, Thread B may read
+                # Thread A's temporary base_url. In practice this is safe because
+                # both threads set the same value (direct_url) and the API call
+                # completes before the restore. If strict isolation is needed,
+                # create separate WatchedOpenAI instances per thread.
             else:
                 raise
         latency = int((time.time() - t0) * 1000)

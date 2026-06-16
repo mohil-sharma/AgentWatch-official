@@ -159,6 +159,17 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     <script>
     let currentTab = 'sessions';
+
+    // HTML escape function to prevent XSS
+    function esc(str) {
+        if (str == null) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
     let sessionsData = [];
     let AUTH_KEY = sessionStorage.getItem('agentwatch_key') || '';
 
@@ -225,10 +236,10 @@ export const dashboardHtml = `<!DOCTYPE html>
             return;
         }
         tbody.innerHTML = data.map(s => '<tr>'
-            + '<td class="font-mono text-xs">' + (s.session_id || 'direct').slice(0, 16) + '</td>'
-            + '<td>' + (s.team || '-') + '</td>'
-            + '<td><span class="provider-badge provider-' + s.provider + '">' + s.provider + '</span></td>'
-            + '<td class="font-mono text-xs">' + (s.model || '-') + '</td>'
+            + '<td class="font-mono text-xs">' + esc((s.session_id || 'direct').slice(0, 16)) + '</td>'
+            + '<td>' + esc(s.team || '-') + '</td>'
+            + '<td><span class="provider-badge provider-' + esc(s.provider) + '">' + esc(s.provider) + '</span></td>'
+            + '<td class="font-mono text-xs">' + esc(s.model || '-') + '</td>'
             + '<td class="font-mono font-semibold" style="color:var(--green);">$' + (s.estimated_cost_usd || 0).toFixed(4) + '</td>'
             + '<td class="font-mono">' + (s.request_count || 0) + '</td>'
             + '<td class="font-mono">' + (s.total_tokens || 0).toLocaleString() + '</td>'
@@ -248,8 +259,8 @@ export const dashboardHtml = `<!DOCTYPE html>
                 + '<div class="flex items-center gap-3">'
                 + '<span class="text-xs font-mono font-semibold" style="color:' + (a.alert_type === 'runaway_detected' ? 'var(--red)' : 'var(--amber)') + ';">'
                 + (a.alert_type === 'runaway_detected' ? 'RUNAWAY' : 'WARNING') + '</span>'
-                + '<span class="font-mono text-xs">' + (a.session_id || '').slice(0, 16) + '</span>'
-                + '<span class="text-xs" style="color:var(--text-muted);">' + (a.team || '') + '</span>'
+                + '<span class="font-mono text-xs">' + esc((a.session_id || '').slice(0, 16)) + '</span>'
+                + '<span class="text-xs" style="color:var(--text-muted);">' + esc(a.team || '') + '</span>'
                 + '</div>'
                 + '<div class="text-right">'
                 + '<div class="text-xs font-mono" style="color:var(--text-muted);">iter ' + a.iteration_index + ' · ' + a.growth_ratio + 'x growth</div>'
@@ -280,10 +291,10 @@ export const dashboardHtml = `<!DOCTYPE html>
             const el = document.getElementById('providersGrid');
             el.innerHTML = providers.map(p => '<div class="stat-card">'
                 + '<div class="flex items-center justify-between mb-3">'
-                + '<span class="provider-badge provider-' + p.provider + '">' + p.provider + '</span>'
+                + '<span class="provider-badge provider-' + esc(p.provider) + '">' + esc(p.provider) + '</span>'
                 + '<span class="font-mono text-xs font-semibold" style="color:var(--green);">$' + (p.estimated_cost_usd || 0).toFixed(4) + '</span>'
                 + '</div>'
-                + '<div class="text-xs font-mono mb-2" style="color:var(--text-dim);">' + (p.model || '-') + '</div>'
+                + '<div class="text-xs font-mono mb-2" style="color:var(--text-dim);">' + esc(p.model || '-') + '</div>'
                 + '<div class="grid grid-cols-3 gap-2 mt-3">'
                 + '<div><div class="text-[10px] uppercase" style="color:var(--text-muted);">Requests</div><div class="font-mono text-sm font-semibold">' + (p.request_count || 0) + '</div></div>'
                 + '<div><div class="text-[10px] uppercase" style="color:var(--text-muted);">Avg Latency</div><div class="font-mono text-sm font-semibold">' + (p.avg_latency_ms || 0) + 'ms</div></div>'
