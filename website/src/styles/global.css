@@ -1,5 +1,6 @@
 /* ── AgentWatch Global Styles ── */
 @import "tailwindcss";
+@source "../";
 
 @theme {
   --font-sans: 'Inter', sans-serif;
