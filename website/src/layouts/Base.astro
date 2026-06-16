@@ -1,0 +1,131 @@
+---
+export interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+}
+
+const {
+  title = "AgentWatch | Prevent runaway LLM agent loops",
+  description = "AgentWatch is an edge-deployed LLM governance platform that prevents runaway agent loops. Enforce strict API budgets, manage AI costs, and ensure compliance.",
+  image = "https://agent-watch.dev/logo_social.svg"
+} = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <meta name="description" content={description}>
+    <meta name="theme-color" content="#080A12">
+    
+    <link rel="canonical" href={Astro.url.href}>
+    
+    <!-- OpenGraph -->
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:type" content="website">
+    <meta property="og:url" content={Astro.url.href}>
+    <meta property="og:image" content={image}>
+    
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content={title}>
+    <meta name="twitter:description" content={description}>
+    <meta name="twitter:image" content={image}>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        @import '../styles/global.css';
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <canvas id="bgCanvas"></canvas>
+    <div class="scanline"></div>
+    <div class="cursor-dot" id="cursorDot"></div>
+    <div class="cursor-ring" id="cursorRing"></div>
+
+    <slot />
+
+    <script>
+    (function(){
+        // Cursor
+        const dot = document.getElementById('cursorDot');
+        const ring = document.getElementById('cursorRing');
+        if (window.matchMedia('(pointer: fine)').matches && dot && ring) {
+            let mx = -100, my = -100, rx = -100, ry = -100;
+            document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; dot.style.left = mx + 'px'; dot.style.top = my + 'px'; });
+            (function animRing() { rx += (mx - rx) * 0.15; ry += (my - ry) * 0.15; ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; requestAnimationFrame(animRing); })();
+            document.addEventListener('click', e => {
+                const p = document.createElement('div'); p.className = 'cursor-ping'; p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px'; document.body.appendChild(p); setTimeout(() => p.remove(), 600);
+            });
+            document.querySelectorAll('[data-cursor-hover], a, button').forEach(el => {
+                el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+                el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+            });
+        }
+
+        // Canvas
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let W, H, nodes = [];
+        function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+        resize(); window.addEventListener('resize', resize);
+        const isMobile = window.innerWidth < 768;
+        class Node {
+            constructor() { this.x = Math.random() * W; this.y = Math.random() * H; this.vx = (Math.random()-0.5)*(isMobile?0.15:0.25); this.vy = (Math.random()-0.5)*(isMobile?0.15:0.25); this.r = Math.random()*1.5+0.5; this.pulse = Math.random()*Math.PI*2; }
+            update() { this.x+=this.vx; this.y+=this.vy; if(this.x<0||this.x>W)this.vx*=-1; if(this.y<0||this.y>H)this.vy*=-1; this.pulse+=0.008; }
+            draw() { const a=0.15+Math.sin(this.pulse)*0.08; ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fillStyle='rgba(57,210,192,'+a+')'; ctx.fill(); }
+        }
+        for(let i=0;i<(isMobile?20:45);i++)nodes.push(new Node());
+        function drawConn(){for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<(isMobile?100:160)){ctx.strokeStyle='rgba(57,210,192,'+(0.04*(1-d/(isMobile?100:160)))+')';ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.stroke();}}}
+        let pulse=null;
+        function maybePulse(){if(pulse||Math.random()>0.005)return;const a=nodes[Math.floor(Math.random()*nodes.length)],b=nodes[Math.floor(Math.random()*nodes.length)];if(a===b)return;const dx=b.x-a.x,dy=b.y-a.y;if(Math.sqrt(dx*dx+dy*dy)>(isMobile?100:160))return;pulse={ax:a.x,ay:a.y,bx:b.x,by:b.y,t:0};}
+        function drawPulse(){if(!pulse)return;pulse.t+=0.015;if(pulse.t>=1){pulse=null;return;}const x=pulse.ax+(pulse.bx-pulse.ax)*pulse.t,y=pulse.ay+(pulse.by-pulse.ay)*pulse.t;ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fillStyle='rgba(88,166,255,'+(1-pulse.t)*0.6+')';ctx.fill();}
+        (function animate(){ctx.clearRect(0,0,W,H);nodes.forEach(n=>{n.update();n.draw();});drawConn();maybePulse();drawPulse();requestAnimationFrame(animate);})();
+
+        // Scroll Reveal
+        const obs = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+        document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+        // Parallax
+        let ticking = false;
+        window.addEventListener('scroll', () => {
+            if (!ticking) { requestAnimationFrame(() => { document.querySelectorAll('.parallax-slow').forEach(el => { const speed = parseFloat(el.dataset.parallax) || 0.1; el.style.transform = 'translateY(' + (window.scrollY * speed * -0.3) + 'px)'; }); ticking = false; }); ticking = true; }
+        });
+
+        // Navbar scroll
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('nav');
+            if (nav) nav.style.boxShadow = window.scrollY > 50 ? '0 4px 30px -8px rgba(0,0,0,0.4)' : 'none';
+        });
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', function(e) { e.preventDefault(); const t = document.querySelector(this.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        });
+
+        // Modals
+        window.openModal = (id, plan) => {
+            const el = document.getElementById(id);
+            if (el) { el.classList.add('active'); document.body.style.overflow = 'hidden'; }
+        };
+        window.closeModal = (id) => { document.getElementById(id)?.classList.remove('active'); document.body.style.overflow = ''; };
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.active').forEach(m => closeModal(m.id)); });
+    })();
+    </script>
+</body>
+</html>

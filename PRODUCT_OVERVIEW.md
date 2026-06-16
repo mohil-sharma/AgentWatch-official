@@ -37,8 +37,7 @@ AgentWatch heuristically detects runaway behavior before the budget is even exha
 
 ## AgentWatch Cloud — Managed Enterprise
 
-The open-source proxy handles session tracking and budget enforcement.
-The managed cloud adds what cannot be self-hosted:
+AgentWatch Cloud adds enterprise features:
 
 → SOC 2 CC6.1 evidence export — compliance telemetry reports with audit-ready summaries
 → Anomaly models trained on aggregate session data across the entire AgentWatch network — not just your sessions  

@@ -106,100 +106,6 @@ AgentWatch acts as a unified proxy. Your API key is never forwarded upstream —
 | xAI (Grok) | Supported |
 | Gemini | Supported |
 
-## Self-Hosting Guide
-
-### Prerequisites
-
-- Cloudflare account (Workers paid plan recommended)
-- Supabase project (free tier works for development)
-- Node.js 18+ and Python 3.9+
-
-### Step 1: Set Up Supabase
-
-Run these SQL files in the Supabase SQL Editor **in order**:
-
-1. `supabase/schema.sql` — Creates the `llm_request_logs` table
-2. `supabase/session_tracking.sql` — Adds session tracking columns
-3. `supabase/attribution.sql` — Adds project/team attribution
-4. `supabase/hardening.sql` — Adds model pricing, RLS, retention function
-5. `supabase/retention_cron.sql` — Schedules daily log purge (90-day retention)
-6. `supabase/rpc.sql` — Creates the weekly summary RPC function
-7. `supabase/soc2_hardening.sql` — SOC 2 CC6.1 compliance (RLS, audit logs, data classification)
-7. `supabase/team_budgets.sql` — Team-level budget governance
-8. `supabase/tenant_rules.sql` — Custom anomaly rules engine
-9. `supabase/dashboard_rpc.sql` — Dashboard data endpoints
-10. `supabase/compliance_report.sql` — EU AI Act compliance reports
-11. `supabase/data_residency.sql` — Data residency routing preferences
-12. `supabase/sso_saml.sql` — SSO/SAML authentication (experimental)
-
-### Step 2: Configure Cloudflare
-
-1. Create a KV namespace:
-   ```bash
-   wrangler kv namespace create "agentwatch-kv"
-   ```
-
-2. Update `wrangler.toml` with the KV namespace ID.
-
-3. Set secrets:
-   ```bash
-   wrangler secret put SUPABASE_URL
-   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
-   wrangler secret put OPENAI_API_KEY
-   wrangler secret put ANTHROPIC_API_KEY
-   wrangler secret put TENANT_TOKEN_MAP
-   ```
-
-   `TENANT_TOKEN_MAP` format:
-   ```json
-   {"aw_test_token": "tenant_test", "aw_prod_token": "tenant_prod"}
-   ```
-
-4. Optional secrets:
-   ```bash
-   wrangler secret put SLACK_WEBHOOK_URL
-   wrangler secret put RESEND_API_KEY
-   wrangler secret put STRIPE_WEBHOOK_SECRET
-   ```
-
-### Step 3: Deploy
-
-```bash
-npm install
-wrangler deploy
-```
-
-### Step 4: Install and Configure the SDK
-
-```bash
-pip install aw-sdk
-```
-
-```python
-from agentwatch import WatchedOpenAI
-
-client = WatchedOpenAI(
-    api_key="your-openai-key",
-    agentwatch_api_key="aw_test_token",
-    agentwatch_session_id="my-session",
-    agentwatch_session_budget_usd=2.00,
-    agentwatch_enforcement_mode=True,
-)
-```
-
-### Step 5: Verify
-
-```bash
-# Check health
-curl https://your-worker.workers.dev/healthz
-# Should return: ok
-
-# Test budget check
-curl -H "Authorization: Bearer aw_test_token" \
-  "https://your-worker.workers.dev/v1/budget-check?session_id=test&limit_usd=1.00"
-# Should return JSON with exceeded: false
-```
-
 ## Architecture
 
 ```
@@ -282,15 +188,13 @@ For models cheaper than the blended rate, budget enforcement will trigger earlie
 | Growth | $699/mo | 5 | Advanced anomaly rules, Slack alerts |
 | Scale | $1,499/mo | Unlimited | SOC 2 exports, priority support |
 
-> **Note:** In the open-source version, all features are available to all tenants. Plan-tier enforcement (feature gating by subscription level) is handled by the managed AgentWatch Cloud billing system, not the OSS proxy.
-
 ## AgentWatch Cloud
 
-The open-source proxy handles session tracking and budget enforcement. The managed cloud adds:
+AgentWatch Cloud adds enterprise features:
 
 - SOC 2 CC6.1 evidence export — compliance telemetry reports with audit-ready summaries
 - Anomaly models trained on aggregate network data
-- SSO (Okta, Google Workspace, Azure AD) — **experimental, requires SSO_ENABLED=true**
+- SSO (Okta, Google Workspace, Azure AD) — **requires SSO_ENABLED=true**
 - EU AI Act compliance report generation
 
 ## Security

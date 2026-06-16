@@ -5,6 +5,7 @@ import { analyzePayload } from "./classifier";
 import { handleScheduled } from "./cron";
 import { landingHtml } from "./landing";
 import { dashboardHtml } from "./dashboard";
+import { loginHtml } from "./login";
 import { robotsTxt, sitemapXml, logoSocialSvg, faviconSvg } from "./seo";
 import { evaluateRules, parseRulesFromJson, type TenantRule, type RequestContext, type RuleEvaluationResult } from "./rules";
 import { generateReportHtml, type ComplianceReport } from "./compliance";
@@ -123,6 +124,13 @@ const worker: ExportedHandler<Env> = {
 
     if (request.method === "GET" && new URL(request.url).pathname === "/favicon.svg") {
       return new Response(faviconSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
+    }
+
+    if (request.method === "GET" && new URL(request.url).pathname === "/login") {
+      return new Response(loginHtml, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+      });
     }
 
     if (request.method === "GET" && new URL(request.url).pathname === "/v1/dashboard") {
@@ -463,6 +471,7 @@ const worker: ExportedHandler<Env> = {
       const email = typeof body.email === "string" ? body.email.trim() : "";
       const company = typeof body.company === "string" ? body.company.trim() : "";
       const spend = typeof body.spend === "string" ? body.spend.trim() : "";
+      const plan = typeof body.plan === "string" ? body.plan.trim() : "unknown";
 
       if (!name || !email || !company) {
         return jsonError(400, "name, email, and company are required");
@@ -523,6 +532,10 @@ const worker: ExportedHandler<Env> = {
                       <div style="background-color: #052e16; border: 1px solid #064e3b; border-radius: 8px; padding: 16px; margin-top: 20px;">
                         <span style="display: block; color: #34d399; font-size: 13px; margin-bottom: 4px;">Estimated Monthly AI Spend</span>
                         <strong style="color: #6ee7b7; font-size: 24px;">${esc(spend || "Not specified")}</strong>
+                      </div>
+                      <div style="background-color: #1e1b4b; border: 1px solid #3730a3; border-radius: 8px; padding: 16px; margin-top: 12px;">
+                        <span style="display: block; color: #a78bfa; font-size: 13px; margin-bottom: 4px;">Selected Plan</span>
+                        <strong style="color: #c4b5fd; font-size: 20px;">${esc(plan === "free_audit" ? "48-Hour Free Audit" : plan === "starter" ? "Starter ($299/mo)" : plan === "growth" ? "Growth ($699/mo)" : plan === "scale" ? "Scale ($1,499/mo)" : plan)}</strong>
                       </div>
                     </div>
                     

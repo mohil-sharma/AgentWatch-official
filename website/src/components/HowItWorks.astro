@@ -1,0 +1,73 @@
+---
+---
+<section id="how-it-works" class="relative z-10 py-20 md:py-28 px-5 md:px-6" style="background:rgba(255,255,255,0.015);">
+    <div class="max-w-6xl mx-auto">
+        <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-start">
+            <div>
+                <div class="section-label mb-3" style="color:var(--purple);"><span class="dot" style="background:var(--purple);"></span> How it Works</div>
+                <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-10">Three steps to <span class="gradient-text">zero runaway spend.</span></h2>
+                <div class="space-y-3">
+                    <div class="reveal glass rounded-xl p-5 flex gap-4 items-start hover-lift" data-cursor-hover>
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-sm font-bold" style="background:var(--blue);color:#000;">01</div>
+                        <div>
+                            <h4 class="font-bold text-sm mb-1">Install the SDK</h4>
+                            <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Two lines of code. Drop-in replacement for standard OpenAI/Anthropic clients. Works with your existing codebase.</p>
+                        </div>
+                    </div>
+                    <div class="reveal reveal-d1 glass rounded-xl p-5 flex gap-4 items-start hover-lift" data-cursor-hover>
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-sm font-bold" style="background:var(--purple);color:#000;">02</div>
+                        <div>
+                            <h4 class="font-bold text-sm mb-1">Route Traffic</h4>
+                            <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Traffic flows through our ultra-low latency Cloudflare proxy for real-time validation and budget enforcement.</p>
+                        </div>
+                    </div>
+                    <div class="reveal reveal-d2 glass rounded-xl p-5 flex gap-4 items-start hover-lift" data-cursor-hover>
+                        <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-sm font-bold" style="background:var(--cyan);color:#000;">03</div>
+                        <div>
+                            <h4 class="font-bold text-sm mb-1">Receive Reports</h4>
+                            <p class="text-[13px] text-[var(--text-dim)] leading-relaxed">Automated weekly SOC 2 CC6.1 compliance and vulnerability exports delivered directly to your inbox.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="reveal reveal-d1">
+                <div class="glass rounded-xl p-5 md:p-6 relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 rounded-full blur-[60px]" style="background:rgba(57,210,192,0.06);"></div>
+                    <div class="relative z-10">
+                        <div class="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider mb-4">Architecture Flow</div>
+                        <div class="space-y-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-20 text-right text-[11px] font-mono text-[var(--text-muted)]">SDK</div>
+                                <div class="flex-grow h-px flow-line" style="background:linear-gradient(90deg,var(--blue),transparent);"></div>
+                                <div class="px-2 py-1 rounded text-[10px] font-mono font-bold" style="background:rgba(88,166,255,0.1);border:1px solid rgba(88,166,255,0.2);color:var(--blue);">budget check</div>
+                                <div class="flex-grow h-px flow-line flow-line-d1" style="background:linear-gradient(90deg,transparent,var(--purple));"></div>
+                                <div class="w-20 text-[11px] font-mono text-[var(--text-muted)]">Edge Worker</div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-20 text-right text-[11px] font-mono text-[var(--text-muted)]"></div>
+                                <div class="flex-grow h-px flow-line flow-line-d1" style="background:linear-gradient(90deg,var(--cyan),transparent);"></div>
+                                <div class="px-2 py-1 rounded text-[10px] font-mono font-bold" style="background:rgba(57,210,192,0.1);border:1px solid rgba(57,210,192,0.2);color:var(--cyan);">KV state</div>
+                                <div class="flex-grow h-px flow-line flow-line-d2" style="background:linear-gradient(90deg,transparent,var(--green));"></div>
+                                <div class="w-20 text-[11px] font-mono text-[var(--text-muted)]">Cloudflare KV</div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="w-20 text-right text-[11px] font-mono text-[var(--text-muted)]"></div>
+                                <div class="flex-grow h-px flow-line flow-line-d2" style="background:linear-gradient(90deg,var(--amber),transparent);"></div>
+                                <div class="px-2 py-1 rounded text-[10px] font-mono font-bold" style="background:rgba(210,153,34,0.1);border:1px solid rgba(210,153,34,0.2);color:var(--amber);">telemetry</div>
+                                <div class="flex-grow h-px flow-line" style="background:linear-gradient(90deg,transparent,var(--purple));"></div>
+                                <div class="w-20 text-[11px] font-mono text-[var(--text-muted)]">Supabase</div>
+                            </div>
+                        </div>
+                        <div class="mt-5 pt-4 border-t border-[var(--border)]">
+                            <div class="grid grid-cols-3 gap-3">
+                                <div class="text-center arch-stat"><div class="text-lg font-bold" style="color:var(--cyan);">&lt; 1ms</div><div class="text-[10px] text-[var(--text-muted)] uppercase">Latency</div></div>
+                                <div class="text-center arch-stat arch-stat-d1"><div class="text-lg font-bold" style="color:var(--green);">Fail-Open</div><div class="text-[10px] text-[var(--text-muted)] uppercase">Resilience</div></div>
+                                <div class="text-center arch-stat arch-stat-d2"><div class="text-lg font-bold" style="color:var(--amber);">90 Days</div><div class="text-[10px] text-[var(--text-muted)] uppercase">Retention</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
