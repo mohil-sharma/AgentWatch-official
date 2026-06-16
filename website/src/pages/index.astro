@@ -1,28 +1,24 @@
 ---
 import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Hero from '../components/Hero.astro';
+import Ticker from '../components/Ticker.astro';
+import Features from '../components/Features.astro';
+import HowItWorks from '../components/HowItWorks.astro';
+import Pricing from '../components/Pricing.astro';
+import CTA from '../components/CTA.astro';
+import Footer from '../components/Footer.astro';
 ---
 
-<Base title="AgentWatch | Under Construction">
-    <main class="flex-grow relative z-10 flex items-center justify-center min-h-[80vh]">
-        <div class="text-center px-5 max-w-xl">
-            <div class="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-8 shadow-[0_0_30px_rgba(96,165,250,0.15)]" style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
-                <svg width="32" height="32" viewBox="0 0 120 120" fill="none">
-                    <defs>
-                        <linearGradient id="ns" x1="20" y1="10" x2="100" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60A5FA"/><stop offset="40%" stop-color="#A78BFA"/><stop offset="100%" stop-color="#34D399"/></linearGradient>
-                    </defs>
-                    <path d="M60 12L18 30v24c0 24 17 40 42 48 25-8 42-24 42-48V30L60 12z" fill="rgba(96,165,250,0.1)" stroke="url(#ns)" stroke-width="2" stroke-linejoin="round"/>
-                </svg>
-            </div>
-            
-            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-4">Under Construction</h1>
-            <p class="text-[15px] md:text-[17px] text-[var(--text-dim)] leading-relaxed mb-8">
-                We are currently upgrading the AgentWatch platform infrastructure. We'll be back online shortly.
-            </p>
-            
-            <div class="flex items-center justify-center gap-2 text-[13px] text-[var(--text-muted)] font-mono">
-                <span class="w-2 h-2 rounded-full bg-[var(--cyan)]" style="animation: livePulse 2s ease-in-out infinite;"></span>
-                <span>System Upgrade in Progress</span>
-            </div>
-        </div>
+<Base>
+    <Nav />
+    <main class="flex-grow relative z-10">
+        <Hero />
+        <Ticker />
+        <Features />
+        <HowItWorks />
+        <Pricing />
+        <CTA />
     </main>
+    <Footer />
 </Base>

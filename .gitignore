@@ -23,3 +23,5 @@ test2.py
 test-env.js
 CLAIMS_AUDIT.md
 v2_compliance_report.sql
+.npmrc
+npm-debug.log*
