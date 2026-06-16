@@ -176,3 +176,25 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', system-u
 .btn-primary { min-height: 44px; }
 .btn-secondary { min-height: 44px; }
 .footer-link { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* Eclipse Moon */
+.eclipse-moon {
+  position: fixed;
+  top: 12%;
+  right: 6%;
+  width: 180px;
+  height: 180px;
+  z-index: 0;
+  pointer-events: none;
+  transition: filter 1.2s ease, transform 0.1s linear;
+  will-change: transform, filter;
+}
+@media (max-width: 1024px) {
+  .eclipse-moon { width: 100px; height: 100px; top: 8%; right: 3%; opacity: 0.5; }
+}
+@media (max-width: 640px) {
+  .eclipse-moon { display: none; }
+}
+.eclipse-moon-phase-1 { filter: drop-shadow(0 0 20px rgba(57,210,192,0.15)); }
+.eclipse-moon-phase-2 { filter: drop-shadow(0 0 35px rgba(248,81,73,0.25)) drop-shadow(0 0 70px rgba(188,140,255,0.15)); }
+.eclipse-moon-phase-3 { filter: drop-shadow(0 0 45px rgba(88,166,255,0.35)) drop-shadow(0 0 90px rgba(57,210,192,0.25)); }
