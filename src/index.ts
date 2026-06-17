@@ -96,6 +96,7 @@ const worker: ExportedHandler<Env> = {
       return new Response(null, { status: 204, headers: corsHeaders(env) });
     }
 
+    try {
     // Normalize pathname — strip trailing slashes (but not root "/")
     const url = new URL(request.url);
     const rawPathname = url.pathname;
@@ -645,7 +646,10 @@ const worker: ExportedHandler<Env> = {
       }
       
       const secret = request.headers.get("x-admin-secret");
-      if (secret !== env.ADMIN_SECRET) {
+      if (!secret || secret.length !== env.ADMIN_SECRET.length || !crypto.subtle.timingSafeEqual(
+        new TextEncoder().encode(secret),
+        new TextEncoder().encode(env.ADMIN_SECRET)
+      )) {
         return jsonError(401, "Invalid x-admin-secret header.");
       }
 
@@ -675,7 +679,10 @@ const worker: ExportedHandler<Env> = {
       }
       
       const secret = request.headers.get("x-admin-secret");
-      if (secret !== env.ADMIN_SECRET) {
+      if (!secret || secret.length !== env.ADMIN_SECRET.length || !crypto.subtle.timingSafeEqual(
+        new TextEncoder().encode(secret),
+        new TextEncoder().encode(env.ADMIN_SECRET)
+      )) {
         return jsonError(401, "Invalid x-admin-secret header.");
       }
 
@@ -914,6 +921,10 @@ const worker: ExportedHandler<Env> = {
 
     const route = matchRoute(request.url, env);
     if (!route) {
+      const notFoundResponse = await env.ASSETS.fetch(new URL("/404.html", request.url));
+      if (notFoundResponse.ok) {
+        return new Response(notFoundResponse.body, { status: 404, headers: notFoundResponse.headers });
+      }
       return jsonError(404, "No AgentWatch proxy route matched this request.");
     }
 
@@ -1116,7 +1127,15 @@ const worker: ExportedHandler<Env> = {
       });
     }
 
-    return upstreamResponse;
+      return upstreamResponse;
+    } catch (error) {
+      console.error("AgentWatch fetch error:", error);
+      const errorResponse = await env.ASSETS.fetch(new URL("/500.html", request.url)).catch(() => null);
+      if (errorResponse && errorResponse.ok) {
+        return new Response(errorResponse.body, { status: 500, headers: errorResponse.headers });
+      }
+      return new Response(JSON.stringify({ error: "Internal server error" }), { status: 500, headers: { "content-type": "application/json" } });
+    }
   },
 
   async queue(batch: MessageBatch<any>, env: Env): Promise<void> {

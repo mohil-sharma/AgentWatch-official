@@ -1,0 +1,67 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base title="Contact Us | AgentWatch" description="Get in touch with the AgentWatch team.">
+    <Nav />
+    <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6">
+        <div class="max-w-3xl mx-auto">
+            <div class="section-label mb-6" style="color:var(--green);"><span class="dot" style="background:var(--green);"></span> Contact</div>
+            <h1 class="text-[2rem] md:text-[2.5rem] font-black tracking-tight mb-4">Contact Us</h1>
+            <p class="text-[var(--text-dim)] mb-10 max-w-lg">Have questions about AgentWatch? Need help with integration? We're here to help.</p>
+
+            <div class="grid md:grid-cols-2 gap-6 mb-10">
+                <div class="glass rounded-xl p-6">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                    </div>
+                    <h3 class="font-bold mb-2">Email</h3>
+                    <a href="mailto:mohil.sharma@agent-watch.dev" class="text-[var(--blue)] text-[14px] hover:underline">mohil.sharma@agent-watch.dev</a>
+                    <p class="text-[12px] text-[var(--text-muted)] mt-2">We typically respond within 24 hours</p>
+                </div>
+
+                <div class="glass rounded-xl p-6">
+                    <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(57,210,192,0.08);border:1px solid rgba(57,210,192,0.15);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
+                    </div>
+                    <h3 class="font-bold mb-2">Documentation</h3>
+                    <a href="https://docs.agent-watch.dev" class="text-[var(--blue)] text-[14px] hover:underline" target="_blank">docs.agent-watch.dev</a>
+                    <p class="text-[12px] text-[var(--text-muted)] mt-2">Guides, API reference, and tutorials</p>
+                </div>
+            </div>
+
+            <div class="glass rounded-xl p-6 md:p-8">
+                <h2 class="text-lg font-bold mb-4">Send us a message</h2>
+                <form onsubmit="event.preventDefault(); this.reset(); alert('Thank you! We\\'ll get back to you within 24 hours.');" class="space-y-4">
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Name</label>
+                            <input type="text" required placeholder="Your name" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                        </div>
+                        <div>
+                            <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Email</label>
+                            <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Subject</label>
+                        <select class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                            <option value="general">General Inquiry</option>
+                            <option value="sales">Sales / Pricing</option>
+                            <option value="technical">Technical Support</option>
+                            <option value="partnership">Partnership</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Message</label>
+                        <textarea required rows="4" placeholder="How can we help?" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors resize-none"></textarea>
+                    </div>
+                    <button type="submit" class="btn-primary">Send Message →</button>
+                </form>
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

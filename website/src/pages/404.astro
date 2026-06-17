@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base title="Page Not Found | AgentWatch" description="The page you're looking for doesn't exist.">
+    <Nav />
+    <main class="flex-grow relative z-10 flex items-center justify-center min-h-[70vh] px-5">
+        <div class="text-center">
+            <div class="text-[6rem] font-black text-transparent bg-clip-text bg-gradient-to-r from-[var(--blue)] to-[var(--purple)] leading-none mb-4">404</div>
+            <h1 class="text-2xl font-bold mb-3">Page Not Found</h1>
+            <p class="text-[var(--text-dim)] mb-8 max-w-md mx-auto">The page you're looking for doesn't exist or has been moved.</p>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <a href="/" class="btn-primary">Go Home →</a>
+                <a href="mailto:mohil.sharma@agent-watch.dev" class="btn-secondary">Contact Support</a>
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

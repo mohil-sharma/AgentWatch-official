@@ -22,7 +22,7 @@ ANTHROPIC_VERSION = "2023-06-01"
 REPORT_FROM_EMAIL = "reports@agent-watch.dev"
 REPORT_RECIPIENT_MAP = "{\"client_01\":\"mohilsharma007@gmail.com\"}"
 TENANT_TOKEN_MAP = "{\"aw_live_8f7d9a2c3b4e5f6d7e8f9a0b1c2d3e4f\":\"client_01\"}"
-ADMIN_SECRET = "CHANGE_ME_SECURE_ADMIN_SECRET"
+# ADMIN_SECRET must be set via: wrangler secret put ADMIN_SECRET
 
 [[durable_objects.bindings]]
 name = "SESSION_TRACKER"

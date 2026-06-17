@@ -1,0 +1,80 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base title="Terms & Conditions | AgentWatch" description="AgentWatch terms and conditions of service.">
+    <Nav />
+    <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6">
+        <div class="max-w-3xl mx-auto">
+            <div class="section-label mb-6" style="color:var(--purple);"><span class="dot" style="background:var(--purple);"></span> Legal</div>
+            <h1 class="text-[2rem] md:text-[2.5rem] font-black tracking-tight mb-4">Terms & Conditions</h1>
+            <p class="text-[var(--text-dim)] text-sm mb-8">Last updated: June 17, 2026</p>
+
+            <div class="space-y-8 text-[15px] text-[var(--text-dim)] leading-relaxed">
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">1. Acceptance of Terms</h2>
+                    <p>By accessing or using AgentWatch ("the Service"), you agree to be bound by these Terms. If you do not agree, do not use the Service.</p>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">2. Description of Service</h2>
+                    <p>AgentWatch is an LLM governance platform that provides session-aware budget enforcement, anomaly detection, and compliance reporting for AI agent workflows. The Service operates as an API proxy between your application and upstream LLM providers.</p>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">3. Account Registration</h2>
+                    <p>You must provide accurate information when creating an account. You are responsible for maintaining the security of your API keys and account credentials. Notify us immediately of any unauthorized access.</p>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">4. Subscriptions & Billing</h2>
+                    <ul class="list-disc list-inside space-y-2 ml-4">
+                        <li>All plans are billed monthly in advance</li>
+                        <li>Prices are in USD and exclude applicable taxes</li>
+                        <li>You may cancel at any time; cancellation takes effect at the end of the current billing period</li>
+                        <li>Refunds are governed by our Refund Policy</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">5. Acceptable Use</h2>
+                    <p>You agree not to:</p>
+                    <ul class="list-disc list-inside space-y-2 ml-4">
+                        <li>Use the Service for illegal purposes</li>
+                        <li>Attempt to circumvent budget enforcement mechanisms</li>
+                        <li>Resell or redistribute the Service without authorization</li>
+                        <li>Interfere with or disrupt the Service infrastructure</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">6. Service Availability</h2>
+                    <p>AgentWatch operates on a fail-open architecture. While we strive for high availability, we do not guarantee uninterrupted service. Our infrastructure will never cause a hard outage for your production traffic.</p>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">7. Limitation of Liability</h2>
+                    <p>To the maximum extent permitted by law, AgentWatch shall not be liable for any indirect, incidental, special, or consequential damages. Our total liability shall not exceed the fees paid by you in the 12 months preceding the claim.</p>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">8. Intellectual Property</h2>
+                    <p>The Service, including its software, design, and documentation, is owned by AgentWatch and protected by intellectual property laws. You receive a limited, non-exclusive license to use the Service.</p>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">9. Termination</h2>
+                    <p>We may suspend or terminate your access if you violate these Terms. Upon termination, your right to use the Service ceases immediately. We will provide reasonable notice for voluntary terminations.</p>
+                </section>
+
+                <section>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">10. Governing Law</h2>
+                    <p>These Terms are governed by the laws of the State of California, United States, without regard to conflict of law principles.</p>
+                </section>
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

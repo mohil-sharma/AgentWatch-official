@@ -1,0 +1,283 @@
+<!DOCTYPE html><html lang="en" class="scroll-smooth"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>FAQ | AgentWatch</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="description" content="Frequently asked questions about AgentWatch LLM governance platform."><meta name="theme-color" content="#080A12"><link rel="canonical" href="https://agent-watch.dev/faq/"><!-- OpenGraph --><meta property="og:title" content="FAQ | AgentWatch"><meta property="og:description" content="Frequently asked questions about AgentWatch LLM governance platform."><meta property="og:type" content="website"><meta property="og:url" content="https://agent-watch.dev/faq/"><meta property="og:image" content="https://agent-watch.dev/logo_social.svg"><!-- Twitter --><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="FAQ | AgentWatch"><meta name="twitter:description" content="Frequently asked questions about AgentWatch LLM governance platform."><meta name="twitter:image" content="https://agent-watch.dev/logo_social.svg"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/_astro/Footer.BcCTaLtc.css"></head> <body class="min-h-screen flex flex-col"> <canvas id="bgCanvas"></canvas> <div class="scanline"></div> <div class="cursor-dot" id="cursorDot"></div> <div class="cursor-ring" id="cursorRing"></div> <!-- Eclipse Moon --> <div class="eclipse-moon eclipse-moon-phase-1" id="eclipseMoon"> <svg viewBox="0 0 240 240" width="180" height="180"> <defs> <radialGradient id="moonGrad" cx="40%" cy="35%" r="55%"> <stop offset="0%" stop-color="#C8E6FF" stop-opacity="0.9"></stop> <stop offset="25%" stop-color="#7EB8F0" stop-opacity="0.6"></stop> <stop offset="55%" stop-color="#4A8CC7" stop-opacity="0.35"></stop> <stop offset="100%" stop-color="#1A3A5C" stop-opacity="0.1"></stop> </radialGradient> <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%"> <stop offset="0%" stop-color="#58A6FF" stop-opacity="0.18"></stop> <stop offset="40%" stop-color="#3D7EBF" stop-opacity="0.08"></stop> <stop offset="70%" stop-color="#2A5A8F" stop-opacity="0.03"></stop> <stop offset="100%" stop-color="transparent" stop-opacity="0"></stop> </radialGradient> <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%"> <stop offset="60%" stop-color="#58A6FF" stop-opacity="0.06"></stop> <stop offset="100%" stop-color="transparent" stop-opacity="0"></stop> </radialGradient> <radialGradient id="craterGrad" cx="50%" cy="50%" r="50%"> <stop offset="0%" stop-color="#0A1520" stop-opacity="0.5"></stop> <stop offset="60%" stop-color="#0D1E2E" stop-opacity="0.25"></stop> <stop offset="100%" stop-color="#102840" stop-opacity="0.1"></stop> </radialGradient> <clipPath id="moonClip"> <circle cx="120" cy="120" r="60"></circle> </clipPath> <filter id="moonSoftGlow"> <feGaussianBlur stdDeviation="2" result="blur"></feGaussianBlur> <feMerge><feMergeNode in="blur"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge> </filter> </defs> <!-- Outer halo --> <circle cx="120" cy="120" r="100" fill="url(#moonHalo)"></circle> <!-- Outer glow --> <circle cx="120" cy="120" r="80" fill="url(#moonGlow)" id="moonOuterGlow"></circle> <!-- Moon body --> <circle cx="120" cy="120" r="60" fill="url(#moonGrad)" clip-path="url(#moonClip)"></circle> <!-- Surface texture - craters --> <g clip-path="url(#moonClip)" opacity="0.6"> <circle cx="105" cy="100" r="8" fill="url(#craterGrad)"></circle> <circle cx="135" cy="110" r="12" fill="url(#craterGrad)"></circle> <circle cx="115" cy="135" r="6" fill="url(#craterGrad)"></circle> <circle cx="140" cy="95" r="5" fill="url(#craterGrad)"></circle> <circle cx="95" cy="125" r="9" fill="url(#craterGrad)"></circle> <circle cx="125" cy="90" r="4" fill="url(#craterGrad)"></circle> <circle cx="110" cy="115" r="3" fill="url(#craterGrad)"></circle> </g> <!-- Surface rings (orbital aesthetic) --> <circle cx="120" cy="120" r="48" fill="none" stroke="rgba(120,180,240,0.05)" stroke-width="0.4"></circle> <circle cx="120" cy="120" r="32" fill="none" stroke="rgba(120,180,240,0.03)" stroke-width="0.3"></circle> <!-- Crescent shadow (moves with scroll) --> <circle cx="120" cy="120" r="60" fill="#080A12" id="moonShadow" clip-path="url(#moonClip)"></circle> <!-- Edge highlight --> <circle cx="120" cy="120" r="60" fill="none" stroke="rgba(120,180,240,0.08)" stroke-width="0.5" clip-path="url(#moonClip)"></circle> </svg> </div>  <nav class="fixed top-0 left-0 right-0 z-50" style="backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);background:rgba(8,10,18,0.82);border-bottom:1px solid var(--border);"> <div class="max-w-6xl mx-auto px-5 md:px-6 h-14 flex items-center justify-between"> <a href="/" class="flex items-center gap-3 group transition-transform duration-300 hover:scale-[1.02]"> <div class="w-10 h-10 rounded-xl flex items-center justify-center relative shadow-[0_0_15px_rgba(96,165,250,0.1)] group-hover:shadow-[0_0_20px_rgba(96,165,250,0.25)] transition-shadow duration-300" style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);"> <svg width="26" height="26" viewBox="0 0 120 120" fill="none"> <defs> <linearGradient id="ns" x1="20" y1="10" x2="100" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60A5FA"></stop><stop offset="40%" stop-color="#A78BFA"></stop><stop offset="100%" stop-color="#34D399"></stop></linearGradient> <linearGradient id="nsf" x1="20" y1="10" x2="100" y2="110" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60A5FA" stop-opacity="0.12"></stop><stop offset="50%" stop-color="#A78BFA" stop-opacity="0.08"></stop><stop offset="100%" stop-color="#34D399" stop-opacity="0.05"></stop></linearGradient> <linearGradient id="ne" x1="35" y1="45" x2="85" y2="75" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#34D399"></stop><stop offset="50%" stop-color="#38BDF8"></stop><stop offset="100%" stop-color="#A78BFA"></stop></linearGradient> <radialGradient id="np" cx="50%" cy="45%" r="50%"><stop offset="0%" stop-color="#34D399"></stop><stop offset="60%" stop-color="#06B6D4"></stop><stop offset="100%" stop-color="#3B82F6"></stop></radialGradient> <linearGradient id="npl" x1="15" y1="90" x2="105" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#60A5FA" stop-opacity="0"></stop><stop offset="20%" stop-color="#60A5FA"></stop><stop offset="50%" stop-color="#A78BFA"></stop><stop offset="80%" stop-color="#34D399"></stop><stop offset="100%" stop-color="#38BDF8" stop-opacity="0"></stop></linearGradient> <filter id="ng"><feGaussianBlur stdDeviation="2" result="b"></feGaussianBlur><feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge></filter> </defs> <path d="M60 12L18 30v24c0 24 17 40 42 48 25-8 42-24 42-48V30L60 12z" fill="url(#nsf)" stroke="url(#ns)" stroke-width="2" stroke-linejoin="round"></path> <path d="M32 58c0 0 11-16 28-16s28 16 28 16-11 16-28 16-28-16-28-16z" fill="none" stroke="url(#ne)" stroke-width="2.5" stroke-linecap="round" filter="url(#ng)"></path> <circle cx="60" cy="58" r="7" fill="url(#np)" opacity="0.9"></circle><circle cx="60" cy="58" r="3.5" fill="#080A12"></circle><circle cx="57" cy="55" r="1.5" fill="white" opacity="0.7"></circle> <path d="M18 92h12l4-8 6 16 6-12 4 8 6-6 4 4h16" stroke="url(#npl)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#ng)"></path> </svg> </div> <span class="text-[17px] font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-white/80 group-hover:to-white transition-colors drop-shadow-sm">AgentWatch</span> </a> <div class="hidden md:flex items-center gap-7"> <a href="https://docs.agent-watch.dev" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Documentation</a> <a href="/#features" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Features</a> <a href="/#how-it-works" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">How it Works</a> <a href="/#pricing" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">Pricing</a> <a href="/faq" class="text-[13px] text-[var(--text-dim)] hover:text-white transition-colors">FAQ</a> </div> <div class="flex items-center gap-3"> <a href="/login" class="hidden sm:inline-block text-[13px] font-medium text-[var(--text-dim)] hover:text-white transition-colors">Login</a> <button onclick="openModal('accessModal','free_audit')" class="btn-primary" data-cursor-hover>Get Started</button> <!-- Mobile hamburger --> <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" class="md:hidden p-2 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);" data-cursor-hover aria-label="Menu"> <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"></path></svg> </button> </div> </div> <!-- Mobile menu --> <div id="mobileMenu" class="hidden md:hidden border-t border-[var(--border)] px-5 py-4 space-y-3" style="background:rgba(8,10,18,0.95);"> <a href="https://docs.agent-watch.dev" class="block text-[14px] text-[var(--text-dim)] hover:text-white transition-colors py-2">Documentation</a> <a href="/#features" class="block text-[14px] text-[var(--text-dim)] hover:text-white transition-colors py-2">Features</a> <a href="/#how-it-works" class="block text-[14px] text-[var(--text-dim)] hover:text-white transition-colors py-2">How it Works</a> <a href="/#pricing" class="block text-[14px] text-[var(--text-dim)] hover:text-white transition-colors py-2">Pricing</a> <a href="/faq" class="block text-[14px] text-[var(--text-dim)] hover:text-white transition-colors py-2">FAQ</a> <a href="/login" class="block text-[14px] text-[var(--text-dim)] hover:text-white transition-colors py-2">Login</a> </div> </nav> <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6"> <div class="max-w-3xl mx-auto"> <div class="section-label mb-6" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Support</div> <h1 class="text-[2rem] md:text-[2.5rem] font-black tracking-tight mb-4">Frequently Asked Questions</h1> <p class="text-[var(--text-dim)] mb-10 max-w-lg">Everything you need to know about AgentWatch.</p> <div class="space-y-4"> <details class="glass rounded-xl overflow-hidden group" open> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+What is AgentWatch?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+AgentWatch is a proactive LLM governance platform that prevents runaway agent loops from burning your budget. It sits between your application and LLM providers (OpenAI, Anthropic) to enforce budget constraints before API calls are made.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+How does budget enforcement work?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+Before any LLM API call is made, the AgentWatch SDK performs a synchronous pre-flight check to our edge engine. If the session's cumulative token cost exceeds your configured budget ceiling, the call is blocked and an <code class="text-[var(--red)]">AgentBudgetExceeded</code> exception is raised. This happens in sub-millisecond time.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+What happens if AgentWatch goes down?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+AgentWatch operates on a <strong class="text-[var(--text)]">fail-open</strong> architecture. If our infrastructure experiences downtime, budget checks silently fail open, allowing your API calls to proceed normally. Our uptime will never cause a hard outage for your production traffic.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+How does anomaly detection work?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+AgentWatch maintains a rolling window of the last 5 iterations for every active session. It calculates the token growth ratio synchronously. If three consecutive iterations show a &gt;1.4× prompt growth—a hallmark signature of a context-appending loop—it fires a webhook alert asynchronously, adding zero latency to the critical API path.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+How long does integration take?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+Integration typically takes 5-10 minutes. Our SDK is a drop-in replacement for the standard OpenAI/Anthropic clients. You just swap the client initialization and add your API key. See our <a href="https://docs.agent-watch.dev/quickstart" class="text-[var(--blue)] hover:underline" target="_blank">Quickstart guide</a> for details.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+Is there a free trial?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+Yes! We offer a 48-hour free audit with no credit card required. This gives you full access to AgentWatch's budget enforcement and anomaly detection features so you can see the value before committing to a paid plan.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+Can I cancel anytime?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+Yes, you can cancel your subscription at any time. Cancellation takes effect at the end of your current billing period. If you cancel within the first 7 days, you're eligible for a full refund. After that, no refunds are issued for the current billing period.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+What LLM providers do you support?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+AgentWatch currently supports OpenAI (GPT-4o, GPT-4, GPT-3.5) and Anthropic (Claude 3.5 Sonnet, Claude 3 Opus, Claude 3 Haiku). We're adding support for more providers based on customer demand. Contact us if you need a specific provider.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+Is my data secure?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+Yes. All data is encrypted in transit (TLS 1.3) and at rest (AES-256). We run on Cloudflare's global edge infrastructure with built-in DDoS protection. API keys are stored using hardware security modules (HSMs). We're SOC 2 CC6.1 compliant and offer automated compliance reports.
+</div> </details> <details class="glass rounded-xl overflow-hidden group"> <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+Do you offer enterprise features?
+<svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"></path></svg> </summary> <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+Yes. Our Scale plan ($1,499/mo) includes unlimited projects, priority support, SOC 2 CC6.1 audit exports, and custom anomaly models. We also offer SSO (Okta, Google Workspace, Azure AD) and are building an EU AI Act compliance module for 2026. Contact us for custom enterprise requirements.
+</div> </details> </div> <div class="mt-12 text-center"> <p class="text-[var(--text-dim)] mb-4">Still have questions?</p> <a href="/contact" class="btn-primary">Contact Us →</a> </div> </div> </main> <footer class="relative z-10 border-t border-[var(--border)] py-10 md:py-12" style="background:rgba(8,10,18,0.9);"> <div class="max-w-6xl mx-auto px-5 md:px-6"> <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-10 mb-8"> <div class="sm:col-span-2 md:col-span-2"> <div class="flex items-center gap-2 mb-3"> <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.15);"> <svg width="14" height="14" viewBox="0 0 120 120" fill="none"><path d="M60 12L18 30v24c0 24 17 40 42 48 25-8 42-24 42-48V30L60 12z" fill="rgba(88,166,255,0.15)" stroke="rgba(88,166,255,0.6)" stroke-width="2"></path><circle cx="60" cy="58" r="7" fill="rgba(88,166,255,0.6)"></circle><circle cx="60" cy="58" r="3.5" fill="#080A12"></circle></svg> </div> <span class="text-sm font-bold">AgentWatch</span> </div> <p class="text-[13px] text-[var(--text-muted)] max-w-xs leading-relaxed">Proactive LLM governance. Prevent runaway agents, enforce budgets, and stay compliant — all at the edge.</p> </div> <div> <h4 class="text-[11px] font-mono font-semibold text-[var(--text-dim)] uppercase tracking-wider mb-3">Product</h4> <ul class="space-y-2 text-[13px] text-[var(--text-muted)]"> <li><a href="/#features" class="footer-link hover:text-white transition-colors">Features</a></li> <li><a href="/#pricing" class="footer-link hover:text-white transition-colors">Pricing</a></li> <li><a href="/#how-it-works" class="footer-link hover:text-white transition-colors">How it Works</a></li> <li><a href="/faq" class="footer-link hover:text-white transition-colors">FAQ</a></li> <li><a href="/contact" class="footer-link hover:text-white transition-colors">Contact</a></li> </ul> </div> <div> <h4 class="text-[11px] font-mono font-semibold text-[var(--text-dim)] uppercase tracking-wider mb-3">Company</h4> <ul class="space-y-2 text-[13px] text-[var(--text-muted)]"> <li><a href="/about" class="footer-link hover:text-white transition-colors">About Us</a></li> <li><a href="/privacy" class="footer-link hover:text-white transition-colors">Privacy Policy</a></li> <li><a href="/terms" class="footer-link hover:text-white transition-colors">Terms & Conditions</a></li> </ul> </div> </div> <div class="h-px bg-[var(--border)] mb-5"></div> <div class="flex flex-col sm:flex-row justify-between items-center gap-3"> <p class="text-[11px] text-[var(--text-muted)]">&copy; 2026 Mohil Sharma. All rights reserved.</p> <p class="text-[11px] text-[var(--text-muted)]">Contact: <a href="mailto:mohil.sharma@agent-watch.dev" class="hover:text-white transition-colors">mohil.sharma@agent-watch.dev</a></p> </div> </div> </footer>  <!-- Free Audit Modal --> <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="accessModal"> <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('accessModal')"></div> <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10"> <button onclick="closeModal('accessModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg> </button> <h3 class="text-lg font-bold mb-2">Start Your Free Audit</h3> <p class="text-[13px] text-[var(--text-dim)] mb-6">48-hour free trial. No credit card required.</p> <form onsubmit="event.preventDefault(); closeModal('accessModal'); window.open('https://api.agent-watch.dev/signup?plan=free','_blank');" class="space-y-4"> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label> <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label> <input type="text" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <button type="submit" class="btn-primary w-full">Start Free Audit →</button> </form> </div> </div> <!-- Starter Plan Modal --> <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="starterModal"> <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('starterModal')"></div> <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10"> <button onclick="closeModal('starterModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg> </button> <div class="flex items-center gap-2 mb-2"> <h3 class="text-lg font-bold">Starter Plan</h3> <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(57,210,192,0.1)] text-[var(--cyan)] border border-[rgba(57,210,192,0.2)]">$299/mo</span> </div> <p class="text-[13px] text-[var(--text-dim)] mb-6">Single-project deployments with weekly reports.</p> <form onsubmit="event.preventDefault(); closeModal('starterModal'); window.open('https://api.agent-watch.dev/signup?plan=starter','_blank');" class="space-y-4"> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label> <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label> <input type="text" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <button type="submit" class="btn-primary w-full">Subscribe to Starter →</button> <p class="text-[11px] text-[var(--text-muted)] text-center">Cancel anytime. 7-day money-back guarantee.</p> </form> </div> </div> <!-- Growth Plan Modal --> <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="growthModal"> <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('growthModal')"></div> <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10"> <button onclick="closeModal('growthModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg> </button> <div class="flex items-center gap-2 mb-2"> <h3 class="text-lg font-bold">Growth Plan</h3> <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(88,166,255,0.1)] text-[var(--blue)] border border-[rgba(88,166,255,0.2)]">$699/mo</span> </div> <p class="text-[13px] text-[var(--text-dim)] mb-6">Multi-agent swarms with advanced anomaly rules.</p> <form onsubmit="event.preventDefault(); closeModal('growthModal'); window.open('https://api.agent-watch.dev/signup?plan=growth','_blank');" class="space-y-4"> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label> <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label> <input type="text" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <button type="submit" class="btn-primary w-full">Subscribe to Growth →</button> <p class="text-[11px] text-[var(--text-muted)] text-center">Cancel anytime. 7-day money-back guarantee.</p> </form> </div> </div> <!-- Scale Plan Modal --> <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="scaleModal"> <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('scaleModal')"></div> <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10"> <button onclick="closeModal('scaleModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg> </button> <div class="flex items-center gap-2 mb-2"> <h3 class="text-lg font-bold">Scale Plan</h3> <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(188,140,255,0.1)] text-[var(--purple)] border border-[rgba(188,140,255,0.2)]">$1,499/mo</span> </div> <p class="text-[13px] text-[var(--text-dim)] mb-6">Enterprise compliance with custom anomaly models.</p> <form onsubmit="event.preventDefault(); closeModal('scaleModal'); window.open('https://api.agent-watch.dev/signup?plan=scale','_blank');" class="space-y-4"> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label> <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label> <input type="text" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <div> <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Phone (optional)</label> <input type="tel" placeholder="+1 (555) 000-0000" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors"> </div> <button type="submit" class="btn-primary w-full">Request Scale Plan →</button> <p class="text-[11px] text-[var(--text-muted)] text-center">Our team will contact you within 24 hours.</p> </form> </div> </div> <!-- Privacy Modal --> <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="privacyModal"> <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('privacyModal')"></div> <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto"> <button onclick="closeModal('privacyModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg> </button> <h3 class="text-lg font-bold mb-4">Privacy Policy</h3> <div class="text-[13px] text-[var(--text-dim)] leading-relaxed space-y-3"> <p>AgentWatch ("we") respects your privacy. This policy describes how we collect, use, and protect your information.</p> <p><strong class="text-[var(--text)]">Data Collection:</strong> We collect email addresses and usage telemetry from API sessions to provide our budget enforcement service.</p> <p><strong class="text-[var(--text)]">Data Usage:</strong> Your data is used solely for providing the AgentWatch service, generating compliance reports, and sending usage alerts.</p> <p><strong class="text-[var(--text)]">Data Security:</strong> All data is encrypted in transit and at rest. We use Cloudflare edge infrastructure for low-latency, secure processing.</p> <p><strong class="text-[var(--text)]">Contact:</strong> For privacy inquiries, email mohil.sharma@agent-watch.dev.</p> </div> </div> </div> <!-- Terms Modal --> <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="termsModal"> <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('termsModal')"></div> <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto"> <button onclick="closeModal('termsModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg> </button> <h3 class="text-lg font-bold mb-4">Terms & Conditions</h3> <div class="text-[13px] text-[var(--text-dim)] leading-relaxed space-y-3"> <p>By using AgentWatch, you agree to the following terms:</p> <p><strong class="text-[var(--text)]">Service:</strong> AgentWatch provides LLM budget enforcement and session tracking via Cloudflare edge infrastructure.</p> <p><strong class="text-[var(--text)]">Subscriptions:</strong> All plans are billed monthly. You may cancel anytime. See our Refund Policy for cancellation details.</p> <p><strong class="text-[var(--text)]">Usage:</strong> You are responsible for securing your API keys and managing access to your AgentWatch dashboard.</p> <p><strong class="text-[var(--text)]">Limitation:</strong> AgentWatch operates on a fail-open architecture. We are not liable for LLM costs incurred when our service is unavailable.</p> </div> </div> </div> <!-- Refund Modal --> <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="refundModal"> <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('refundModal')"></div> <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto"> <button onclick="closeModal('refundModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close"> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"></path></svg> </button> <h3 class="text-lg font-bold mb-4">Refund Policy</h3> <div class="text-[13px] text-[var(--text-dim)] leading-relaxed space-y-3"> <p>We want you to be satisfied with AgentWatch.</p> <p><strong class="text-[var(--text)]">48-Hour Audit:</strong> The free audit has no charges and requires no refund.</p> <p><strong class="text-[var(--text)]">Paid Plans:</strong> If you cancel within the first 7 days of a billing cycle, you will receive a full refund. After 7 days, no refunds are issued for the current billing period.</p> <p><strong class="text-[var(--text)]">How to Cancel:</strong> Email mohil.sharma@agent-watch.dev with your account details to cancel your subscription.</p> </div> </div> </div> <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Cursor
+        const dot = document.getElementById('cursorDot');
+        const ring = document.getElementById('cursorRing');
+        if (window.matchMedia('(pointer: fine)').matches && dot && ring) {
+            let mx = -100, my = -100, rx = -100, ry = -100;
+            document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; dot.style.left = mx + 'px'; dot.style.top = my + 'px'; });
+            (function animRing() { rx += (mx - rx) * 0.15; ry += (my - ry) * 0.15; ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; requestAnimationFrame(animRing); })();
+            document.addEventListener('click', e => {
+                const p = document.createElement('div'); p.className = 'cursor-ping'; p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px'; document.body.appendChild(p); setTimeout(() => p.remove(), 600);
+            });
+            document.querySelectorAll('[data-cursor-hover], a, button').forEach(el => {
+                el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+                el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+            });
+        }
+
+        // Canvas — stars + node network
+        const canvas = document.getElementById('bgCanvas');
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            const isMobile = window.innerWidth < 768;
+            let W, H, nodes = [], stars = [];
+            function resize() {
+                W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight;
+                stars = [];
+                const count = isMobile ? 80 : 200;
+                for (let i = 0; i < count; i++) {
+                    stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.2, a: Math.random(), speed: Math.random() * 0.003 + 0.001, phase: Math.random() * Math.PI * 2 });
+                }
+            }
+            resize(); window.addEventListener('resize', resize);
+
+            function drawStars() {
+                for (const s of stars) {
+                    s.phase += s.speed;
+                    const alpha = s.a * (0.4 + Math.sin(s.phase) * 0.35);
+                    ctx.beginPath();
+                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(200,220,255,' + alpha + ')';
+                    ctx.fill();
+                }
+            }
+
+            class Node {
+                constructor() { this.x = Math.random() * W; this.y = Math.random() * H; this.vx = (Math.random()-0.5)*(isMobile?0.15:0.25); this.vy = (Math.random()-0.5)*(isMobile?0.15:0.25); this.r = Math.random()*1.5+0.5; this.pulse = Math.random()*Math.PI*2; }
+                update() { this.x+=this.vx; this.y+=this.vy; if(this.x<0||this.x>W)this.vx*=-1; if(this.y<0||this.y>H)this.vy*=-1; this.pulse+=0.008; }
+                draw() { const a=0.15+Math.sin(this.pulse)*0.08; ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fillStyle='rgba(57,210,192,'+a+')'; ctx.fill(); }
+            }
+            for(let i=0;i<(isMobile?20:45);i++)nodes.push(new Node());
+            function drawConn(){for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<(isMobile?100:160)){ctx.strokeStyle='rgba(57,210,192,'+(0.04*(1-d/(isMobile?100:160)))+')';ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.stroke();}}}
+            let pulse=null;
+            function maybePulse(){if(pulse||Math.random()>0.005)return;const a=nodes[Math.floor(Math.random()*nodes.length)],b=nodes[Math.floor(Math.random()*nodes.length)];if(a===b)return;const dx=b.x-a.x,dy=b.y-a.y;if(Math.sqrt(dx*dx+dy*dy)>(isMobile?100:160))return;pulse={ax:a.x,ay:a.y,bx:b.x,by:b.y,t:0};}
+            function drawPulse(){if(!pulse)return;pulse.t+=0.015;if(pulse.t>=1){pulse=null;return;}const x=pulse.ax+(pulse.bx-pulse.ax)*pulse.t,y=pulse.ay+(pulse.by-pulse.ay)*pulse.t;ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fillStyle='rgba(88,166,255,'+(1-pulse.t)*0.6+')';ctx.fill();}
+            (function animate(){ctx.clearRect(0,0,W,H);drawStars();nodes.forEach(n=>{n.update();n.draw();});drawConn();maybePulse();drawPulse();requestAnimationFrame(animate);})();
+        }
+
+        // Scroll Reveal
+        const obs = new IntersectionObserver(entries => { entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); }); }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+        document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .line-reveal').forEach(el => obs.observe(el));
+
+        // Parallax & Eclipse Moon
+        let ticking = false;
+        window.addEventListener('scroll', () => {
+            if (!ticking) { 
+                requestAnimationFrame(() => { 
+                    // Background elements parallax
+                    document.querySelectorAll('.parallax-slow').forEach(el => { 
+                        const speed = parseFloat(el.dataset.parallax) || 0.1; 
+                        el.style.transform = 'translateY(' + (window.scrollY * speed * -0.3) + 'px)'; 
+                    }); 
+                    
+                    // Moon phase scroll logic
+                    const moonShadow = document.getElementById('moonShadow');
+                    const eclipseMoon = document.getElementById('eclipseMoon');
+                    if (moonShadow && eclipseMoon) {
+                        const maxScroll = document.body.scrollHeight - window.innerHeight;
+                        const scrollPercent = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
+                        
+                        // Move the shadow across the moon from left to right (crescent -> eclipse -> full)
+                        // cx goes from 40 to 180
+                        const cx = 40 + (scrollPercent * 140);
+                        moonShadow.setAttribute('cx', cx);
+                        
+                        // Update classes based on phase
+                        eclipseMoon.className = 'eclipse-moon';
+                        if (scrollPercent < 0.33) {
+                            eclipseMoon.classList.add('eclipse-moon-phase-1');
+                        } else if (scrollPercent < 0.66) {
+                            eclipseMoon.classList.add('eclipse-moon-phase-2');
+                        } else {
+                            eclipseMoon.classList.add('eclipse-moon-phase-3');
+                        }
+                        
+                        // Slight parallax for the moon container itself
+                        eclipseMoon.style.transform = 'translateY(' + (window.scrollY * 0.15) + 'px)';
+                    }
+                    
+                    ticking = false; 
+                }); 
+                ticking = true; 
+            }
+        });
+
+        // Navbar scroll
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('nav');
+            if (nav) nav.style.boxShadow = window.scrollY > 50 ? '0 4px 30px -8px rgba(0,0,0,0.4)' : 'none';
+        });
+
+        // Smooth scroll
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', function(e) { e.preventDefault(); const t = document.querySelector(this.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        });
+
+        // Modals
+        window.openModal = (id, plan) => {
+            const el = document.getElementById(id);
+            if (el) { el.classList.add('active'); document.body.style.overflow = 'hidden'; }
+        };
+        window.closeModal = (id) => { document.getElementById(id)?.classList.remove('active'); document.body.style.overflow = ''; };
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.active').forEach(m => closeModal(m.id)); });
+
+        // Animated Counters
+        function animateCounter(el, target, prefix, suffix, duration) {
+            const start = 0;
+            const startTime = performance.now();
+            function update(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const current = Math.round(start + (target - start) * eased);
+                el.textContent = (prefix || '') + current.toLocaleString() + (suffix || '');
+                if (progress < 1) requestAnimationFrame(update);
+            }
+            requestAnimationFrame(update);
+        }
+
+        const counterObs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting && !e.target.dataset.counted) {
+                    e.target.dataset.counted = 'true';
+                    const target = parseInt(e.target.dataset.target);
+                    const prefix = e.target.dataset.prefix || '';
+                    const suffix = e.target.dataset.suffix || '';
+                    animateCounter(e.target, target, prefix, suffix, 1500);
+                }
+            });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('[data-counter]').forEach(el => counterObs.observe(el));
+
+        // Hero Live Feed
+        const feed = document.getElementById('heroFeed');
+        if (feed) {
+            const events = [
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.87 / $2.00' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-4o', detail: '' },
+                { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 148' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.44 / $2.00' },
+                { cls: 'ev-anomaly', icon: '⚠', text: 'growth ratio 1.38×', detail: 'near threshold' },
+                { cls: 'ev-session', icon: '→', text: 'routed to anthropic/claude-3-5-sonnet', detail: '' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.46 / $2.00' },
+                { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 149' },
+                { cls: 'ev-block', icon: '✗', text: 'budget exceeded', detail: '$2.01 / $2.00 — BLOCKED' },
+                { cls: 'ev-session', icon: '↻', text: 'new session ses_a3b7k2m9', detail: 'iter 1' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.00 / $5.00' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-4o-mini', detail: '' },
+            ];
+            let idx = 0;
+            function addEvent() {
+                const ev = events[idx % events.length];
+                const now = new Date();
+                const ts = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+                const div = document.createElement('div');
+                div.innerHTML = '<span class="ts">' + ts + '</span> <span class="' + ev.cls + '">' + ev.icon + ' ' + ev.text + '</span>' + (ev.detail ? ' <span style="color:var(--text-muted);">— ' + ev.detail + '</span>' : '');
+                div.style.opacity = '0';
+                div.style.transform = 'translateY(-4px)';
+                feed.appendChild(div);
+                requestAnimationFrame(() => { div.style.transition = 'all 0.3s ease'; div.style.opacity = '1'; div.style.transform = 'translateY(0)'; });
+                while (feed.children.length > 5) feed.removeChild(feed.firstChild);
+                idx++;
+            }
+            setInterval(addEvent, 2500);
+        }
+
+        // Dashboard Animated Counters
+        const budgetFill = document.getElementById('budgetFill');
+        const iterCount = document.getElementById('iterCount');
+        const tokenCount = document.getElementById('tokenCount');
+        if (budgetFill && iterCount && tokenCount) {
+            let currentBudget = 0;
+            const targetBudget = 71;
+            let currentIter = 0;
+            const targetIter = 147;
+            let currentTokens = 0;
+            const targetTokens = 284;
+            function animateCounters() {
+                const speed = 0.02;
+                currentBudget += (targetBudget - currentBudget) * speed;
+                currentIter += (targetIter - currentIter) * speed;
+                currentTokens += (targetTokens - currentTokens) * speed;
+                budgetFill.style.width = Math.round(currentBudget) + '%';
+                iterCount.textContent = Math.round(currentIter);
+                tokenCount.textContent = Math.round(currentTokens) + 'K';
+                if (Math.abs(currentBudget - targetBudget) > 0.5 || Math.abs(currentIter - targetIter) > 0.5) {
+                    requestAnimationFrame(animateCounters);
+                }
+            }
+            const dashObs = new IntersectionObserver(entries => {
+                if (entries[0].isIntersecting) { animateCounters(); dashObs.disconnect(); }
+            }, { threshold: 0.3 });
+            dashObs.observe(budgetFill.closest('.glass'));
+        }
+
+        // Architecture stats reveal
+        const archObs = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('.arch-stat').forEach(el => archObs.observe(el));
+        // Eclipse Moon — smooth scroll-driven shadow
+        const moon = document.getElementById('eclipseMoon');
+        const moonShadow = document.getElementById('moonShadow');
+        if (moon && moonShadow) {
+            let moonTicking = false;
+            const updateMoon = () => {
+                const scrollPct = window.scrollY / (document.body.scrollHeight - window.innerHeight || 1);
+                const clamped = Math.max(0, Math.min(1, scrollPct));
+                const shadowX = 55 - clamped * 40;
+                moonShadow.setAttribute('cx', String(shadowX));
+                const glowIntensity = 0.15 + Math.sin(clamped * Math.PI) * 0.1;
+                moon.style.filter = 'drop-shadow(0 0 ' + (25 + clamped * 15) + 'px rgba(88,166,255,' + glowIntensity + '))';
+                moon.style.transform = 'translateY(' + (scrollPct * -20) + 'px)';
+                moonTicking = false;
+            };
+            window.addEventListener('scroll', () => {
+                if (!moonTicking) { requestAnimationFrame(updateMoon); moonTicking = true; }
+            }, { passive: true });
+            updateMoon();
+        }
+
+    });
+    </script> </body> </html>
