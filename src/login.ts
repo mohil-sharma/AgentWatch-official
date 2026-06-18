@@ -152,13 +152,6 @@ export const loginHtml = `<!DOCTYPE html>
     </div>
 
     <script>
-    // Check for key in URL: /login?key=aw_live_xxx
-    const urlKey = new URLSearchParams(window.location.search).get('key');
-    if (urlKey) {
-        sessionStorage.setItem('agentwatch_key', urlKey);
-        window.location.href = '/v1/dashboard';
-    }
-
     // Check if already logged in
     const existingKey = sessionStorage.getItem('agentwatch_key');
     if (existingKey) {

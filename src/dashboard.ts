@@ -175,13 +175,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     // Redirect to /login if no key
     if (!AUTH_KEY) {
-        const urlKey = new URLSearchParams(window.location.search).get('key');
-        if (urlKey) {
-            AUTH_KEY = urlKey;
-            sessionStorage.setItem('agentwatch_key', urlKey);
-        } else {
-            window.location.href = '/login';
-        }
+        window.location.href = '/login';
     }
 
     // Show masked key in nav
@@ -341,7 +335,6 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     if (AUTH_KEY) {
-        document.getElementById('loginOverlay').style.display = 'none';
         refreshAll();
     }
     setInterval(refreshAll, 60000);

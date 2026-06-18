@@ -4,6 +4,7 @@ export interface Env {
   SESSION_TRACKER: DurableObjectNamespace<import("./session_do").SessionTracker>;
   RATE_LIMITER: any; // Cloudflare Native RateLimiter binding type
   KV: KVNamespace;
+  ASSETS: { fetch(url: URL | string, init?: RequestInit): Promise<Response> };
   OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
   ANTHROPIC_API_KEY?: string;

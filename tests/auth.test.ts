@@ -131,11 +131,11 @@ describe("Authentication & Security", () => {
       expect([200, 302]).toContain(res.status);
     });
 
-    it("should not return CORS headers when CORS_ALLOWED_ORIGIN is not set", async () => {
+    it("should use secure default origin when CORS_ALLOWED_ORIGIN is not set", async () => {
       const noCorsEnv = makeEnv({ CORS_ALLOWED_ORIGIN: undefined });
       const req = makeRequest("GET", "/v1/budget-check?session_id=s1&limit_usd=1", { token: "aw_test_token_1" });
       const res = await worker.fetch(req, noCorsEnv, ctx);
-      expect(res.headers.get("Access-Control-Allow-Origin")).toBeNull();
+      expect(res.headers.get("Access-Control-Allow-Origin")).toBe("https://agent-watch.dev");
     });
   });
 });

@@ -141,6 +141,19 @@ AgentWatch acts as a unified proxy. Your API key is never forwarded upstream —
                     └──────────────────┘
 ```
 
+## Environment Configuration
+
+To deploy the AgentWatch edge proxy, the following secrets must be configured via `wrangler secret put`:
+
+- `SUPABASE_URL`: Your Supabase project URL (for telemetry logging).
+- `SUPABASE_SERVICE_ROLE_KEY`: Supabase service role key (required to bypass RLS for inserts).
+- `RESEND_API_KEY`: Resend API key (required for the website contact forms and weekly anomaly reports).
+- `TENANT_TOKEN_MAP`: JSON string mapping bearer tokens to tenant IDs.
+
+Optional variables (configured in `wrangler.toml`):
+- `CORS_ALLOWED_ORIGIN`: Restricts API access to a specific frontend domain (defaults to `*` if unset).
+- `REPORT_FROM_EMAIL`: The sender address for automated reports and contact submissions.
+
 ## Python SDK API
 
 ### `WatchedOpenAI`

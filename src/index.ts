@@ -389,8 +389,8 @@ const worker: ExportedHandler<Env> = {
 
       if (!success) {
         ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error }));
-        const escapedError = (error || "Unknown error").replace(/'/g, "\\'").replace(/\\/g, "\\\\");
-        return new Response(buildSamlResponseHtml("", "", "") + `<script>document.getElementById('error').textContent='${escapedError}';</script>`, {
+        const safeError = JSON.stringify(error || "Unknown error");
+        return new Response(buildSamlResponseHtml("", "", "") + `<script>document.getElementById('error').textContent=${safeError};</script>`, {
           status: 401,
           headers: { "Content-Type": "text/html" },
         });
@@ -471,7 +471,7 @@ const worker: ExportedHandler<Env> = {
       if (contactCount >= 5) {
         return jsonError(429, "Too many requests. Please try again later.");
       }
-      await env.KV.put(contactKey, (contactCount + 1).toString(), { expirationTtl: 60 });
+      await env.KV.put(contactKey, (contactCount + 1).toString(), { expirationTtl: 120 });
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
@@ -633,7 +633,7 @@ const worker: ExportedHandler<Env> = {
         spent_usd: spentUsd,
         limit_usd: limitUsd,
         cumulative_tokens: currentTotalTokens
-      }), { status: 200, headers: { "content-type": "application/json" } });
+      }), { status: 200, headers: { "content-type": "application/json", ...corsHeaders(env) } });
     }
 
     if (pathname === "/docs") {
@@ -646,7 +646,7 @@ const worker: ExportedHandler<Env> = {
       }
       
       const secret = request.headers.get("x-admin-secret");
-      if (!secret || secret.length !== env.ADMIN_SECRET.length || !crypto.subtle.timingSafeEqual(
+      if (!secret || secret.length !== env.ADMIN_SECRET.length || !(crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(
         new TextEncoder().encode(secret),
         new TextEncoder().encode(env.ADMIN_SECRET)
       )) {
@@ -666,7 +666,7 @@ const worker: ExportedHandler<Env> = {
         const result = await provisionTenant(env, email);
         return new Response(JSON.stringify({ success: true, ...result }), {
           status: 200,
-          headers: { "Content-Type": "application/json" }
+          headers: { "Content-Type": "application/json", ...corsHeaders(env) }
         });
       } catch (err) {
         return jsonError(500, "Failed to provision tenant: " + String(err));
@@ -679,7 +679,7 @@ const worker: ExportedHandler<Env> = {
       }
       
       const secret = request.headers.get("x-admin-secret");
-      if (!secret || secret.length !== env.ADMIN_SECRET.length || !crypto.subtle.timingSafeEqual(
+      if (!secret || secret.length !== env.ADMIN_SECRET.length || !(crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(
         new TextEncoder().encode(secret),
         new TextEncoder().encode(env.ADMIN_SECRET)
       )) {
@@ -708,7 +708,7 @@ const worker: ExportedHandler<Env> = {
       if (success) {
         return new Response(JSON.stringify({ success: true, message: "Budget configured successfully." }), {
           status: 200,
-          headers: { "Content-Type": "application/json" }
+          headers: { "Content-Type": "application/json", ...corsHeaders(env) }
         });
       } else {
         return jsonError(500, "Failed to configure budget in Supabase.");
@@ -1221,14 +1221,12 @@ function constantTimeLookup(token: string, tokens: Map<string, string>): string 
 
   for (const [storedToken, tenantId] of tokens) {
     const storedBytes = encoder.encode(storedToken);
-    if (tokenBytes.byteLength === storedBytes.byteLength) {
-      try {
-        if ((crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(tokenBytes, storedBytes)) {
-          matched = tenantId;
-        }
-      } catch {
-        // timingSafeEqual throws if lengths differ (shouldn't happen here)
+    try {
+      if ((crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(tokenBytes, storedBytes)) {
+        matched = tenantId;
       }
+    } catch {
+      // timingSafeEqual throws if lengths differ — that's fine, it's not a match
     }
   }
 
@@ -1334,7 +1332,9 @@ function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env): Re
   } else if (route.provider === "gemini") {
     headers.set("authorization", `Bearer ${env.GEMINI_API_KEY}`);
   } else {
-    headers.set("x-api-key", env.ANTHROPIC_API_KEY || "");
+    if (env.ANTHROPIC_API_KEY) {
+      headers.set("x-api-key", env.ANTHROPIC_API_KEY);
+    }
     if (!headers.has("anthropic-version")) {
       headers.set("anthropic-version", env.ANTHROPIC_VERSION || DEFAULT_ANTHROPIC_VERSION);
     }
@@ -2589,14 +2589,11 @@ function wrapStreamWithBudget(
 }
 
 function corsHeaders(env: Env): Record<string, string> {
-  const origin = env.CORS_ALLOWED_ORIGIN;
-  if (!origin) {
-    return {};
-  }
+  const origin = env.CORS_ALLOWED_ORIGIN || "https://agent-watch.dev";
   return {
     "Access-Control-Allow-Origin": origin,
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret",
     "Access-Control-Max-Age": "86400",
   };
 }
