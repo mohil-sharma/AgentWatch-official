@@ -180,8 +180,8 @@
     position: fixed;
     top: 10%;
     right: 5%;
-    width: 220px;
-    height: 220px;
+    width: 160px;
+    height: 160px;
     z-index: -10;
     pointer-events: none;
     will-change: transform;
@@ -207,43 +207,22 @@
     .eclipse-moon { display: none; }
   }
 
-  /* Nebula clouds */
-  @keyframes nebulaDrift {
-    0% { transform: scale(1) translate(0, 0) rotate(0deg); opacity: 0.5; }
-    33% { transform: scale(1.05) translate(20px, -20px) rotate(2deg); opacity: 0.6; }
-    66% { transform: scale(0.95) translate(-10px, 15px) rotate(-1deg); opacity: 0.7; }
-    100% { transform: scale(1.02) translate(15px, 25px) rotate(1deg); opacity: 0.5; }
-  }
-
-  .nebula-cloud {
+  .deep-space-bg {
     position: fixed;
-    border-radius: 50%;
-    filter: blur(80px);
-    opacity: 0.6;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background-image: url('/space_bg.jpg');
+    background-size: cover;
+    background-position: center;
+    z-index: -100;
+    opacity: 0.15;
     pointer-events: none;
-    z-index: 0;
-    will-change: transform, opacity;
+    filter: sepia(0.6) hue-rotate(190deg) saturate(1.5) contrast(1.2);
+    animation: slowPanSpace 180s linear infinite alternate;
   }
-  .nebula-cloud-1 {
-    width: 600px;
-    height: 600px;
-    top: 20%;
-    left: -15%;
-    background: radial-gradient(circle, rgba(88,166,255,0.4) 0%, transparent 70%);
-    animation: nebulaDrift 25s ease-in-out infinite alternate;
-  }
-  .nebula-cloud-2 {
-    width: 500px;
-    height: 500px;
-    bottom: 10%;
-    right: -10%;
-    background: radial-gradient(circle, rgba(188,140,255,0.3) 0%, transparent 70%);
-    animation: nebulaDrift 30s ease-in-out infinite alternate-reverse;
-  }
-  @media (max-width: 768px) {
-    .nebula-cloud { opacity: 0.3; }
-    .nebula-cloud-1 { width: 300px; height: 300px; }
-    .nebula-cloud-2 { width: 250px; height: 250px; }
+  @keyframes slowPanSpace {
+    0% { transform: scale(1.1) translate(0, 0); }
+    100% { transform: scale(1.1) translate(-2%, 2%); }
   }
 
   /* Immersive glow effects */
