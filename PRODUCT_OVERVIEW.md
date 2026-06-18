@@ -55,22 +55,18 @@ Pricing starts at $299/month (Starter) to $1,499/month (Scale).
 2. **Global Distributed State:** Sub-millisecond session and budget tracking.
 3. **Async Telemetry Pipeline:** Resilient, non-blocking telemetry ingestion.
 4. **Analytics Lake:** High-performance data storage for reporting and compliance.
-5. **Client Integration:** Python SDK wrapper (`WatchedOpenAI`).
+5. **Client Integration:** Zero-dependency integration via standard OpenAI/Anthropic SDKs.
 
 ## Quick Integration
 
-AgentWatch integrates seamlessly via composition with standard OpenAI client wrappers:
+AgentWatch integrates seamlessly via the standard OpenAI client. No SDK required:
 
 ```python
-from agentwatch import WatchedOpenAI
+from openai import OpenAI
 
-client = WatchedOpenAI(
-    agentwatch_api_key="your_aw_key",
-    agentwatch_project="checkout-service",
-    agentwatch_team="payments-eng",
-    agentwatch_session_id="ci-run-123",
-    agentwatch_session_budget_usd=2.00,  # Strict $2 limit
-    agentwatch_enforcement_mode=True
+client = OpenAI(
+    base_url="https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1",
+    api_key="aw_live_your_token:sk-proj-your-real-openai-key"
 )
 
 # Standard OpenAI API usage

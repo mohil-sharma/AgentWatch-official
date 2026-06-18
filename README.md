@@ -2,7 +2,7 @@
 
 **Proactive LLM Governance Platform** — Prevent runaway agent loops from burning your budget.
 
-AgentWatch is an ultra-low latency API proxy and SDK that intercepts, manages, and enforces budget constraints on LLM API requests at the edge. It acts as a proactive governance layer between your application and upstream providers like OpenAI and Anthropic.
+AgentWatch is an ultra-low latency edge proxy that intercepts, manages, and enforces budget constraints on LLM API requests — with zero dependencies. No SDK to install. Just point your standard OpenAI or Anthropic client's base URL to our proxy and combine your API keys. AgentWatch acts as a transparent governance layer between your application and upstream providers.
 
 ## The Problem
 
@@ -34,69 +34,87 @@ The hot path handles only authentication, routing, and credential management. Pa
 
 ## Quick Start
 
-### Install the SDK
+### Zero Dependency Setup
+
+No proprietary SDK required. Use the standard OpenAI or Anthropic package.
 
 ```bash
 # Python
-pip install aw-sdk
+pip install openai  # Just the standard package
 
 # TypeScript/Node.js
-npm install @agentwatch-sdk/sdk
+npm install openai  # Just the standard package
 ```
 
-### Integration Modes
+### Integration
 
-AgentWatch offers two integration modes:
+Combine your AgentWatch token with your real API key using a colon separator:
 
-**SDK-Only Mode (default):** Budget checks and telemetry only. Calls go directly to the provider.
+**Python:**
 ```python
-from agentwatch import WatchedOpenAI, AgentBudgetExceeded
+from openai import OpenAI
 
-client = WatchedOpenAI(
-    api_key="your-openai-key",
-    agentwatch_api_key="your_aw_key",
-    agentwatch_project="checkout-service",
-    agentwatch_team="payments-eng",
-    agentwatch_session_id="ci-run-123",
-    agentwatch_session_budget_usd=2.00,
-    agentwatch_enforcement_mode=True,
-    # No agentwatch_primary_provider — calls go directly to OpenAI
+client = OpenAI(
+    base_url="https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1",
+    api_key="aw_live_your_token:sk-proj-your-real-openai-key"
+)
+
+# All calls are now proxied through AgentWatch.
+# Budget enforcement, anomaly detection, and telemetry are instantly active.
+# Your real API key is forwarded to OpenAI — you pay your own bill.
+response = client.chat.completions.create(
+    model="gpt-4o",
+    messages=[{"role": "user", "content": "Refactor this module..."}]
 )
 ```
 
-**Proxy Mode:** Full edge routing with failover, PII blocking, rules engine, and stream budget enforcement.
-```python
-client = WatchedOpenAI(
-    api_key="your-openai-key",
-    agentwatch_api_key="your_aw_key",
-    agentwatch_primary_provider="openai",
-    agentwatch_fallback_provider="anthropic",
-    agentwatch_session_budget_usd=2.00,
-    agentwatch_enforcement_mode=True,
-    # All traffic routes through AgentWatch edge proxy
-)
+**TypeScript:**
+```typescript
+import OpenAI from 'openai';
+
+const client = new OpenAI({
+    baseURL: "https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1",
+    apiKey: "aw_live_your_token:sk-proj-your-real-openai-key"
+});
+
+const response = await client.chat.completions.create({
+    model: "gpt-4o",
+    messages: [{ role: "user", content: "Refactor this module..." }]
+});
 ```
 
-try:
-    response = client.chat.completions.create(
-        model="gpt-4o",
-        messages=[{"role": "user", "content": "Refactor this module..."}]
-    )
-except AgentBudgetExceeded as e:
-    print(f"Blocked: spent ${e.spent:.4f}, limit ${e.limit:.4f}")
+### CLI Tools (Cursor, Claude Code, Antigravity, etc.)
+
+For CLI-based AI tools, just set environment variables:
+
+**OpenAI-based tools:**
+```bash
+export OPENAI_BASE_URL="https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1"
+export OPENAI_API_KEY="aw_live_your_token:sk-proj-your-real-openai-key"
 ```
 
-### Runaway Loop Demo
+**Anthropic-based tools:**
+```bash
+export ANTHROPIC_BASE_URL="https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev"
+export ANTHROPIC_API_KEY="aw_live_your_token:sk-ant-your-real-anthropic-key"
+```
+
+### How the Combined Key Works
+
+When you send `aw_live_abc123:sk-proj-xyz789`, AgentWatch splits at the colon:
+- **Left half** (`aw_live_abc123`) → Used for tenant authentication, budget enforcement, and telemetry
+- **Right half** (`sk-proj-xyz789`) → Forwarded directly to the upstream provider as the real API key
+
+Your real API key is **never stored** — it's held in memory only for the duration of the request.
+
+### Budget Enforcement Example
 
 ```python
-from agentwatch import WatchedOpenAI, AgentBudgetExceeded
+from openai import OpenAI
 
-client = WatchedOpenAI(
-    api_key="your-openai-key",
-    agentwatch_api_key="your_aw_key",
-    agentwatch_session_id="demo-loop",
-    agentwatch_session_budget_usd=0.05,
-    agentwatch_enforcement_mode=True,
+client = OpenAI(
+    base_url="https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1",
+    api_key="aw_live_your_token:sk-proj-your-real-openai-key"
 )
 
 for i in range(10):
@@ -106,15 +124,16 @@ for i in range(10):
             messages=[{"role": "user", "content": f"Iteration {i+1}: explain recursion"}]
         )
         print(f"[{i+1}] {response.choices[0].message.content[:80]}...")
-    except AgentBudgetExceeded as e:
-        print(f"\n[BLOCKED] Budget exceeded at iteration {i+1}.")
-        print(f"  Spent: ${e.spent:.4f} | Limit: ${e.limit:.4f}")
-        break
+    except Exception as e:
+        if "402" in str(e):
+            print(f"\n[BLOCKED] Budget exceeded at iteration {i+1}.")
+            break
+        raise
 ```
 
 ## Supported Providers
 
-AgentWatch acts as a unified proxy. Your API key is never forwarded upstream — AgentWatch handles authentication to the target provider.
+AgentWatch acts as a unified proxy. With BYOK (Bring Your Own Key), your real API key is securely forwarded to the upstream provider and never stored.
 
 | Provider | Status |
 |----------|--------|
@@ -128,8 +147,8 @@ AgentWatch acts as a unified proxy. Your API key is never forwarded upstream —
 
 ```
 ┌─────────────┐     ┌──────────────────┐     ┌─────────────┐
-│  Python SDK  │────▶│  Cloudflare Edge  │────▶│  LLM Provider│
-│ (WatchedOpenAI)│   │  (AgentWatch)    │     │  (OpenAI,    │
+│  Your App   │────▶│  Cloudflare Edge │────▶│  LLM Provider│
+│ (std OpenAI)│     │  (AgentWatch)    │     │  (OpenAI,    │
 └─────────────┘     └──────────────────┘     │   Anthropic) │
                             │                 └─────────────┘
                             │ KV (session state)
@@ -154,40 +173,11 @@ Optional variables (configured in `wrangler.toml`):
 - `CORS_ALLOWED_ORIGIN`: Restricts API access to a specific frontend domain (defaults to `*` if unset).
 - `REPORT_FROM_EMAIL`: The sender address for automated reports and contact submissions.
 
-## Python SDK API
+## How It Works
 
-### `WatchedOpenAI`
+AgentWatch uses a **Bring Your Own Key (BYOK)** architecture. Your customers combine their AgentWatch token with their real provider API key using a colon separator. The proxy splits the combined key, authenticates the tenant, enforces budgets, logs telemetry, and forwards the real API key upstream. The customer's API key is never persisted.
 
-Drop-in replacement for `openai.OpenAI` with built-in telemetry and budget enforcement.
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `agentwatch_api_key` | `str` | required | Your AgentWatch API key |
-| `agentwatch_project` | `str` | `None` | Project name for attribution |
-| `agentwatch_team` | `str` | `None` | Team name for attribution |
-| `agentwatch_session_id` | `str` | random UUID | Session identifier |
-| `agentwatch_session_budget_usd` | `float` | `None` | Per-session budget ceiling |
-| `agentwatch_enforcement_mode` | `bool` | `False` | Enable pre-call budget checks |
-| `agentwatch_enforcement_fail_open` | `bool` | `True` | Fail open on check failure |
-| `ingest_url` | `str` | default | AgentWatch ingest endpoint |
-| `timeout_seconds` | `float` | `2.0` | HTTP timeout for AgentWatch calls |
-
-### `wrap()`
-
-Wrap an existing OpenAI client with AgentWatch telemetry via composition.
-
-```python
-from openai import OpenAI
-from agentwatch import wrap
-
-client = OpenAI(api_key="your-key")
-watched = wrap(client, agentwatch_api_key="aw_key", ...)
-```
-
-### Exceptions
-
-- `AgentBudgetExceeded` — Raised when session budget is exceeded. Attributes: `session_id`, `spent`, `limit`.
-- `AgentBudgetCheckUnavailable` — Raised when `enforcement_fail_open=False` and budget check fails. Attributes: `session_id`, `reason`.
+Backward compatible: Plain `aw_live_...` tokens without a colon continue to work with the legacy environment-variable-based master keys.
 
 ## Known Limitations
 

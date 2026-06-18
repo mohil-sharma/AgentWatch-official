@@ -6,7 +6,7 @@ const faqs = [
   },
   {
     question: "How does budget enforcement work?",
-    answer: "Before any LLM API call is made, the AgentWatch SDK performs a synchronous pre-flight check to our edge engine. If the session's cumulative token cost exceeds your configured budget ceiling, the call is blocked and an AgentBudgetExceeded exception is raised. This happens in sub-millisecond time."
+    answer: "Before any LLM API call is made, the AgentWatch edge proxy performs a synchronous pre-flight check. If the session's cumulative token cost exceeds your configured budget ceiling, the call is blocked and a 402 Payment Required response is returned. This happens in sub-millisecond time."
   },
   {
     question: "What happens if AgentWatch goes down?",
@@ -18,7 +18,7 @@ const faqs = [
   },
   {
     question: "How long does integration take?",
-    answer: "Integration typically takes 5-10 minutes. Our SDK is a drop-in replacement for the standard OpenAI/Anthropic clients. You just swap the client initialization and add your API key."
+    answer: "Integration takes under 2 minutes. There is no SDK to install. You just point your existing OpenAI or Anthropic client's base URL to our edge proxy, and combine your keys. Zero code dependencies."
   },
   {
     question: "Is there a free trial?",
