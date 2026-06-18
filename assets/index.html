@@ -312,20 +312,19 @@ Please send me the subscription details for the Scale plan.'); this.reset();" cl
                         el.style.transform = 'translateY(' + (window.scrollY * speed * -0.3) + 'px)'; 
                     }); 
                     
+                    const maxScroll = document.body.scrollHeight - window.innerHeight;
+                    const scrollPercent = maxScroll > 0 ? Math.min(Math.max(window.scrollY / maxScroll, 0), 1) : 0;
+                    
                     // Moon rotation scroll logic
                     const moonSurface = document.getElementById('moonSurface');
                     const eclipseMoon = document.getElementById('eclipseMoon');
                     if (moonSurface && eclipseMoon) {
-                        const maxScroll = document.body.scrollHeight - window.innerHeight;
-                        const scrollPercent = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
-                        
                         // Slide the seamless background texture to simulate 3D left-to-right spinning
-                        // The background size is 200% width, so shifting by 100% of the element width loops one half.
-                        // We will shift by 1.5 rotations worth of width
                         const shift = scrollPercent * eclipseMoon.offsetWidth * 1.5;
                         moonSurface.style.backgroundPosition = '-' + shift + 'px 0px';
                     }
 
+                    // Mars rotation scroll logic
                     const eclipseMars = document.getElementById('eclipseMars');
                     const marsSurface = document.getElementById('marsSurface');
                     if (eclipseMars && marsSurface) {
