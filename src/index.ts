@@ -141,7 +141,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/summary") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -154,7 +154,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/sessions") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -167,7 +167,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/anomalies") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -180,7 +180,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/spend-trend") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -191,7 +191,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/providers") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -204,7 +204,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname === "/v1/teams/budgets") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -219,7 +219,7 @@ const worker: ExportedHandler<Env> = {
       const team = url.searchParams.get("team");
       if (!team) return jsonError(400, "Missing team parameter");
 
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -230,7 +230,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "POST" && pathname === "/v1/teams/budgets") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -251,7 +251,7 @@ const worker: ExportedHandler<Env> = {
 
     // Custom anomaly rules management
     if (request.method === "GET" && pathname === "/v1/rules") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -260,7 +260,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "POST" && pathname === "/v1/rules") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -289,7 +289,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "DELETE" && pathname === "/v1/rules") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -308,7 +308,7 @@ const worker: ExportedHandler<Env> = {
 
     // Data Residency
     if (request.method === "GET" && pathname === "/v1/residency") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -323,7 +323,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "POST" && pathname === "/v1/residency") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -438,7 +438,7 @@ const worker: ExportedHandler<Env> = {
 
     // EU AI Act Compliance Report
     if (request.method === "GET" && pathname === "/v1/compliance/report") {
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
@@ -608,7 +608,7 @@ const worker: ExportedHandler<Env> = {
       const limitUsd = Number.isFinite(limitUsdRaw) && limitUsdRaw >= 0 ? limitUsdRaw : 0;
       if (!sessionId) return jsonError(400, "Missing session_id");
 
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") {
         return jsonError(500, "Tenant token map is not valid JSON.");
       }
@@ -765,7 +765,7 @@ const worker: ExportedHandler<Env> = {
         return jsonError(500, "Supabase config is missing.");
       }
 
-      const tenantId = await authenticateTenant(request, env);
+      const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") {
         return jsonError(500, "Tenant token map is not valid JSON.");
       }
@@ -928,20 +928,23 @@ const worker: ExportedHandler<Env> = {
       return jsonError(404, "No AgentWatch proxy route matched this request.");
     }
 
-    const tenantId = await authenticateTenant(request, env);
-    if (tenantId === "CONFIG_ERROR") {
+    const authResult = await authenticateTenant(request, env);
+    if (authResult === "CONFIG_ERROR") {
       return jsonError(500, "Tenant token map is not valid JSON.");
     }
 
-    if (!tenantId) {
+    if (!authResult) {
       return jsonError(401, "Missing or invalid AgentWatch bearer token.");
     }
+
+    const tenantId = authResult.tenantId;
+    const customerApiKey = authResult.customerApiKey;
 
     if (!(await checkRateLimit(tenantId, env))) {
       return jsonError(429, "Rate limit exceeded. Try again later.");
     }
 
-    const configError = validateRuntimeConfig(route.provider, env);
+    const configError = validateRuntimeConfig(route.provider, env, customerApiKey);
     if (configError) {
       return jsonError(500, configError);
     }
@@ -1003,7 +1006,7 @@ const worker: ExportedHandler<Env> = {
     const requestForFailover = request.clone();
 
     try {
-      upstreamResponse = await fetch(buildUpstreamRequest(request, route, env));
+      upstreamResponse = await fetch(buildUpstreamRequest(request, route, env, customerApiKey));
       upstreamTtfbMs = Date.now() - startMs;
 
       if (shouldFailover(upstreamResponse.status)) {
@@ -1011,7 +1014,7 @@ const worker: ExportedHandler<Env> = {
         if (fallbackRoute) {
           failoverReason = `Primary returned ${upstreamResponse.status}`;
           const fallbackModel = requestForFailover.headers.get("x-agentwatch-fallback-model");
-          const req = await prepareFallbackRequest(requestForFailover.clone(), fallbackRoute, env, fallbackModel, route.provider);
+          const req = await prepareFallbackRequest(requestForFailover.clone(), fallbackRoute, env, fallbackModel, route.provider, customerApiKey);
           upstreamResponse = await fetch(req);
           upstreamTtfbMs = Date.now() - startMs;
           failoverUsed = true;
@@ -1039,7 +1042,7 @@ const worker: ExportedHandler<Env> = {
         try {
           failoverReason = `Primary error: ${error instanceof Error ? error.message : String(error)}`;
           const fallbackModel = requestForFailover.headers.get("x-agentwatch-fallback-model");
-          const req = await prepareFallbackRequest(requestForFailover.clone(), fallbackRoute, env, fallbackModel, route.provider);
+          const req = await prepareFallbackRequest(requestForFailover.clone(), fallbackRoute, env, fallbackModel, route.provider, customerApiKey);
           upstreamResponse = await fetch(req);
           upstreamTtfbMs = Date.now() - startMs;
           failoverUsed = true;
@@ -1188,30 +1191,58 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   };
 }
 
-async function authenticateTenant(request: Request, env: Env): Promise<string | null | "CONFIG_ERROR"> {
-  const token = parseBearerToken(request.headers.get("authorization"));
-  if (!token || token.length > 256) {
+interface AuthResult {
+  tenantId: string;
+  customerApiKey: string | null;
+}
+
+async function authenticateTenant(request: Request, env: Env): Promise<AuthResult | null | "CONFIG_ERROR"> {
+  const rawToken = parseBearerToken(request.headers.get("authorization"));
+  if (!rawToken || rawToken.length > 512) {
     return null;
   }
 
-  const kvResult = await env.KV.get(`tenant:token:${token}`);
+  // Combined Key (BYOK): split at first colon to extract AgentWatch token and customer's real API key
+  const colonIndex = rawToken.indexOf(":");
+  const awToken = colonIndex >= 0 ? rawToken.slice(0, colonIndex) : rawToken;
+  const customerApiKey = colonIndex >= 0 ? rawToken.slice(colonIndex + 1) : null;
+
+  // Validate the customer key is not empty if a colon was present
+  if (customerApiKey !== null && customerApiKey.length === 0) {
+    return null;
+  }
+
+  // Try KV lookup first
+  const kvResult = await env.KV.get(`tenant:token:${awToken}`);
   if (kvResult) {
     try {
       const record = JSON.parse(kvResult) as { tenantId: string };
       if (typeof record.tenantId === "string" && record.tenantId.length > 0) {
-        return record.tenantId;
+        return { tenantId: record.tenantId, customerApiKey };
       }
     } catch {
       // Fall through to static map
     }
   }
 
+  // Fall back to static TENANT_TOKEN_MAP
   const tenantTokens = getTenantTokens(env);
   if (!tenantTokens) {
     return kvResult ? null : "CONFIG_ERROR";
   }
 
-  return constantTimeLookup(token, tenantTokens);
+  const tenantId = constantTimeLookup(awToken, tenantTokens);
+  if (!tenantId) return null;
+  return { tenantId, customerApiKey };
+}
+
+// Backward-compatible helper: extracts just the tenantId string for non-proxy endpoints
+// that don't need the customer's API key (budget-check, compliance, rules, etc.)
+async function authenticateTenantId(request: Request, env: Env): Promise<string | null | "CONFIG_ERROR"> {
+  const result = await authenticateTenant(request, env);
+  if (result === "CONFIG_ERROR") return "CONFIG_ERROR";
+  if (!result) return null;
+  return result.tenantId;
 }
 
 function constantTimeLookup(token: string, tokens: Map<string, string>): string | null {
@@ -1268,9 +1299,14 @@ function getTenantTokens(env: Env): Map<string, string> | null {
   return tokens;
 }
 
-function validateRuntimeConfig(provider: Provider, env: Env): string | null {
+function validateRuntimeConfig(provider: Provider, env: Env, customerApiKey?: string | null): string | null {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
     return "Supabase logging is not configured.";
+  }
+
+  // If the customer is bringing their own key (BYOK), skip provider key checks
+  if (customerApiKey) {
+    return null;
   }
 
   if (provider === "openai" && !env.OPENAI_API_KEY) return "OpenAI upstream API key is not configured.";
@@ -1282,7 +1318,7 @@ function validateRuntimeConfig(provider: Provider, env: Env): string | null {
   return null;
 }
 
-function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env): Request {
+function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env, customerApiKey?: string | null): Request {
   const headers = new Headers(request.headers);
 
   // Remove all potentially dangerous headers before forwarding to upstream provider.
@@ -1323,20 +1359,34 @@ function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env): Re
     headers.delete(h);
   }
 
-  if (route.provider === "openai") {
-    headers.set("authorization", `Bearer ${env.OPENAI_API_KEY}`);
-  } else if (route.provider === "groq") {
-    headers.set("authorization", `Bearer ${env.GROQ_API_KEY}`);
-  } else if (route.provider === "xai") {
-    headers.set("authorization", `Bearer ${env.XAI_API_KEY}`);
-  } else if (route.provider === "gemini") {
-    headers.set("authorization", `Bearer ${env.GEMINI_API_KEY}`);
-  } else {
-    if (env.ANTHROPIC_API_KEY) {
-      headers.set("x-api-key", env.ANTHROPIC_API_KEY);
+  // BYOK (Combined Key): Use customer's own API key if provided, otherwise fall back to env keys
+  if (customerApiKey) {
+    // Customer is bringing their own key — forward it directly to the upstream provider
+    if (route.provider === "anthropic") {
+      headers.set("x-api-key", customerApiKey);
+      if (!headers.has("anthropic-version")) {
+        headers.set("anthropic-version", env.ANTHROPIC_VERSION || DEFAULT_ANTHROPIC_VERSION);
+      }
+    } else {
+      headers.set("authorization", `Bearer ${customerApiKey}`);
     }
-    if (!headers.has("anthropic-version")) {
-      headers.set("anthropic-version", env.ANTHROPIC_VERSION || DEFAULT_ANTHROPIC_VERSION);
+  } else {
+    // Legacy mode: Use AgentWatch's own master API keys from env
+    if (route.provider === "openai") {
+      headers.set("authorization", `Bearer ${env.OPENAI_API_KEY}`);
+    } else if (route.provider === "groq") {
+      headers.set("authorization", `Bearer ${env.GROQ_API_KEY}`);
+    } else if (route.provider === "xai") {
+      headers.set("authorization", `Bearer ${env.XAI_API_KEY}`);
+    } else if (route.provider === "gemini") {
+      headers.set("authorization", `Bearer ${env.GEMINI_API_KEY}`);
+    } else {
+      if (env.ANTHROPIC_API_KEY) {
+        headers.set("x-api-key", env.ANTHROPIC_API_KEY);
+      }
+      if (!headers.has("anthropic-version")) {
+        headers.set("anthropic-version", env.ANTHROPIC_VERSION || DEFAULT_ANTHROPIC_VERSION);
+      }
     }
   }
 
@@ -1402,24 +1452,25 @@ async function prepareFallbackRequest(
   fallbackRoute: RouteMatch,
   env: Env,
   fallbackModel: string | null,
-  primaryProvider: Provider
+  primaryProvider: Provider,
+  customerApiKey?: string | null
 ): Promise<Request> {
   let text = "";
   try {
     text = await originalRequest.text();
   } catch {
-    return buildUpstreamRequest(originalRequest, fallbackRoute, env);
+    return buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
   }
 
   if (!text) {
-    return buildUpstreamRequest(originalRequest, fallbackRoute, env);
+    return buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
   }
 
   let payload: Record<string, any>;
   try {
     payload = JSON.parse(text) as Record<string, any>;
   } catch {
-    return buildUpstreamRequest(originalRequest, fallbackRoute, env);
+    return buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
   }
 
   const modelToUse = fallbackModel || payload.model;
@@ -1439,7 +1490,7 @@ async function prepareFallbackRequest(
     body: newBody,
   });
 
-  return buildUpstreamRequest(newRequest, fallbackRoute, env);
+  return buildUpstreamRequest(newRequest, fallbackRoute, env, customerApiKey);
 }
 
 async function capturePayload(request: { text(): Promise<string> }): Promise<CapturedPayload> {
