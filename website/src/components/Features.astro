@@ -78,38 +78,38 @@
                 </div>
             </div>
 
-            <div class="grid md:grid-cols-[1fr,200px] gap-6">
-                <!-- Left: Session Info + Budget Bar -->
+            <div class="flex flex-col gap-5">
+                <!-- Top: Session Info + Budget Bar -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <div class="text-[11px] font-mono text-[var(--text-dim)]">ses_8f2k9x3m</div>
                         <div class="text-[11px] font-mono text-[var(--text-muted)]">$1.42 / $2.00</div>
                     </div>
                     <div class="h-1.5 rounded-full bg-white/[0.05] overflow-hidden mb-4">
-                        <div class="h-full rounded-full" id="budgetFill" style="width:0%;background:linear-gradient(90deg,var(--cyan),var(--blue));"></div>
+                        <div class="h-full rounded-full" id="budgetFill" style="width:0%;background:linear-gradient(90deg, var(--blue) 0%, var(--cyan) 40%, var(--purple) 70%, var(--blue) 100%);background-size:200% auto;animation:gradientShift 4s linear infinite;"></div>
                     </div>
 
                     <!-- Activity Log -->
-                    <div class="space-y-1.5 font-mono text-[11px]">
+                    <div class="space-y-1.5 font-mono text-[11px] min-h-[50px]">
                         <div class="telemetry-log-line" style="--log-delay: 0s;"><span class="text-[var(--text-muted)]">14:32:01</span> <span style="color:var(--cyan);">✓</span> <span class="text-[var(--text-dim)]">budget check passed</span> <span class="text-[var(--text-muted)]">— $1.42 / $2.00</span></div>
                         <div class="telemetry-log-line" style="--log-delay: 2.5s;"><span class="text-[var(--text-muted)]">14:32:00</span> <span style="color:var(--blue);">→</span> <span class="text-[var(--text-dim)]">routed openai/gpt-4o</span></div>
                         <div class="telemetry-log-line" style="--log-delay: 5s;"><span class="text-[var(--text-muted)]">14:31:58</span> <span style="color:var(--purple);">↻</span> <span class="text-[var(--text-dim)]">session ses_8f2k9x3m</span> <span class="text-[var(--text-muted)]">iter 147</span></div>
                     </div>
                 </div>
 
-                <!-- Right: Stats -->
-                <div class="grid grid-cols-3 md:grid-cols-1 gap-3">
-                    <div class="text-center p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.04]">
-                        <div class="text-lg font-black" style="color:var(--cyan);" id="iterCount">0</div>
-                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider">Iterations</div>
+                <!-- Bottom: Stats -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="text-center p-3 rounded-lg bg-white/[0.03] border border-white/[0.04]">
+                        <div class="text-xl font-black" style="color:var(--cyan);" id="iterCount">0</div>
+                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider mt-1">Iterations</div>
                     </div>
-                    <div class="text-center p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.04]">
-                        <div class="text-lg font-black" style="color:var(--blue);" id="tokenCount">0</div>
-                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider">Tokens</div>
+                    <div class="text-center p-3 rounded-lg bg-white/[0.03] border border-white/[0.04]">
+                        <div class="text-xl font-black" style="color:var(--blue);" id="tokenCount">0</div>
+                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider mt-1">Tokens</div>
                     </div>
-                    <div class="text-center p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.04]">
-                        <div class="text-lg font-black" style="color:var(--green);">0</div>
-                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider">Alerts</div>
+                    <div class="text-center p-3 rounded-lg bg-white/[0.03] border border-white/[0.04]">
+                        <div class="text-xl font-black" style="color:var(--purple);">0</div>
+                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider mt-1">Alerts</div>
                     </div>
                 </div>
             </div>
