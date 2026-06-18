@@ -65,7 +65,7 @@ AgentWatch integrates seamlessly via the standard OpenAI client. No SDK required
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1",
+    base_url="https://api.agent-watch.dev/v1",
     api_key="aw_live_your_token:sk-proj-your-real-openai-key"
 )
 

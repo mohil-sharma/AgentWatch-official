@@ -41,7 +41,7 @@
 <span class="kw">from</span> openai <span class="kw">import</span> <span class="fn">OpenAI</span>
 
 client = <span class="fn">OpenAI</span>(
-    <span class="op">base_url</span>=<span class="str">"https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1"</span>,
+    <span class="op">base_url</span>=<span class="str">"https://api.agent-watch.dev/v1"</span>,
     <span class="op">api_key</span>=<span class="str">"aw_live_...:sk-proj-..."</span>
 )
 
@@ -55,7 +55,7 @@ response = client.chat.completions.<span class="fn">create</span>(
 <span class="kw">import</span> <span class="fn">OpenAI</span> <span class="kw">from</span> <span class="str">'openai'</span>;
 
 <span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">OpenAI</span>({
-    <span class="op">baseURL</span>: <span class="str">"https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1"</span>,
+    <span class="op">baseURL</span>: <span class="str">"https://api.agent-watch.dev/v1"</span>,
     <span class="op">apiKey</span>: <span class="str">"aw_live_...:sk-proj-..."</span>
 });
 
