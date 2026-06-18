@@ -4,30 +4,28 @@ Edge Network Live
 Stop runaway LLM agents from <span class="gradient-text">burning your budget.</span> </h1> <p class="reveal reveal-d2 text-[15px] md:text-[16px] text-[var(--text-dim)] leading-relaxed max-w-lg mb-8">
 Agent loops fail exponentially, not linearly. AgentWatch enforces strict server-side session budgets <strong class="text-[var(--text)]">before</strong> the API calls are ever made.
 </p> <div class="reveal reveal-d3 flex flex-col sm:flex-row gap-3"> <button onclick="openModal('accessModal')" class="btn-primary btn-glow" data-cursor-hover>Start 48-Hour Audit →</button> <a href="#how-it-works" class="btn-secondary" data-cursor-hover>See How It Works</a> </div> </div> <div class="reveal reveal-d2 space-y-3 min-w-0"> <div class="terminal-block relative"> <div class="terminal-header flex justify-between items-center pr-2"> <div class="flex items-center gap-1.5"> <div class="terminal-dot" style="background:#FF5F57;"></div> <div class="terminal-dot" style="background:#FEBC2E;"></div> <div class="terminal-dot" style="background:#28C840;"></div> </div> <div class="flex gap-1"> <button onclick="toggleLang('py')" id="btn-py" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors">Python</button> <button onclick="toggleLang('ts')" id="btn-ts" class="text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors">TypeScript</button> </div> </div> <div class="terminal-body" id="code-py">
-<pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt"># pip install aw-sdk</span>
-<span class="kw">from</span> agentwatch <span class="kw">import</span> <span class="fn">WatchedOpenAI</span>
+<pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt"># Zero dependencies. Just change your base URL and combine your keys.</span>
+<span class="kw">from</span> openai <span class="kw">import</span> <span class="fn">OpenAI</span>
 
-client = <span class="fn">WatchedOpenAI</span>(
-    <span class="op">agentwatch_api_key</span>=<span class="str">"aw_live_..."</span>,
-    <span class="op">agentwatch_session_budget_usd</span>=<span class="num">2.00</span>,
-    <span class="op">agentwatch_enforcement_mode</span>=<span class="str">True</span>
+client = <span class="fn">OpenAI</span>(
+    <span class="op">base_url</span>=<span class="str">"https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1"</span>,
+    <span class="op">api_key</span>=<span class="str">"aw_live_...:sk-proj-..."</span>
 )
 
-<span class="cmt"># Budget enforced at the edge</span>
+<span class="cmt"># Budget enforced at the edge, billed to your own OpenAI account</span>
 response = client.chat.completions.<span class="fn">create</span>(
     model=<span class="str">"gpt-4o"</span>,
     messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
 )</pre></div> <div class="terminal-body hidden" id="code-ts">
-<pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt">// npm install @agentwatch-sdk/sdk</span>
-<span class="kw">import</span> { WatchedOpenAI } <span class="kw">from</span> <span class="str">'@agentwatch-sdk/sdk'</span>;
+<pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt">// Zero dependencies. Just change your base URL and combine your keys.</span>
+<span class="kw">import</span> <span class="fn">OpenAI</span> <span class="kw">from</span> <span class="str">'openai'</span>;
 
-<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">WatchedOpenAI</span>({
-    <span class="op">agentwatchApiKey</span>: <span class="str">"aw_live_..."</span>,
-    <span class="op">agentwatchSessionBudgetUsd</span>: <span class="num">2.00</span>,
-    <span class="op">agentwatchEnforcementMode</span>: <span class="str">true</span>
+<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">OpenAI</span>({
+    <span class="op">baseURL</span>: <span class="str">"https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1"</span>,
+    <span class="op">apiKey</span>: <span class="str">"aw_live_...:sk-proj-..."</span>
 });
 
-<span class="cmt">// Budget enforced at the edge</span>
+<span class="cmt">// Budget enforced at the edge, billed to your own OpenAI account</span>
 <span class="kw">const</span> response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
     model: <span class="str">"gpt-4o"</span>,
     messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
