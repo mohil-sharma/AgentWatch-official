@@ -2773,22 +2773,24 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                             <tr>
                               <td valign="top" style="width: 28px; color: #8b5cf6; font-weight: 600; font-size: 15px;">1.</td>
                               <td style="padding-bottom: 20px; font-size: 15px; color: #a1a1aa; line-height: 1.5;">
-                                <strong style="color: #d4d4d8;">Install the Python SDK</strong><br>
-                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">pip install aw-sdk</code>
+                                <strong style="color: #d4d4d8;">Configure your API Key (BYOK)</strong><br>
+                                Combine your AgentWatch key with your real OpenAI/Anthropic key using a colon.<br>
+                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">export OPENAI_API_KEY="aw_live_...:sk-proj-..."</code>
                               </td>
                             </tr>
                             <tr>
                               <td valign="top" style="width: 28px; color: #8b5cf6; font-weight: 600; font-size: 15px;">2.</td>
                               <td style="padding-bottom: 20px; font-size: 15px; color: #a1a1aa; line-height: 1.5;">
-                                <strong style="color: #d4d4d8;">Initialize the Client</strong><br>
-                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">client = WatchedOpenAI(api_key="aw_live_...")</code>
+                                <strong style="color: #d4d4d8;">Route Traffic to the Proxy</strong><br>
+                                Point your SDK or CLI tool's base URL to the AgentWatch edge.<br>
+                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">export OPENAI_BASE_URL="https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1"</code>
                               </td>
                             </tr>
                             <tr>
                               <td valign="top" style="width: 28px; color: #8b5cf6; font-weight: 600; font-size: 15px;">3.</td>
                               <td style="font-size: 15px; color: #a1a1aa; line-height: 1.5;">
-                                <strong style="color: #d4d4d8;">Deploy with Confidence</strong><br>
-                                Execute your AI agents. All telemetry, budget enforcement, and failovers are instantly active globally.
+                                <strong style="color: #d4d4d8;">Run Your AI Tools</strong><br>
+                                Execute your agents (Cursor, Claude Code, etc.). All telemetry and budgets are instantly tracked, while your real API key is securely forwarded upstream.
                               </td>
                             </tr>
                           </table>
