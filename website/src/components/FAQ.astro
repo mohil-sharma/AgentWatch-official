@@ -1,0 +1,75 @@
+---
+const faqs = [
+  {
+    question: "What is AgentWatch?",
+    answer: "AgentWatch is a proactive LLM governance platform that prevents runaway agent loops from burning your budget. It sits between your application and LLM providers (OpenAI, Anthropic) to enforce budget constraints before API calls are made."
+  },
+  {
+    question: "How does budget enforcement work?",
+    answer: "Before any LLM API call is made, the AgentWatch SDK performs a synchronous pre-flight check to our edge engine. If the session's cumulative token cost exceeds your configured budget ceiling, the call is blocked and an AgentBudgetExceeded exception is raised. This happens in sub-millisecond time."
+  },
+  {
+    question: "What happens if AgentWatch goes down?",
+    answer: "AgentWatch operates on a fail-open architecture. If our infrastructure experiences downtime, budget checks silently fail open, allowing your API calls to proceed normally. Our uptime will never cause a hard outage for your production traffic."
+  },
+  {
+    question: "How does anomaly detection work?",
+    answer: "AgentWatch maintains a rolling window of the last 5 iterations for every active session. It calculates the token growth ratio synchronously. If three consecutive iterations show a >1.4× prompt growth—a hallmark signature of a context-appending loop—it fires a webhook alert asynchronously, adding zero latency to the critical API path."
+  },
+  {
+    question: "How long does integration take?",
+    answer: "Integration typically takes 5-10 minutes. Our SDK is a drop-in replacement for the standard OpenAI/Anthropic clients. You just swap the client initialization and add your API key."
+  },
+  {
+    question: "Is there a free trial?",
+    answer: "Yes! We offer a 48-hour free audit with no credit card required. This gives you full access to AgentWatch's budget enforcement and anomaly detection features so you can see the value before committing to a paid plan."
+  },
+  {
+    question: "What LLM providers do you support?",
+    answer: "AgentWatch currently supports OpenAI (GPT-4o, GPT-4, GPT-3.5) and Anthropic (Claude 3.5 Sonnet, Claude 3 Opus, Claude 3 Haiku). We're adding support for more providers based on customer demand."
+  },
+  {
+    question: "Is my data secure?",
+    answer: "Yes. All data is encrypted in transit (TLS 1.3) and at rest (AES-256). We run on Cloudflare's global edge infrastructure with built-in DDoS protection. API keys are stored using hardware security modules (HSMs). We're SOC 2 CC6.1 compliant and offer automated compliance reports."
+  }
+];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": faqs.map(faq => ({
+    "@type": "Question",
+    "name": faq.question,
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": faq.answer
+    }
+  }))
+};
+---
+
+<section id="faq" class="py-24 relative z-10 px-5 md:px-6">
+    <div class="max-w-3xl mx-auto">
+        <div class="text-center mb-16 reveal">
+            <h2 class="text-[2.5rem] md:text-[3.5rem] font-black tracking-tight mb-4">Frequently Asked Questions</h2>
+            <p class="text-[var(--text-dim)] max-w-2xl mx-auto">Everything you need to know about AgentWatch's governance platform.</p>
+        </div>
+
+        <div class="space-y-4 reveal-left">
+            {faqs.map((faq, index) => (
+                <details class="glass rounded-xl overflow-hidden group" open={index === 0}>
+                    <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+                        {faq.question}
+                        <svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                    </summary>
+                    <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
+                        {faq.answer}
+                    </div>
+                </details>
+            ))}
+        </div>
+    </div>
+</section>
+
+<!-- Inject FAQ Schema specifically for this component -->
+<script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
