@@ -5,13 +5,38 @@ export interface Props {
   title?: string;
   description?: string;
   image?: string;
+  type?: string;
 }
 
 const {
   title = "AgentWatch | Prevent runaway LLM agent loops",
   description = "AgentWatch is an edge-deployed LLM governance platform that prevents runaway agent loops. Enforce strict API budgets, manage AI costs, and ensure compliance.",
-  image = "https://agent-watch.dev/logo_social.svg"
+  image = "https://agent-watch.dev/logo_social.svg",
+  type = "website"
 } = Astro.props;
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "AgentWatch",
+  "description": description,
+  "url": "https://agent-watch.dev",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Cloud",
+  "offers": {
+    "@type": "Offer",
+    "price": "299",
+    "priceCurrency": "USD",
+    "priceValidUntil": "2026-12-31"
+  },
+  "featureList": [
+    "Session-aware budget enforcement",
+    "Real-time anomaly detection",
+    "Fail-open resilience",
+    "SOC 2 CC6.1 compliance",
+    "Sub-millisecond edge latency"
+  ]
+};
 ---
 
 <!DOCTYPE html>
@@ -23,23 +48,33 @@ const {
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <meta name="description" content={description}>
     <meta name="theme-color" content="#080A12">
+    <meta name="author" content="AgentWatch">
+    <meta name="keywords" content="LLM governance, AI budget enforcement, agent loops, runaway AI, LLM cost control, API budget, AI compliance, SOC 2">
     
     <link rel="canonical" href={Astro.url.href}>
     
     <!-- OpenGraph -->
     <meta property="og:title" content={title}>
     <meta property="og:description" content={description}>
-    <meta property="og:type" content="website">
+    <meta property="og:type" content={type}>
     <meta property="og:url" content={Astro.url.href}>
     <meta property="og:image" content={image}>
+    <meta property="og:site_name" content="AgentWatch">
+    <meta property="og:locale" content="en_US">
     
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content={title}>
     <meta name="twitter:description" content={description}>
     <meta name="twitter:image" content={image}>
+    <meta name="twitter:site" content="@agentwatch">
+
+    <!-- Structured Data -->
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 </head>
 <body class="min-h-screen flex flex-col">
     <canvas id="bgCanvas"></canvas>
@@ -117,7 +152,7 @@ const {
             </button>
             <h3 class="text-lg font-bold mb-2">Start Your Free Audit</h3>
             <p class="text-[13px] text-[var(--text-dim)] mb-6">48-hour free trial. No credit card required.</p>
-            <form onsubmit="event.preventDefault(); closeModal('accessModal'); window.open('https://api.agent-watch.dev/signup?plan=free','_blank');" class="space-y-4">
+            <form onsubmit="event.preventDefault(); closeModal('accessModal'); window.location.href = 'mailto:mohil.sharma@agent-watch.dev?subject=Free Audit Request&body=' + encodeURIComponent('Plan: 48-Hour Free Audit\n\nWork Email: ' + this.email.value + '\nCompany: ' + this.company.value + '\n\nPlease send me access to the 48-hour free audit.'); this.reset();" class="space-y-4">
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
                     <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
@@ -143,7 +178,7 @@ const {
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(57,210,192,0.1)] text-[var(--cyan)] border border-[rgba(57,210,192,0.2)]">$299/mo</span>
             </div>
             <p class="text-[13px] text-[var(--text-dim)] mb-6">Single-project deployments with weekly reports.</p>
-            <form onsubmit="event.preventDefault(); closeModal('starterModal'); window.open('https://api.agent-watch.dev/signup?plan=starter','_blank');" class="space-y-4">
+            <form onsubmit="event.preventDefault(); closeModal('starterModal'); window.location.href = 'mailto:mohil.sharma@agent-watch.dev?subject=Starter Plan Subscription&body=' + encodeURIComponent('Plan: Starter ($299/mo)\n\nWork Email: ' + this.email.value + '\nCompany: ' + this.company.value + '\n\nPlease send me the subscription details for the Starter plan.'); this.reset();" class="space-y-4">
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
                     <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
@@ -170,7 +205,7 @@ const {
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(88,166,255,0.1)] text-[var(--blue)] border border-[rgba(88,166,255,0.2)]">$699/mo</span>
             </div>
             <p class="text-[13px] text-[var(--text-dim)] mb-6">Multi-agent swarms with advanced anomaly rules.</p>
-            <form onsubmit="event.preventDefault(); closeModal('growthModal'); window.open('https://api.agent-watch.dev/signup?plan=growth','_blank');" class="space-y-4">
+            <form onsubmit="event.preventDefault(); closeModal('growthModal'); window.location.href = 'mailto:mohil.sharma@agent-watch.dev?subject=Growth Plan Subscription&body=' + encodeURIComponent('Plan: Growth ($699/mo)\n\nWork Email: ' + this.email.value + '\nCompany: ' + this.company.value + '\n\nPlease send me the subscription details for the Growth plan.'); this.reset();" class="space-y-4">
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
                     <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
@@ -197,7 +232,7 @@ const {
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(188,140,255,0.1)] text-[var(--purple)] border border-[rgba(188,140,255,0.2)]">$1,499/mo</span>
             </div>
             <p class="text-[13px] text-[var(--text-dim)] mb-6">Enterprise compliance with custom anomaly models.</p>
-            <form onsubmit="event.preventDefault(); closeModal('scaleModal'); window.open('https://api.agent-watch.dev/signup?plan=scale','_blank');" class="space-y-4">
+            <form onsubmit="event.preventDefault(); closeModal('scaleModal'); window.location.href = 'mailto:mohil.sharma@agent-watch.dev?subject=Scale Plan Inquiry&body=' + encodeURIComponent('Plan: Scale ($1,499/mo)\n\nWork Email: ' + this.email.value + '\nCompany: ' + this.company.value + '\nPhone: ' + (this.phone?.value || 'Not provided') + '\n\nPlease send me the subscription details for the Scale plan.'); this.reset();" class="space-y-4">
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
                     <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
@@ -489,26 +524,6 @@ const {
             entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
         }, { threshold: 0.3 });
         document.querySelectorAll('.arch-stat').forEach(el => archObs.observe(el));
-        // Eclipse Moon — smooth scroll-driven shadow
-        const moon = document.getElementById('eclipseMoon');
-        const moonShadow = document.getElementById('moonShadow');
-        if (moon && moonShadow) {
-            let moonTicking = false;
-            const updateMoon = () => {
-                const scrollPct = window.scrollY / (document.body.scrollHeight - window.innerHeight || 1);
-                const clamped = Math.max(0, Math.min(1, scrollPct));
-                const shadowX = 55 - clamped * 40;
-                moonShadow.setAttribute('cx', String(shadowX));
-                const glowIntensity = 0.15 + Math.sin(clamped * Math.PI) * 0.1;
-                moon.style.filter = 'drop-shadow(0 0 ' + (25 + clamped * 15) + 'px rgba(88,166,255,' + glowIntensity + '))';
-                moon.style.transform = 'translateY(' + (scrollPct * -20) + 'px)';
-                moonTicking = false;
-            };
-            window.addEventListener('scroll', () => {
-                if (!moonTicking) { requestAnimationFrame(updateMoon); moonTicking = true; }
-            }, { passive: true });
-            updateMoon();
-        }
 
     });
     </script>

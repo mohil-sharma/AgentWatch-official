@@ -1,13 +1,12 @@
 ---
-import Logo from './Logo.astro';
 ---
 <footer class="relative z-10 border-t border-[var(--border)] py-10 md:py-12" style="background:rgba(8,10,18,0.9);">
     <div class="max-w-6xl mx-auto px-5 md:px-6">
-        <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-8 md:gap-10 mb-8">
+        <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 mb-6">
             <div class="sm:col-span-2 md:col-span-2">
                 <div class="flex items-center gap-2 mb-3">
                     <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.15);">
-                        <Logo class="w-4 h-4 text-[#58A6FF]" />
+                        <svg width="14" height="14" viewBox="0 0 120 120" fill="none"><path d="M60 12L18 30v24c0 24 17 40 42 48 25-8 42-24 42-48V30L60 12z" fill="rgba(88,166,255,0.15)" stroke="rgba(88,166,255,0.6)" stroke-width="2"/><circle cx="60" cy="58" r="7" fill="rgba(88,166,255,0.6)"/><circle cx="60" cy="58" r="3.5" fill="#080A12"/></svg>
                     </div>
                     <span class="text-sm font-bold">AgentWatch</span>
                 </div>
@@ -15,7 +14,7 @@ import Logo from './Logo.astro';
             </div>
             <div>
                 <h4 class="text-[11px] font-mono font-semibold text-[var(--text-dim)] uppercase tracking-wider mb-3">Product</h4>
-                <ul class="space-y-2 text-[13px] text-[var(--text-muted)]">
+                <ul class="space-y-1.5 text-[13px] text-[var(--text-muted)]">
                     <li><a href="/#features" class="footer-link hover:text-white transition-colors">Features</a></li>
                     <li><a href="/#pricing" class="footer-link hover:text-white transition-colors">Pricing</a></li>
                     <li><a href="/#how-it-works" class="footer-link hover:text-white transition-colors">How it Works</a></li>
@@ -25,15 +24,15 @@ import Logo from './Logo.astro';
             </div>
             <div>
                 <h4 class="text-[11px] font-mono font-semibold text-[var(--text-dim)] uppercase tracking-wider mb-3">Company</h4>
-                <ul class="space-y-2 text-[13px] text-[var(--text-muted)]">
+                <ul class="space-y-1.5 text-[13px] text-[var(--text-muted)]">
                     <li><a href="/about" class="footer-link hover:text-white transition-colors">About Us</a></li>
                     <li><a href="/privacy" class="footer-link hover:text-white transition-colors">Privacy Policy</a></li>
                     <li><a href="/terms" class="footer-link hover:text-white transition-colors">Terms & Conditions</a></li>
                 </ul>
             </div>
         </div>
-        <div class="h-px bg-[var(--border)] mb-5"></div>
-        <div class="flex flex-col sm:flex-row justify-between items-center gap-3">
+        <div class="h-px bg-[var(--border)] mb-4"></div>
+        <div class="flex flex-col sm:flex-row justify-between items-center gap-2">
             <p class="text-[11px] text-[var(--text-muted)]">&copy; 2026 Mohil Sharma. All rights reserved.</p>
             <p class="text-[11px] text-[var(--text-muted)]">Contact: <a href="mailto:mohil.sharma@agent-watch.dev" class="hover:text-white transition-colors">mohil.sharma@agent-watch.dev</a></p>
         </div>
