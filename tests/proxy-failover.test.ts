@@ -42,6 +42,42 @@ describe("Provider Proxy & Failover", () => {
       const data = await res.json();
       expect(data.choices[0].message.content).toBe("openai response");
     });
+
+    it("should use the customer's BYOK api key when provided in the combined token format", async () => {
+      let upstreamAuthHeader = "";
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request, init?: RequestInit) => {
+        const urlStr = typeof url === 'string' ? url : (url.url || url.toString()); 
+        if (urlStr.includes("supabase.co")) {
+          return new Response(JSON.stringify([{}]), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        
+        // Capture the authorization header sent to upstream
+        if (init && init.headers) {
+           const headers = new Headers(init.headers);
+           upstreamAuthHeader = headers.get("authorization") || "";
+        } else if (url instanceof Request) {
+           upstreamAuthHeader = url.headers.get("authorization") || "";
+        }
+
+        return new Response(JSON.stringify({ choices: [{ message: { content: "byok response" } }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      });
+
+      const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
+        method: "POST",
+        token: "aw_test_token_1:sk-proj-customer-key-1234",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+      });
+      
+      const res = await worker.fetch(req, env, ctx);
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data.choices[0].message.content).toBe("byok response");
+      expect(upstreamAuthHeader).toBe("Bearer sk-proj-customer-key-1234");
+    });
     
     it("should pass through Anthropic 200 response correctly", async () => {
       vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request, init?: RequestInit) => {
