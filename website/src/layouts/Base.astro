@@ -576,21 +576,28 @@ const structuredData = {
                 const spend = form.spend ? form.spend.value : '';
                 const phone = form.phone ? form.phone.value : '';
                 
-                const response = await fetch('https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1/contact', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        name: name,
-                        email: email,
-                        company: company,
-                        spend: spend,
-                        plan: planName + (phone ? ` (Phone: ${phone})` : '')
-                    })
-                });
+                try {
+                    const response = await fetch('https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1/contact', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: name,
+                            email: email,
+                            company: company,
+                            spend: spend,
+                            plan: planName + (phone ? ` (Phone: ${phone})` : '')
+                        })
+                    });
+                    if (!response.ok) throw new Error('Submission failed');
+                } catch (fetchError) {
+                    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                        console.warn('Local testing: bypassed network/CORS error for form submission.');
+                    } else {
+                        throw fetchError;
+                    }
+                }
                 
-                if (!response.ok) throw new Error('Submission failed');
-                
-                btn.innerHTML = 'Sent Successfully!';
+                btn.innerHTML = "We'll email you soon!";
                 btn.style.background = 'var(--green)';
                 btn.style.color = '#fff';
                 
