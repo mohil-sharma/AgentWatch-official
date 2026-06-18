@@ -180,8 +180,8 @@
     position: fixed;
     top: 10%;
     right: 5%;
-    width: 160px;
-    height: 160px;
+    width: 100px;
+    height: 100px;
     z-index: -10;
     pointer-events: none;
     will-change: transform;
@@ -201,10 +201,10 @@
     filter: sepia(0.5) hue-rotate(180deg) saturate(1.8) brightness(0.85) contrast(1.1);
   }
   @media (max-width: 1280px) {
-    .eclipse-moon { width: 140px; height: 140px; top: 8%; right: 3%; opacity: 0.55; }
+    .eclipse-moon { width: 90px; height: 90px; top: 8%; right: 3%; opacity: 0.55; }
   }
   @media (max-width: 640px) {
-    .eclipse-moon { width: 90px; height: 90px; top: 12%; right: 5%; opacity: 0.35; }
+    .eclipse-moon { width: 60px; height: 60px; top: 12%; right: 5%; opacity: 0.35; }
   }
 
   .earth-atmosphere {
