@@ -107,28 +107,28 @@ const structuredData = {
     <!-- Free Audit Modal -->
     <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="accessModal">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('accessModal')"></div>
-        <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10">
+        <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10 border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#080A12]/90">
             <button onclick="closeModal('accessModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
             <h3 class="text-lg font-bold mb-2">Start Your Free Audit</h3>
-            <p class="text-[13px] text-[var(--text-dim)] mb-6">48-hour free trial. No credit card required.</p>
+            <p class="text-[14px] text-white/70 mb-6">48-hour free trial. No credit card required.</p>
             <form onsubmit="submitForm(event, 'Free Audit')" class="space-y-4">
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Name</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Name</label>
                     <input type="text" name="name" required placeholder="Your Name" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Work Email</label>
                     <input type="email" name="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Company Name</label>
                     <input type="text" name="company" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Estimated Monthly AI Spend</label>
-                    <select name="spend" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors appearance-none" style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%237D8590%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em;">
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Estimated Monthly AI Spend</label>
+                    <select name="spend" class="w-full px-4 py-2.5 rounded-lg bg-[#161B22] border border-white/10 text-white text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                         <option value="" disabled selected class="bg-[#0D1117] text-white">Select spend...</option>
                         <option value="<$1k" class="bg-[#0D1117] text-white">Under $1,000</option>
                         <option value="$1k-$10k" class="bg-[#0D1117] text-white">$1,000 - $10,000</option>
@@ -144,7 +144,7 @@ const structuredData = {
     <!-- Starter Plan Modal -->
     <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="starterModal">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('starterModal')"></div>
-        <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10">
+        <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10 border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#080A12]/90">
             <button onclick="closeModal('starterModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
@@ -152,23 +152,23 @@ const structuredData = {
                 <h3 class="text-lg font-bold">Starter Plan</h3>
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(57,210,192,0.1)] text-[var(--cyan)] border border-[rgba(57,210,192,0.2)]">$299/mo</span>
             </div>
-            <p class="text-[13px] text-[var(--text-dim)] mb-6">Single-project deployments with weekly reports.</p>
+            <p class="text-[14px] text-white/70 mb-6">Single-project deployments with weekly reports.</p>
             <form onsubmit="submitForm(event, 'Starter Plan')" class="space-y-4">
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Name</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Name</label>
                     <input type="text" name="name" required placeholder="Your Name" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Work Email</label>
                     <input type="email" name="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Company Name</label>
                     <input type="text" name="company" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Estimated Monthly AI Spend</label>
-                    <select name="spend" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors appearance-none" style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%237D8590%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em;">
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Estimated Monthly AI Spend</label>
+                    <select name="spend" class="w-full px-4 py-2.5 rounded-lg bg-[#161B22] border border-white/10 text-white text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                         <option value="" disabled selected class="bg-[#0D1117] text-white">Select spend...</option>
                         <option value="<$1k" class="bg-[#0D1117] text-white">Under $1,000</option>
                         <option value="$1k-$10k" class="bg-[#0D1117] text-white">$1,000 - $10,000</option>
@@ -177,7 +177,7 @@ const structuredData = {
                     </select>
                 </div>
                 <button type="submit" class="btn-primary w-full">Subscribe to Starter →</button>
-                <p class="text-[11px] text-[var(--text-muted)] text-center">Cancel anytime. 7-day money-back guarantee.</p>
+                <p class="text-[12px] text-white/50 text-center">Cancel anytime. 7-day money-back guarantee.</p>
             </form>
         </div>
     </div>
@@ -185,7 +185,7 @@ const structuredData = {
     <!-- Growth Plan Modal -->
     <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="growthModal">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('growthModal')"></div>
-        <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10">
+        <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10 border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#080A12]/90">
             <button onclick="closeModal('growthModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
@@ -193,23 +193,23 @@ const structuredData = {
                 <h3 class="text-lg font-bold">Growth Plan</h3>
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(88,166,255,0.1)] text-[var(--blue)] border border-[rgba(88,166,255,0.2)]">$699/mo</span>
             </div>
-            <p class="text-[13px] text-[var(--text-dim)] mb-6">Multi-agent swarms with advanced anomaly rules.</p>
+            <p class="text-[14px] text-white/70 mb-6">Multi-agent swarms with advanced anomaly rules.</p>
             <form onsubmit="submitForm(event, 'Growth Plan')" class="space-y-4">
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Name</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Name</label>
                     <input type="text" name="name" required placeholder="Your Name" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Work Email</label>
                     <input type="email" name="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Company Name</label>
                     <input type="text" name="company" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Estimated Monthly AI Spend</label>
-                    <select name="spend" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors appearance-none" style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%237D8590%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em;">
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Estimated Monthly AI Spend</label>
+                    <select name="spend" class="w-full px-4 py-2.5 rounded-lg bg-[#161B22] border border-white/10 text-white text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                         <option value="" disabled selected class="bg-[#0D1117] text-white">Select spend...</option>
                         <option value="<$1k" class="bg-[#0D1117] text-white">Under $1,000</option>
                         <option value="$1k-$10k" class="bg-[#0D1117] text-white">$1,000 - $10,000</option>
@@ -218,7 +218,7 @@ const structuredData = {
                     </select>
                 </div>
                 <button type="submit" class="btn-primary w-full">Subscribe to Growth →</button>
-                <p class="text-[11px] text-[var(--text-muted)] text-center">Cancel anytime. 7-day money-back guarantee.</p>
+                <p class="text-[12px] text-white/50 text-center">Cancel anytime. 7-day money-back guarantee.</p>
             </form>
         </div>
     </div>
@@ -226,7 +226,7 @@ const structuredData = {
     <!-- Scale Plan Modal -->
     <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="scaleModal">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('scaleModal')"></div>
-        <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10">
+        <div class="modal-inner glass rounded-xl p-8 max-w-md w-full relative z-10 border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#080A12]/90">
             <button onclick="closeModal('scaleModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
@@ -234,23 +234,23 @@ const structuredData = {
                 <h3 class="text-lg font-bold">Scale Plan</h3>
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-[rgba(188,140,255,0.1)] text-[var(--purple)] border border-[rgba(188,140,255,0.2)]">$1,499/mo</span>
             </div>
-            <p class="text-[13px] text-[var(--text-dim)] mb-6">Enterprise compliance with custom anomaly models.</p>
+            <p class="text-[14px] text-white/70 mb-6">Enterprise compliance with custom anomaly models.</p>
             <form onsubmit="submitForm(event, 'Scale Plan')" class="space-y-4">
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Name</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Name</label>
                     <input type="text" name="name" required placeholder="Your Name" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Work Email</label>
                     <input type="email" name="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Company Name</label>
                     <input type="text" name="company" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Estimated Monthly AI Spend</label>
-                    <select name="spend" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors appearance-none" style="background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%237D8590%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em;">
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Estimated Monthly AI Spend</label>
+                    <select name="spend" class="w-full px-4 py-2.5 rounded-lg bg-[#161B22] border border-white/10 text-white text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                         <option value="" disabled selected class="bg-[#0D1117] text-white">Select spend...</option>
                         <option value="<$1k" class="bg-[#0D1117] text-white">Under $1,000</option>
                         <option value="$1k-$10k" class="bg-[#0D1117] text-white">$1,000 - $10,000</option>
@@ -259,11 +259,11 @@ const structuredData = {
                     </select>
                 </div>
                 <div>
-                    <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Phone (optional)</label>
+                    <label class="text-[13px] font-medium text-white/90 mb-1.5 block">Phone (optional)</label>
                     <input type="tel" name="phone" placeholder="+1 (555) 000-0000" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <button type="submit" class="btn-primary w-full">Request Scale Plan →</button>
-                <p class="text-[11px] text-[var(--text-muted)] text-center">Our team will contact you within 24 hours.</p>
+                <p class="text-[12px] text-white/50 text-center">Our team will contact you within 24 hours.</p>
             </form>
         </div>
     </div>
@@ -271,7 +271,7 @@ const structuredData = {
     <!-- Privacy Modal -->
     <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="privacyModal">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('privacyModal')"></div>
-        <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto">
+        <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#080A12]/90">
             <button onclick="closeModal('privacyModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
@@ -289,7 +289,7 @@ const structuredData = {
     <!-- Terms Modal -->
     <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="termsModal">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('termsModal')"></div>
-        <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto">
+        <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#080A12]/90">
             <button onclick="closeModal('termsModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
@@ -307,7 +307,7 @@ const structuredData = {
     <!-- Refund Modal -->
     <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="refundModal">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('refundModal')"></div>
-        <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto">
+        <div class="modal-inner glass rounded-xl p-8 max-w-lg w-full relative z-10 max-h-[80vh] overflow-y-auto border border-white/10 shadow-[0_0_50px_rgba(0,0,0,0.8)] bg-[#080A12]/90">
             <button onclick="closeModal('refundModal')" class="absolute top-4 right-4 text-[var(--text-muted)] hover:text-white transition-colors" aria-label="Close">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
