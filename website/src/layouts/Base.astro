@@ -81,8 +81,11 @@ const structuredData = {
     <div class="cursor-dot" id="cursorDot"></div>
     <div class="cursor-ring" id="cursorRing"></div>
 
+    <!-- Atmospheric Horizon Glow -->
+    <div class="earth-atmosphere"></div>
+
     <!-- Canvas Background for Interactive Stars/Meteors -->
-    <canvas id="bgCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-[-2] opacity-80"></canvas>
+    <canvas id="bgCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-[-2] opacity-90"></canvas>
 
     <slot />
 
@@ -292,20 +295,21 @@ const structuredData = {
                 W = canvas.width = window.innerWidth; 
                 H = canvas.height = window.innerHeight;
                 stars = [];
-                const count = isMobile ? 300 : 1200; // Massively more stars for deep space realism
+                const count = isMobile ? 800 : 2500; // Sky full of stars like viewing from Earth
                 const colors = ['#ffffff', '#c8e6ff', '#e6f0ff', '#ffebd6', '#e0eaff', '#b3d9ff'];
                 
                 for (let i = 0; i < count; i++) {
-                    // Depth layers: 1 = far (slow), 2 = mid, 3 = close (fast, bigger)
+                    // Depth layers
                     const layer = Math.random() > 0.9 ? 3 : Math.random() > 0.6 ? 2 : 1;
                     const color = colors[Math.floor(Math.random() * colors.length)];
                     stars.push({ 
                         x: Math.random() * W, 
                         y: Math.random() * H, 
-                        // Make stars much smaller for realism
-                        baseR: (Math.random() * 0.4 + 0.1) * (layer * 0.7), 
-                        a: Math.random() * 0.8 + 0.2, // Base opacity
-                        speed: Math.random() * 0.015 + 0.002, 
+                        // Mix of extremely tiny stars and a few slightly larger ones
+                        baseR: Math.random() > 0.98 ? Math.random() * 0.8 + 0.4 : Math.random() * 0.4 + 0.05, 
+                        a: Math.random() * 0.9 + 0.1, // Base opacity
+                        // Faster and more erratic twinkle due to Earth's atmosphere refraction
+                        speed: Math.random() * 0.05 + 0.01, 
                         phase: Math.random() * Math.PI * 2,
                         layer: layer,
                         color: color

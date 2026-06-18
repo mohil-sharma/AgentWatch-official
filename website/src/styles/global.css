@@ -207,6 +207,15 @@
     .eclipse-moon { display: none; }
   }
 
+  .earth-atmosphere {
+    position: fixed;
+    bottom: 0; left: 0;
+    width: 100vw; height: 35vh;
+    background: linear-gradient(to top, rgba(88,166,255,0.15) 0%, rgba(57,210,192,0.05) 40%, transparent 100%);
+    pointer-events: none;
+    z-index: -10;
+  }
+
   /* Immersive glow effects */
   .glow-border { position: relative; }
   .glow-border::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; background: linear-gradient(135deg, rgba(88,166,255,0.3), rgba(57,210,192,0.3), rgba(188,140,255,0.3)); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; z-index: -1; }
