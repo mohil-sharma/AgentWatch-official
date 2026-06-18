@@ -72,9 +72,9 @@ const structuredData = {
     <!-- Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
 </head>
 <body class="min-h-screen flex flex-col">
     <canvas id="bgCanvas"></canvas>
@@ -155,11 +155,11 @@ const structuredData = {
             <form onsubmit="event.preventDefault(); closeModal('accessModal'); window.location.href = 'mailto:mohil.sharma@agent-watch.dev?subject=Free Audit Request&body=' + encodeURIComponent('Plan: 48-Hour Free Audit\n\nWork Email: ' + this.email.value + '\nCompany: ' + this.company.value + '\n\nPlease send me access to the 48-hour free audit.'); this.reset();" class="space-y-4">
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
-                    <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="email" name="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label>
-                    <input type="text" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="text" name="company" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <button type="submit" class="btn-primary w-full">Start Free Audit →</button>
             </form>
@@ -181,11 +181,11 @@ const structuredData = {
             <form onsubmit="event.preventDefault(); closeModal('starterModal'); window.location.href = 'mailto:mohil.sharma@agent-watch.dev?subject=Starter Plan Subscription&body=' + encodeURIComponent('Plan: Starter ($299/mo)\n\nWork Email: ' + this.email.value + '\nCompany: ' + this.company.value + '\n\nPlease send me the subscription details for the Starter plan.'); this.reset();" class="space-y-4">
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
-                    <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="email" name="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label>
-                    <input type="text" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="text" name="company" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <button type="submit" class="btn-primary w-full">Subscribe to Starter →</button>
                 <p class="text-[11px] text-[var(--text-muted)] text-center">Cancel anytime. 7-day money-back guarantee.</p>
@@ -208,11 +208,11 @@ const structuredData = {
             <form onsubmit="event.preventDefault(); closeModal('growthModal'); window.location.href = 'mailto:mohil.sharma@agent-watch.dev?subject=Growth Plan Subscription&body=' + encodeURIComponent('Plan: Growth ($699/mo)\n\nWork Email: ' + this.email.value + '\nCompany: ' + this.company.value + '\n\nPlease send me the subscription details for the Growth plan.'); this.reset();" class="space-y-4">
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
-                    <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="email" name="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label>
-                    <input type="text" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="text" name="company" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <button type="submit" class="btn-primary w-full">Subscribe to Growth →</button>
                 <p class="text-[11px] text-[var(--text-muted)] text-center">Cancel anytime. 7-day money-back guarantee.</p>
@@ -235,15 +235,15 @@ const structuredData = {
             <form onsubmit="event.preventDefault(); closeModal('scaleModal'); window.location.href = 'mailto:mohil.sharma@agent-watch.dev?subject=Scale Plan Inquiry&body=' + encodeURIComponent('Plan: Scale ($1,499/mo)\n\nWork Email: ' + this.email.value + '\nCompany: ' + this.company.value + '\nPhone: ' + (this.phone?.value || 'Not provided') + '\n\nPlease send me the subscription details for the Scale plan.'); this.reset();" class="space-y-4">
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Work Email</label>
-                    <input type="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="email" name="email" required placeholder="you@company.com" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Company Name</label>
-                    <input type="text" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="text" name="company" required placeholder="Acme Inc." class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <div>
                     <label class="text-[12px] text-[var(--text-muted)] mb-1 block">Phone (optional)</label>
-                    <input type="tel" placeholder="+1 (555) 000-0000" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <input type="tel" name="phone" placeholder="+1 (555) 000-0000" class="w-full px-4 py-2.5 rounded-lg bg-white/5 border border-[var(--border)] text-[var(--text)] text-[13px] focus:outline-none focus:border-[var(--blue)] transition-colors">
                 </div>
                 <button type="submit" class="btn-primary w-full">Request Scale Plan →</button>
                 <p class="text-[11px] text-[var(--text-muted)] text-center">Our team will contact you within 24 hours.</p>
@@ -385,8 +385,8 @@ const structuredData = {
                         const scrollPercent = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
                         
                         // Move the shadow across the moon from left to right (crescent -> eclipse -> full)
-                        // cx goes from 40 to 180
-                        const cx = 40 + (scrollPercent * 140);
+                        // cx goes from 55 to 185 for proper crescent-to-full
+                        const cx = 55 + (scrollPercent * 130);
                         moonShadow.setAttribute('cx', cx);
                         
                         // Update classes based on phase
@@ -409,15 +409,36 @@ const structuredData = {
             }
         });
 
-        // Navbar scroll
+        // Navbar scroll + active link spy
+        const navLinks = document.querySelectorAll('nav a[href^="/#"]');
+        const sections = document.querySelectorAll('section[id]');
         window.addEventListener('scroll', () => {
             const nav = document.querySelector('nav');
             if (nav) nav.style.boxShadow = window.scrollY > 50 ? '0 4px 30px -8px rgba(0,0,0,0.4)' : 'none';
+            // Active section highlight
+            let current = '';
+            sections.forEach(section => {
+                const top = section.offsetTop - 120;
+                if (window.scrollY >= top) current = section.getAttribute('id');
+            });
+            navLinks.forEach(link => {
+                link.classList.remove('text-white');
+                link.classList.add('text-[var(--text-dim)]');
+                if (link.getAttribute('href') === '/#' + current) {
+                    link.classList.add('text-white');
+                    link.classList.remove('text-[var(--text-dim)]');
+                }
+            });
         });
 
         // Smooth scroll
         document.querySelectorAll('a[href^="#"]').forEach(a => {
             a.addEventListener('click', function(e) { e.preventDefault(); const t = document.querySelector(this.getAttribute('href')); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+        });
+
+        // Mobile menu auto-close on link click
+        document.querySelectorAll('#mobileMenu a').forEach(a => {
+            a.addEventListener('click', () => { document.getElementById('mobileMenu')?.classList.add('hidden'); });
         });
 
         // Modals
@@ -490,34 +511,7 @@ const structuredData = {
             setInterval(addEvent, 2500);
         }
 
-        // Dashboard Animated Counters
-        const budgetFill = document.getElementById('budgetFill');
-        const iterCount = document.getElementById('iterCount');
-        const tokenCount = document.getElementById('tokenCount');
-        if (budgetFill && iterCount && tokenCount) {
-            let currentBudget = 0;
-            const targetBudget = 71;
-            let currentIter = 0;
-            const targetIter = 147;
-            let currentTokens = 0;
-            const targetTokens = 284;
-            function animateCounters() {
-                const speed = 0.02;
-                currentBudget += (targetBudget - currentBudget) * speed;
-                currentIter += (targetIter - currentIter) * speed;
-                currentTokens += (targetTokens - currentTokens) * speed;
-                budgetFill.style.width = Math.round(currentBudget) + '%';
-                iterCount.textContent = Math.round(currentIter);
-                tokenCount.textContent = Math.round(currentTokens) + 'K';
-                if (Math.abs(currentBudget - targetBudget) > 0.5 || Math.abs(currentIter - targetIter) > 0.5) {
-                    requestAnimationFrame(animateCounters);
-                }
-            }
-            const dashObs = new IntersectionObserver(entries => {
-                if (entries[0].isIntersecting) { animateCounters(); dashObs.disconnect(); }
-            }, { threshold: 0.3 });
-            dashObs.observe(budgetFill.closest('.glass'));
-        }
+        // Dashboard counters are handled by Features.astro inline script
 
         // Architecture stats reveal
         const archObs = new IntersectionObserver(entries => {

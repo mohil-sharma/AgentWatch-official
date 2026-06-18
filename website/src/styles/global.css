@@ -104,12 +104,6 @@
   .btn-glow:hover::after { opacity: 1; }
 
   .card-accent { position: relative; }
-  .card-accent::before { content: ''; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent-color, var(--blue)), transparent); opacity: 0; transition: opacity 0.4s; }
-  .card-accent:hover::before { opacity: 0.6; }
-
-  .card-hover { padding: 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.04); }
-  .reveal.card-hover { transition: opacity 0.6s cubic-bezier(0.16,1,0.3,1), transform 0.6s cubic-bezier(0.16,1,0.3,1), border-color 0.3s, background 0.3s; }
-  .card-hover:hover { border-color: rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); }
 
   .hover-lift { transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), box-shadow 0.3s; }
   @media (hover: hover) { .hover-lift:hover { transform: translateY(-4px); box-shadow: 0 12px 40px -8px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05); } }
@@ -325,6 +319,13 @@
     white-space: nowrap;
     overflow: hidden;
   }
+  @media (max-width: 640px) {
+    .telemetry-log-line {
+      white-space: normal;
+      word-break: break-all;
+      font-size: 10px;
+    }
+  }
 
   /* Architecture Panel */
   .arch-panel {
@@ -442,12 +443,6 @@
     100% { top: 100%; opacity: 0; }
   }
 
-  /* Progress dot animation on step cards */
-  @keyframes progressDot {
-    0%, 100% { left: calc(16.67% + 16px); }
-    50% { left: calc(83.33% - 16px); }
-  }
-
   /* Card hover consistency with pricing */
   .card-hover {
     padding: 16px;
@@ -456,10 +451,23 @@
     background: rgba(255,255,255,0.01);
     transition: all 0.2s ease-out;
   }
+  .reveal.card-hover {
+    transition: opacity 0.6s cubic-bezier(0.16,1,0.3,1), transform 0.6s cubic-bezier(0.16,1,0.3,1), border-color 0.3s, background 0.3s;
+  }
   .card-hover:hover {
     transform: translateY(-4px);
     border-color: rgba(255,255,255,0.08);
     background: rgba(255,255,255,0.03);
     box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+  }
+  .card-accent::before { content: ''; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent-color, var(--blue)), transparent); opacity: 0; transition: opacity 0.4s; }
+  .card-accent:hover::before { opacity: 0.6; }
+
+  /* Section dividers */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(88,166,255,0.15), rgba(57,210,192,0.15), rgba(188,140,255,0.15), transparent);
+    margin: 0 auto;
+    max-width: 600px;
   }
 }
