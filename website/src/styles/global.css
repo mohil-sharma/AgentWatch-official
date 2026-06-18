@@ -207,24 +207,6 @@
     .eclipse-moon { display: none; }
   }
 
-  .deep-space-bg {
-    position: fixed;
-    top: 0; left: 0;
-    width: 100vw; height: 100vh;
-    background-image: url('/space_bg.jpg');
-    background-size: cover;
-    background-position: center;
-    z-index: -100;
-    opacity: 0.15;
-    pointer-events: none;
-    filter: sepia(0.6) hue-rotate(190deg) saturate(1.5) contrast(1.2);
-    animation: slowPanSpace 180s linear infinite alternate;
-  }
-  @keyframes slowPanSpace {
-    0% { transform: scale(1.1) translate(0, 0); }
-    100% { transform: scale(1.1) translate(-2%, 2%); }
-  }
-
   /* Immersive glow effects */
   .glow-border { position: relative; }
   .glow-border::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; background: linear-gradient(135deg, rgba(88,166,255,0.3), rgba(57,210,192,0.3), rgba(188,140,255,0.3)); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; z-index: -1; }
