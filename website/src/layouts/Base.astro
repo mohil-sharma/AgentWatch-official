@@ -141,6 +141,10 @@ const structuredData = {
         </svg>
     </div>
 
+    <!-- Nebula clouds -->
+    <div class="nebula-cloud nebula-cloud-1"></div>
+    <div class="nebula-cloud nebula-cloud-2"></div>
+
     <slot />
 
     <!-- Free Audit Modal -->
@@ -402,6 +406,11 @@ const structuredData = {
                         // Slight parallax for the moon container itself
                         eclipseMoon.style.transform = 'translateY(' + (window.scrollY * 0.15) + 'px)';
                     }
+                    
+                    // Nebula cloud parallax
+                    document.querySelectorAll('.nebula-cloud').forEach(el => {
+                        el.style.transform = 'translateY(' + (window.scrollY * 0.08) + 'px)';
+                    });
                     
                     ticking = false; 
                 }); 
