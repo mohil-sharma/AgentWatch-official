@@ -296,9 +296,12 @@ Please send me the subscription details for the Scale plan.'); this.reset();" cl
                         const maxScroll = document.body.scrollHeight - window.innerHeight;
                         const scrollPercent = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
                         
-                        // Rotate the surface based on scroll (up to 120 degrees)
-                        const rotation = scrollPercent * 120;
-                        moonSurface.style.transform = 'rotate(' + rotation + 'deg)';
+                        // Rotate the surface left-to-right (3D Y-axis rotation)
+                        // Map scrollPercent (0 to 1) to a Y-axis rotation range (e.g., -60deg to 60deg)
+                        // This perfectly simulates a 3D globe spinning!
+                        const rotationY = -65 + (scrollPercent * 130);
+                        moonSurface.style.transform = 'rotateY(' + rotationY + 'deg)';
+                        moonSurface.style.transformOrigin = '120px 120px';
                         
                         // Update classes based on phase (keeping this just in case styles use it)
                         eclipseMoon.className = 'eclipse-moon';
