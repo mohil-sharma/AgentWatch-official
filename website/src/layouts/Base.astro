@@ -286,8 +286,9 @@ const structuredData = {
             
             if (!isMobile && window.matchMedia('(pointer: fine)').matches) {
                 document.addEventListener('mousemove', e => {
-                    mouseX = (e.clientX - W/2) * 0.04;
-                    mouseY = (e.clientY - H/2) * 0.04;
+                    // Increased sensitivity to make the parallax movement highly visible
+                    mouseX = (e.clientX - W/2) * 0.15;
+                    mouseY = (e.clientY - H/2) * 0.15;
                 });
             }
 
@@ -295,7 +296,7 @@ const structuredData = {
                 W = canvas.width = window.innerWidth; 
                 H = canvas.height = window.innerHeight;
                 stars = [];
-                const count = isMobile ? 800 : 2500; // Sky full of stars like viewing from Earth
+                const count = isMobile ? 1500 : 4500; // Extreme density for maximum immersion
                 const colors = ['#ffffff', '#c8e6ff', '#e6f0ff', '#ffebd6', '#e0eaff', '#b3d9ff'];
                 
                 for (let i = 0; i < count; i++) {
@@ -386,6 +387,16 @@ const structuredData = {
                 ctx.clearRect(0, 0, W, H);
                 drawStars();
                 meteors.forEach(m => { m.update(); m.draw(); });
+
+                // Moon mouse and scroll parallax
+                const eclipseMoon = document.getElementById('eclipseMoon');
+                if (eclipseMoon) {
+                    const scrollY = window.scrollY || 0;
+                    const scrollParallax = scrollY * 0.15;
+                    // Moon is a foreground object, so it shifts noticeably against the background
+                    eclipseMoon.style.transform = `translate(${targetX * -2}px, ${scrollParallax + targetY * -2}px)`;
+                }
+
                 requestAnimationFrame(animate);
             })();
         }
@@ -417,9 +428,6 @@ const structuredData = {
                         // We will shift by 1.5 rotations worth of width
                         const shift = scrollPercent * eclipseMoon.offsetWidth * 1.5;
                         moonSurface.style.backgroundPosition = '-' + shift + 'px 0px';
-                        
-                        // Slight parallax for the moon container itself
-                        eclipseMoon.style.transform = 'translateY(' + (window.scrollY * 0.15) + 'px)';
                     }
                     
                     ticking = false; 
