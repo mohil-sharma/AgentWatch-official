@@ -94,6 +94,11 @@ const structuredData = {
         <div class="realistic-moon" id="moonSurface"></div>
     </div>
 
+    <!-- Mars -->
+    <div class="eclipse-mars" id="eclipseMars">
+        <div class="realistic-mars" id="marsSurface"></div>
+    </div>
+
     <!-- Free Audit Modal -->
     <div class="modal fixed inset-0 z-[100] flex items-center justify-center p-5" id="accessModal">
         <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('accessModal')"></div>
@@ -397,6 +402,16 @@ const structuredData = {
                     eclipseMoon.style.transform = `translate(${targetX * -2}px, ${scrollParallax + targetY * -2}px)`;
                 }
 
+                // Mars mouse and scroll parallax
+                const eclipseMars = document.getElementById('eclipseMars');
+                if (eclipseMars) {
+                    const scrollY = window.scrollY || 0;
+                    // Mars is farther, so slower scroll parallax
+                    const scrollParallax = scrollY * 0.08;
+                    // Mars is farther, so it shifts less against mouse parallax
+                    eclipseMars.style.transform = `translate(${targetX * -0.5}px, ${scrollParallax + targetY * -0.5}px)`;
+                }
+
                 requestAnimationFrame(animate);
             })();
         }
@@ -428,6 +443,13 @@ const structuredData = {
                         // We will shift by 1.5 rotations worth of width
                         const shift = scrollPercent * eclipseMoon.offsetWidth * 1.5;
                         moonSurface.style.backgroundPosition = '-' + shift + 'px 0px';
+                    }
+
+                    const eclipseMars = document.getElementById('eclipseMars');
+                    const marsSurface = document.getElementById('marsSurface');
+                    if (eclipseMars && marsSurface) {
+                        const shiftMars = scrollPercent * eclipseMars.offsetWidth * 1.2;
+                        marsSurface.style.backgroundPosition = '-' + shiftMars + 'px 0px';
                     }
                     
                     ticking = false; 
