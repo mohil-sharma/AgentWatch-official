@@ -201,7 +201,7 @@
     position: fixed;
     border-radius: 50%;
     filter: blur(80px);
-    opacity: 0.06;
+    opacity: 0.6;
     pointer-events: none;
     z-index: 0;
     will-change: transform;
@@ -221,7 +221,7 @@
     background: radial-gradient(circle, rgba(188,140,255,0.3) 0%, transparent 70%);
   }
   @media (max-width: 768px) {
-    .nebula-cloud { opacity: 0.03; }
+    .nebula-cloud { opacity: 0.3; }
     .nebula-cloud-1 { width: 300px; height: 300px; }
     .nebula-cloud-2 { width: 250px; height: 250px; }
   }
