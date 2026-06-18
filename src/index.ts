@@ -3,7 +3,6 @@ import cl100kBase from "js-tiktoken/ranks/cl100k_base";
 import o200kBase from "js-tiktoken/ranks/o200k_base";
 import { analyzePayload } from "./classifier";
 import { handleScheduled } from "./cron";
-import { landingHtml } from "./landing";
 import { dashboardHtml } from "./dashboard";
 import { loginHtml } from "./login";
 import { robotsTxt, sitemapXml, logoSocialSvg, faviconSvg } from "./seo";
@@ -616,7 +615,8 @@ const worker: ExportedHandler<Env> = {
         return jsonError(401, "Missing or invalid AgentWatch bearer token.");
       }
 
-      if (!(await checkRateLimit(tenantId, env))) {
+      const team = url.searchParams.get("team") || request.headers.get("x-agentwatch-team") || "default";
+      if (!(await checkRateLimit(tenantId, team, env))) {
         return jsonError(429, "Rate limit exceeded. Try again later.");
       }
 
@@ -773,7 +773,8 @@ const worker: ExportedHandler<Env> = {
         return jsonError(401, "Missing or invalid AgentWatch bearer token.");
       }
 
-      if (!(await checkRateLimit(tenantId, env))) {
+      const team = request.headers.get("x-agentwatch-team") || "default";
+      if (!(await checkRateLimit(tenantId, team, env))) {
         return jsonError(429, "Rate limit exceeded. Try again later.");
       }
 
@@ -940,8 +941,9 @@ const worker: ExportedHandler<Env> = {
     const tenantId = authResult.tenantId;
     const customerApiKey = authResult.customerApiKey;
 
-    if (!(await checkRateLimit(tenantId, env))) {
-      return jsonError(429, "Rate limit exceeded. Try again later.");
+    const team = request.headers.get("x-agentwatch-team") || "default";
+    if (!(await checkRateLimit(tenantId, team, env))) {
+      return jsonError(429, "Rate limit exceeded for team. Try again later.");
     }
 
     const configError = validateRuntimeConfig(route.provider, env, customerApiKey);
@@ -2347,7 +2349,7 @@ function jsonError(status: number, message: string): Response {
 
 let rateLimitWarningLogged = false;
 
-async function checkRateLimit(tenantId: string, env: Env): Promise<boolean> {
+async function checkRateLimit(tenantId: string, team: string, env: Env): Promise<boolean> {
   if (!env.RATE_LIMITER) {
     if (!rateLimitWarningLogged) {
       console.warn("AgentWatch: RATE_LIMITER binding not configured. Rate limiting is disabled. Add a [[unsafe.bindings]] rate limiter to wrangler.toml.");
@@ -2355,7 +2357,7 @@ async function checkRateLimit(tenantId: string, env: Env): Promise<boolean> {
     }
     return true;
   }
-  const { success } = await env.RATE_LIMITER.limit({ key: tenantId });
+  const { success } = await env.RATE_LIMITER.limit({ key: `${tenantId}:${team}` });
   return success;
 }
 

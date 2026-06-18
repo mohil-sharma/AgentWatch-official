@@ -49,13 +49,21 @@ AgentWatch Cloud adds enterprise features:
 Pricing starts at $299/month (Starter) to $1,499/month (Scale).
 
 
-## Architecture Stack
+## Architecture Stack & Privacy
 
 1. **Edge Engine:** Low-latency routing and enforcement.
 2. **Global Distributed State:** Sub-millisecond session and budget tracking.
 3. **Async Telemetry Pipeline:** Resilient, non-blocking telemetry ingestion.
 4. **Analytics Lake:** High-performance data storage for reporting and compliance.
 5. **Client Integration:** Zero-dependency integration via standard OpenAI/Anthropic SDKs.
+6. **Zero Data Retention (ZDR):** Strict privacy guarantees. Prompt and completion payloads are explicitly dropped at the edge and never logged.
+
+## Enterprise Key Management
+
+AgentWatch supports two integration models to suit different security postures:
+
+1. **SaaS (Bring Your Own Key):** End-users combine their AgentWatch token with their provider key (`aw_live_...:sk-proj-...`).
+2. **Enterprise (Centralized Key):** AgentWatch holds the master provider keys securely in Cloudflare Secrets. Internal corporate developers are issued strict AgentWatch tokens (`aw_live_...`), preventing them from bypassing the proxy and hitting OpenAI directly.
 
 ## Quick Integration
 

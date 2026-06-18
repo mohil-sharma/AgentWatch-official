@@ -133,7 +133,10 @@ for i in range(10):
 
 ## Supported Providers
 
-AgentWatch acts as a unified proxy. With BYOK (Bring Your Own Key), your real API key is securely forwarded to the upstream provider and never stored.
+AgentWatch acts as a unified proxy. We support two key management architectures:
+
+1. **SaaS / BYOK:** Your real API key is combined with your AgentWatch token (`aw_live_...:sk-proj-...`). The key is securely forwarded upstream and never stored by AgentWatch.
+2. **Enterprise Centralized Key:** AgentWatch holds the master OpenAI/Anthropic keys securely in Cloudflare Secrets. Internal developers are issued `aw_live_...` tokens. This prevents developers from bypassing the proxy and hitting upstream providers directly.
 
 | Provider | Status |
 |----------|--------|
@@ -143,7 +146,9 @@ AgentWatch acts as a unified proxy. With BYOK (Bring Your Own Key), your real AP
 | xAI (Grok) | Supported |
 | Gemini | Supported |
 
-## Architecture
+## Architecture & Privacy
+
+AgentWatch operates on a strict **Zero Data Retention (ZDR)** model. When traffic passes through the edge proxy, prompt and completion text bodies are *never* logged or stored in our telemetry databases. Only metadata (token counts, latency, models, risk flags) is retained for audit reports.
 
 ```
 ┌─────────────┐     ┌──────────────────┐     ┌─────────────┐

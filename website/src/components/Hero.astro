@@ -31,12 +31,20 @@
                             <div class="terminal-dot" style="background:#FEBC2E;"></div>
                             <div class="terminal-dot" style="background:#28C840;"></div>
                         </div>
-                        <div class="flex gap-1">
-                            <button onclick="toggleLang('py')" id="btn-py" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors">Python</button>
-                            <button onclick="toggleLang('ts')" id="btn-ts" class="text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors">TypeScript</button>
+                        <div class="flex flex-col gap-2">
+                            <div class="flex gap-1 justify-end">
+                                <button onclick="toggleMode('byok')" id="btn-byok" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors">SaaS (BYOK)</button>
+                                <button onclick="toggleMode('ent')" id="btn-ent" class="text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors">Enterprise</button>
+                            </div>
+                            <div class="flex gap-1 justify-end">
+                                <button onclick="toggleLang('py')" id="btn-py" class="text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors">Python</button>
+                                <button onclick="toggleLang('ts')" id="btn-ts" class="text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors">TypeScript</button>
+                            </div>
                         </div>
                     </div>
-                    <div class="terminal-body" id="code-py" set:html={`
+                    
+                    <!-- BYOK / SaaS Mode -->
+                    <div class="terminal-body" id="code-py-byok" set:html={`
 <pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt"># Zero dependencies. Just change your base URL and combine your keys.</span>
 <span class="kw">from</span> openai <span class="kw">import</span> <span class="fn">OpenAI</span>
 
@@ -50,7 +58,7 @@ response = client.chat.completions.<span class="fn">create</span>(
     model=<span class="str">"gpt-4o"</span>,
     messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
 )</pre>`} />
-                    <div class="terminal-body hidden" id="code-ts" set:html={`
+                    <div class="terminal-body hidden" id="code-ts-byok" set:html={`
 <pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt">// Zero dependencies. Just change your base URL and combine your keys.</span>
 <span class="kw">import</span> <span class="fn">OpenAI</span> <span class="kw">from</span> <span class="str">'openai'</span>;
 
@@ -60,6 +68,36 @@ response = client.chat.completions.<span class="fn">create</span>(
 });
 
 <span class="cmt">// Budget enforced at the edge, billed to your own OpenAI account</span>
+<span class="kw">const</span> response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
+    model: <span class="str">"gpt-4o"</span>,
+    messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
+});</pre>`} />
+
+                    <!-- Enterprise / Centralized Key Mode -->
+                    <div class="terminal-body hidden" id="code-py-ent" set:html={`
+<pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt"># Zero dependencies. Master upstream keys are held securely on the edge.</span>
+<span class="kw">from</span> openai <span class="kw">import</span> <span class="fn">OpenAI</span>
+
+client = <span class="fn">OpenAI</span>(
+    <span class="op">base_url</span>=<span class="str">"https://api.agent-watch.dev/v1"</span>,
+    <span class="op">api_key</span>=<span class="str">"aw_live_token_..."</span>
+)
+
+<span class="cmt"># Traffic routed using centralized OpenAI keys, enforcing team budgets</span>
+response = client.chat.completions.<span class="fn">create</span>(
+    model=<span class="str">"gpt-4o"</span>,
+    messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
+)</pre>`} />
+                    <div class="terminal-body hidden" id="code-ts-ent" set:html={`
+<pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt">// Zero dependencies. Master upstream keys are held securely on the edge.</span>
+<span class="kw">import</span> <span class="fn">OpenAI</span> <span class="kw">from</span> <span class="str">'openai'</span>;
+
+<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">OpenAI</span>({
+    <span class="op">baseURL</span>: <span class="str">"https://api.agent-watch.dev/v1"</span>,
+    <span class="op">apiKey</span>: <span class="str">"aw_live_token_..."</span>
+});
+
+<span class="cmt">// Traffic routed using centralized OpenAI keys, enforcing team budgets</span>
 <span class="kw">const</span> response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
     model: <span class="str">"gpt-4o"</span>,
     messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
@@ -88,10 +126,35 @@ response = client.chat.completions.<span class="fn">create</span>(
 </section>
 
 <script is:inline>
+let currentLang = 'py';
+let currentMode = 'byok';
+
+function updateView() {
+    // Update Mode Buttons
+    document.getElementById('btn-byok').className = currentMode === 'byok' ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors' : 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
+    document.getElementById('btn-ent').className = currentMode === 'ent' ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors' : 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
+    
+    // Update Lang Buttons
+    document.getElementById('btn-py').className = currentLang === 'py' ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors' : 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
+    document.getElementById('btn-ts').className = currentLang === 'ts' ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors' : 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
+
+    // Hide all code blocks
+    document.getElementById('code-py-byok').className = 'terminal-body hidden';
+    document.getElementById('code-ts-byok').className = 'terminal-body hidden';
+    document.getElementById('code-py-ent').className = 'terminal-body hidden';
+    document.getElementById('code-ts-ent').className = 'terminal-body hidden';
+
+    // Show active code block
+    document.getElementById(`code-${currentLang}-${currentMode}`).className = 'terminal-body';
+}
+
 window.toggleLang = (lang) => {
-    document.getElementById('btn-py').className = lang === 'py' ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors' : 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
-    document.getElementById('btn-ts').className = lang === 'ts' ? 'text-[10px] font-mono px-2 py-0.5 rounded bg-white/10 text-white transition-colors' : 'text-[10px] font-mono px-2 py-0.5 rounded text-[var(--text-muted)] hover:text-white transition-colors';
-    document.getElementById('code-py').className = lang === 'py' ? 'terminal-body' : 'terminal-body hidden';
-    document.getElementById('code-ts').className = lang === 'ts' ? 'terminal-body' : 'terminal-body hidden';
+    currentLang = lang;
+    updateView();
+};
+
+window.toggleMode = (mode) => {
+    currentMode = mode;
+    updateView();
 };
 </script>
