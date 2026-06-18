@@ -326,44 +326,119 @@ const structuredData = {
             });
         }
 
-        // Canvas — stars + node network
+        // Canvas — Deep Space (Stars, Meteors, Parallax)
         const canvas = document.getElementById('bgCanvas');
         if (canvas) {
             const ctx = canvas.getContext('2d');
+            let W, H, stars = [], meteors = [];
             const isMobile = window.innerWidth < 768;
-            let W, H, nodes = [], stars = [];
+            
+            // Mouse tracking for parallax
+            let mouseX = 0, mouseY = 0;
+            let targetX = 0, targetY = 0;
+            
+            if (!isMobile && window.matchMedia('(pointer: fine)').matches) {
+                document.addEventListener('mousemove', e => {
+                    mouseX = (e.clientX - W/2) * 0.04;
+                    mouseY = (e.clientY - H/2) * 0.04;
+                });
+            }
+
             function resize() {
-                W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight;
+                W = canvas.width = window.innerWidth; 
+                H = canvas.height = window.innerHeight;
                 stars = [];
-                const count = isMobile ? 80 : 200;
+                const count = isMobile ? 150 : 400; // More stars for deep space
+                const colors = ['#ffffff', '#c8e6ff', '#e6f0ff', '#ffebd6', '#e0eaff'];
+                
                 for (let i = 0; i < count; i++) {
-                    stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.2 + 0.2, a: Math.random(), speed: Math.random() * 0.003 + 0.001, phase: Math.random() * Math.PI * 2 });
+                    // Depth layers: 1 = far (slow), 2 = mid, 3 = close (fast, bigger)
+                    const layer = Math.random() > 0.85 ? 3 : Math.random() > 0.4 ? 2 : 1;
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    stars.push({ 
+                        x: Math.random() * W, 
+                        y: Math.random() * H, 
+                        baseR: (Math.random() * 0.8 + 0.2) * (layer * 0.6), 
+                        a: Math.random(), 
+                        speed: Math.random() * 0.02 + 0.005, 
+                        phase: Math.random() * Math.PI * 2,
+                        layer: layer,
+                        color: color
+                    });
                 }
             }
-            resize(); window.addEventListener('resize', resize);
+            resize(); 
+            window.addEventListener('resize', resize);
+
+            class Meteor {
+                constructor() { this.reset(); }
+                reset() {
+                    this.x = Math.random() * W + W*0.2; 
+                    this.y = Math.random() * H * 0.5 - H*0.2;
+                    this.vx = -(Math.random() * 15 + 15);
+                    this.vy = (Math.random() * 5 + 5);
+                    this.len = Math.random() * 100 + 50;
+                    this.active = false;
+                    this.delay = Math.random() * 300 + 100;
+                }
+                update() {
+                    if (!this.active) {
+                        this.delay--;
+                        if (this.delay <= 0) this.active = true;
+                        return;
+                    }
+                    this.x += this.vx;
+                    this.y += this.vy;
+                    if (this.x < -this.len || this.y > H + this.len) this.reset();
+                }
+                draw() {
+                    if (!this.active) return;
+                    ctx.beginPath();
+                    const grad = ctx.createLinearGradient(this.x, this.y, this.x - this.vx * 2, this.y - this.vy * 2);
+                    grad.addColorStop(0, 'rgba(255, 255, 255, 0.8)');
+                    grad.addColorStop(1, 'rgba(88, 166, 255, 0)');
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 1.5;
+                    ctx.moveTo(this.x, this.y);
+                    ctx.lineTo(this.x - this.vx * 2, this.y - this.vy * 2);
+                    ctx.stroke();
+                }
+            }
+            
+            for(let i=0; i< (isMobile ? 1 : 3); i++) meteors.push(new Meteor());
 
             function drawStars() {
+                // Smooth parallax easing
+                targetX += (mouseX - targetX) * 0.05;
+                targetY += (mouseY - targetY) * 0.05;
+
                 for (const s of stars) {
                     s.phase += s.speed;
-                    const alpha = s.a * (0.4 + Math.sin(s.phase) * 0.35);
+                    const alpha = s.a * (0.2 + Math.sin(s.phase) * 0.8); // Twinkle
+                    
+                    // Apply parallax
+                    let px = s.x - (targetX * s.layer);
+                    let py = s.y - (targetY * s.layer);
+                    
+                    // Wrap around seamlessly
+                    px = ((px % W) + W) % W;
+                    py = ((py % H) + H) % H;
+
                     ctx.beginPath();
-                    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-                    ctx.fillStyle = 'rgba(200,220,255,' + alpha + ')';
+                    ctx.arc(px, py, s.baseR, 0, Math.PI * 2);
+                    ctx.fillStyle = s.color;
+                    ctx.globalAlpha = Math.max(0, alpha);
                     ctx.fill();
+                    ctx.globalAlpha = 1;
                 }
             }
 
-            class Node {
-                constructor() { this.x = Math.random() * W; this.y = Math.random() * H; this.vx = (Math.random()-0.5)*(isMobile?0.15:0.25); this.vy = (Math.random()-0.5)*(isMobile?0.15:0.25); this.r = Math.random()*1.5+0.5; this.pulse = Math.random()*Math.PI*2; }
-                update() { this.x+=this.vx; this.y+=this.vy; if(this.x<0||this.x>W)this.vx*=-1; if(this.y<0||this.y>H)this.vy*=-1; this.pulse+=0.008; }
-                draw() { const a=0.15+Math.sin(this.pulse)*0.08; ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2); ctx.fillStyle='rgba(57,210,192,'+a+')'; ctx.fill(); }
-            }
-            for(let i=0;i<(isMobile?20:45);i++)nodes.push(new Node());
-            function drawConn(){for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){const dx=nodes[i].x-nodes[j].x,dy=nodes[i].y-nodes[j].y,d=Math.sqrt(dx*dx+dy*dy);if(d<(isMobile?100:160)){ctx.strokeStyle='rgba(57,210,192,'+(0.04*(1-d/(isMobile?100:160)))+')';ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(nodes[i].x,nodes[i].y);ctx.lineTo(nodes[j].x,nodes[j].y);ctx.stroke();}}}
-            let pulse=null;
-            function maybePulse(){if(pulse||Math.random()>0.005)return;const a=nodes[Math.floor(Math.random()*nodes.length)],b=nodes[Math.floor(Math.random()*nodes.length)];if(a===b)return;const dx=b.x-a.x,dy=b.y-a.y;if(Math.sqrt(dx*dx+dy*dy)>(isMobile?100:160))return;pulse={ax:a.x,ay:a.y,bx:b.x,by:b.y,t:0};}
-            function drawPulse(){if(!pulse)return;pulse.t+=0.015;if(pulse.t>=1){pulse=null;return;}const x=pulse.ax+(pulse.bx-pulse.ax)*pulse.t,y=pulse.ay+(pulse.by-pulse.ay)*pulse.t;ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fillStyle='rgba(88,166,255,'+(1-pulse.t)*0.6+')';ctx.fill();}
-            (function animate(){ctx.clearRect(0,0,W,H);drawStars();nodes.forEach(n=>{n.update();n.draw();});drawConn();maybePulse();drawPulse();requestAnimationFrame(animate);})();
+            (function animate(){
+                ctx.clearRect(0, 0, W, H);
+                drawStars();
+                meteors.forEach(m => { m.update(); m.draw(); });
+                requestAnimationFrame(animate);
+            })();
         }
 
         // Scroll Reveal
