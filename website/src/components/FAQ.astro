@@ -30,7 +30,7 @@ const faqs = [
   },
   {
     question: "Is my data secure?",
-    answer: "Yes. All data is encrypted in transit (TLS 1.3) and at rest (AES-256). We run on Cloudflare's global edge infrastructure with built-in DDoS protection. API keys are stored using hardware security modules (HSMs). We're SOC 2 CC6.1 compliant and offer automated compliance reports."
+    answer: "Yes. All data is encrypted in transit (TLS 1.3) and at rest (AES-256). We run on Cloudflare's global edge infrastructure with built-in DDoS protection. API keys and tokens are stored in Cloudflare's encrypted KV store with tenant-isolated access. We provide automated weekly reports mapping your usage telemetry to SOC 2 CC6.1 control objectives — we are not yet SOC 2 certified, but our architecture is built audit-ready for when you need it."
   }
 ];
 
