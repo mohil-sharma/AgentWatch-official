@@ -296,7 +296,8 @@ const structuredData = {
                 W = canvas.width = window.innerWidth; 
                 H = canvas.height = window.innerHeight;
                 stars = [];
-                const count = isMobile ? 1500 : 4500; // Extreme density for maximum immersion
+                // 10,000 stars for desktop, 3000 for mobile
+                const count = isMobile ? 3000 : 10000;
                 const colors = ['#ffffff', '#c8e6ff', '#e6f0ff', '#ffebd6', '#e0eaff', '#b3d9ff'];
                 
                 for (let i = 0; i < count; i++) {
@@ -374,11 +375,10 @@ const structuredData = {
                     px = ((px % W) + W) % W;
                     py = ((py % H) + H) % H;
 
-                    ctx.beginPath();
-                    ctx.arc(px, py, s.baseR, 0, Math.PI * 2);
                     ctx.fillStyle = s.color;
                     ctx.globalAlpha = Math.max(0, alpha);
-                    ctx.fill();
+                    // Use fillRect instead of arc for extreme performance with 10k stars
+                    ctx.fillRect(px, py, s.baseR * 2.5, s.baseR * 2.5);
                     ctx.globalAlpha = 1;
                 }
             }

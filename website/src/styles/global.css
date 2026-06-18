@@ -204,7 +204,7 @@
     .eclipse-moon { width: 140px; height: 140px; top: 8%; right: 3%; opacity: 0.55; }
   }
   @media (max-width: 640px) {
-    .eclipse-moon { display: none; }
+    .eclipse-moon { width: 90px; height: 90px; top: 12%; right: 5%; opacity: 0.35; }
   }
 
   .earth-atmosphere {
