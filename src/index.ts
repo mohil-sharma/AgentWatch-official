@@ -4,6 +4,7 @@ import o200kBase from "js-tiktoken/ranks/o200k_base";
 import { analyzePayload } from "./classifier";
 import { handleScheduled } from "./cron";
 import { dashboardHtml } from "./dashboard";
+import { demoHtml } from "./demo";
 import { loginHtml } from "./login";
 import { robotsTxt, sitemapXml, logoSocialSvg, faviconSvg } from "./seo";
 import { evaluateRules, parseRulesFromJson, type TenantRule, type RequestContext, type RuleEvaluationResult } from "./rules";
@@ -11,8 +12,11 @@ import { generateReportHtml, type ComplianceReport } from "./compliance";
 import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "./saml";
 
+import { AwsClient } from "aws4fetch";
+
 import { type Provider, type Env } from "./types";
 export { SessionTracker } from "./session_do";
+export { TenantBalance } from "./balance_do";
 
 interface RouteMatch {
   provider: Provider;
@@ -32,11 +36,18 @@ interface Usage {
 }
 
 interface CapturedResponse {
+  json: Record<string, unknown> | null;
   completionText: string;
+  error: string | null;
   usage: Usage;
   isStream: boolean;
-  model?: string;
-  error?: string;
+  model: string | null;
+}
+
+async function generateCacheKey(tenantId: string, rawText: string): Promise<string> {
+  const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${tenantId}:${rawText}`));
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return "aw_cache:" + hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 interface LogRecord {
@@ -123,19 +134,154 @@ const worker: ExportedHandler<Env> = {
 
     if (request.method === "GET" && pathname === "/favicon.svg") {
       return new Response(faviconSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
-    }
-
-    if (request.method === "GET" && pathname === "/login") {
+    }    if (request.method === "GET" && pathname === "/login") {
       return new Response(loginHtml, {
-        status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
       });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/auth/signup") {
+      // Rate limit signup (5 requests per minute per IP)
+      const signupIp = request.headers.get("cf-connecting-ip") || "unknown";
+      const signupKey = `signup_rate:${signupIp}`;
+      const signupCount = parseInt(await env.KV.get(signupKey) || "0", 10);
+      if (signupCount >= 5) {
+        return jsonError(429, "Too many signup attempts. Please try again later.");
+      }
+      await env.KV.put(signupKey, (signupCount + 1).toString(), { expirationTtl: 120 });
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      if (!body.email || !body.password) return jsonError(400, "Email and password required");
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
+          method: "POST",
+          headers: {
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ email: body.email, password: body.password, email_confirm: true })
+        });
+        
+        if (!authResp.ok) {
+          const errText = await authResp.text();
+          // Don't expose upstream error details to clients
+          console.error("Supabase signup error:", errText);
+          return jsonError(authResp.status, "Failed to create user. Please try again.");
+        }
+
+        // Auto-provision tenant
+        const randomHex = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
+        const tenantId = "tenant_live_" + randomHex;
+        
+        const keyHex = Array.from(crypto.getRandomValues(new Uint8Array(24))).map(b => b.toString(16).padStart(2, "0")).join("");
+        const rawToken = "aw_live_" + keyHex;
+        const keyPrefix = rawToken.substring(0, 16) + "...";
+
+        // Sync to Supabase developer_keys if possible
+        await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+          },
+          body: JSON.stringify({
+            p_tenant_id: tenantId,
+            p_name: "Master API Key",
+            p_role: "admin",
+            p_key_prefix: keyPrefix
+          })
+        }).catch(() => {});
+
+        // Save to KV
+        await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }));
+        await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }));
+
+        // Provision free tier tokens (100K tokens)
+        try {
+          const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
+          await balanceStub.addCredits(0.10, tenantId); // $0.10 = 100K tokens at $1/1M
+        } catch (e) { console.error("Failed to provision free tokens:", e); }
+
+        // Send welcome email
+        if (env.RESEND_API_KEY) {
+          const welcomeHtml = buildWelcomeEmail(rawToken);
+          ctx.waitUntil(
+            fetch("https://api.resend.com/emails", {
+              method: "POST",
+              headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+              body: JSON.stringify({ from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>", to: body.email, subject: "Welcome to AgentWatch — Your API Key", html: welcomeHtml })
+            }).catch(e => console.error("Failed to send welcome email:", e))
+          );
+        }
+
+        // Check for referral
+        const referrerTenantId = body.referrer;
+        if (referrerTenantId) {
+          try {
+            const referrerStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(referrerTenantId));
+            await referrerStub.addCredits(0.05, referrerTenantId); // 50K bonus tokens for referrer
+          } catch (e) { console.error("Failed to credit referrer:", e); }
+        }
+
+        return Response.json({ rawToken, tenantId }, { status: 200, headers: corsHeaders(env) });
+      }
+      return jsonError(500, "Supabase not configured");
+    }
+
+    if (request.method === "POST" && pathname === "/v1/auth/login") {
+      // Rate limit login (10 requests per minute per IP)
+      const loginIp = request.headers.get("cf-connecting-ip") || "unknown";
+      const loginKey = `login_rate:${loginIp}`;
+      const loginCount = parseInt(await env.KV.get(loginKey) || "0", 10);
+      if (loginCount >= 10) {
+        return jsonError(429, "Too many login attempts. Please try again later.");
+      }
+      await env.KV.put(loginKey, (loginCount + 1).toString(), { expirationTtl: 120 });
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      if (!body.email || !body.password) return jsonError(400, "Email and password required");
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: {
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ email: body.email, password: body.password })
+        });
+
+        if (!authResp.ok) {
+          return jsonError(401, "Invalid email or password");
+        }
+
+        const userDataStr = await env.KV.get(`user_auth:${body.email.toLowerCase()}`);
+        if (!userDataStr) {
+          return jsonError(404, "User provision data not found");
+        }
+
+        const userData = JSON.parse(userDataStr);
+        return Response.json({ rawToken: userData.rawToken, tenantId: userData.tenantId }, { status: 200, headers: corsHeaders(env) });
+      }
+      return jsonError(500, "Supabase not configured");
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard") {
       return new Response(dashboardHtml, {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+      });
+    }
+
+    if (request.method === "GET" && pathname === "/demo") {
+      return new Response(demoHtml, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, no-store, must-revalidate", ...corsHeaders(env) },
       });
     }
 
@@ -146,9 +292,25 @@ const worker: ExportedHandler<Env> = {
 
       const url = new URL(request.url);
       const days = safeParseInt(url.searchParams.get("days"), 30);
-      const result = env.SUPABASE_URL
+      let result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_summary", tenantId, days)
         : null;
+        
+      const id = env.TENANT_BALANCE.idFromName(tenantId);
+      const stub = env.TENANT_BALANCE.get(id);
+      let tenant_balance = 0;
+      try {
+        tenant_balance = await stub.getBalance();
+      } catch (e) {
+        console.error("Failed to fetch balance for dashboard summary:", e);
+      }
+
+      if (result && typeof result === 'object') {
+        (result as any).tenant_balance = tenant_balance;
+      } else if (!result) {
+        result = { tenant_balance };
+      }
+
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
@@ -162,7 +324,7 @@ const worker: ExportedHandler<Env> = {
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_sessions", tenantId, days)
         : null;
-      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/anomalies") {
@@ -175,7 +337,7 @@ const worker: ExportedHandler<Env> = {
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_anomalies", tenantId, days)
         : null;
-      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/spend-trend") {
@@ -186,7 +348,7 @@ const worker: ExportedHandler<Env> = {
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_spend_trend", tenantId)
         : null;
-      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/providers") {
@@ -199,8 +361,252 @@ const worker: ExportedHandler<Env> = {
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_provider_breakdown", tenantId, days)
         : null;
-      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
     }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/teams") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const url = new URL(request.url);
+      const days = safeParseInt(url.searchParams.get("days"), 30);
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_team_spend", tenantId, days)
+        : null;
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
+    }
+    if (request.method === "GET" && pathname === "/v1/dashboard/keys") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_keys", tenantId)
+        : [];
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/dashboard/keys") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const keyName = typeof body.name === "string" && body.name.trim() !== "" ? body.name : "New Key";
+      const keyRole = body.role === "admin" ? "admin" : "developer";
+      const teamId = typeof body.team_id === "string" && body.team_id.trim() !== "" ? body.team_id.trim() : null;
+
+      // Generate a secure proxy token
+      const randomBytes = new Uint8Array(24);
+      crypto.getRandomValues(randomBytes);
+      const randomHex = Array.from(randomBytes).map(b => b.toString(16).padStart(2, "0")).join("");
+      const rawToken = "aw_live_" + randomHex;
+      const keyPrefix = rawToken.substring(0, 16) + "...";
+
+      let result = null;
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        // Sync to Supabase for the dashboard
+        const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+          },
+          body: JSON.stringify({
+            p_tenant_id: tenantId,
+            p_name: keyName,
+            p_role: keyRole,
+            p_team_id: teamId,
+            p_key_prefix: keyPrefix
+          })
+        });
+        if (resp.ok) {
+          result = await resp.json();
+        } else {
+          const errText = await resp.text();
+          return jsonError(500, "Failed to create key in Supabase: " + errText);
+        }
+      } else {
+         return jsonError(500, "Supabase not configured");
+      }
+
+      // Sync to Edge KV for zero-latency enforcement
+      await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: keyRole, teamId }));
+
+      // Send the full token to the user exactly once
+      return Response.json({ ...(result as any), token: rawToken }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "DELETE" && pathname === "/v1/dashboard/keys") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      if (!body.key_prefix) return jsonError(400, "key_prefix required");
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/revoke_developer_key`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+          },
+          body: JSON.stringify({ p_tenant_id: tenantId, p_key_prefix: body.key_prefix })
+        });
+      }
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/audit_logs") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_audit_logs", tenantId)
+        : [];
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/payments/create-order") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
+        return jsonError(500, "Razorpay credentials not configured.");
+      }
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+
+      const amount = safeParseInt(body.amount, 0);
+      if (amount < 100) return jsonError(400, "Amount must be at least 100 paise");
+
+      const currency = body.currency || "INR";
+      const receipt = body.receipt || `rcpt_${tenantId.slice(0, 8)}_${Date.now()}`;
+
+      // Call Razorpay API natively using fetch and Basic Auth
+      const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
+      const rzpResp = await fetch("https://api.razorpay.com/v1/orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Basic ${auth}`
+        },
+        body: JSON.stringify({ amount, currency, receipt })
+      });
+
+      if (!rzpResp.ok) {
+        const errText = await rzpResp.text();
+        return jsonError(500, "Razorpay API error: " + errText);
+      }
+
+      const orderData = await rzpResp.json() as any;
+      return Response.json({
+        order_id: orderData.id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        key_id: env.RAZORPAY_KEY_ID
+      }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/payments/verify") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      if (!env.RAZORPAY_KEY_SECRET) return jsonError(500, "Razorpay credentials not configured.");
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+
+      const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
+      if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+        return jsonError(400, "Missing required Razorpay fields.");
+      }
+
+      // HMAC-SHA256 signature verification using crypto.subtle (Native Web API)
+      const encoder = new TextEncoder();
+      const data = encoder.encode(razorpay_order_id + "|" + razorpay_payment_id);
+      const key = await crypto.subtle.importKey(
+        "raw",
+        encoder.encode(env.RAZORPAY_KEY_SECRET),
+        { name: "HMAC", hash: "SHA-256" },
+        false,
+        ["sign"]
+      );
+      const signatureBuffer = await crypto.subtle.sign("HMAC", key, data);
+      const signatureHex = Array.from(new Uint8Array(signatureBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      if (signatureHex !== razorpay_signature) {
+        return jsonError(400, "Signature mismatch");
+      }
+
+      // Securely fetch the order to determine the amount paid
+      let amountUsd = 0;
+      try {
+        const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
+        const orderResp = await fetch(`https://api.razorpay.com/v1/orders/${razorpay_order_id}`, {
+          headers: { "Authorization": `Basic ${auth}` }
+        });
+        if (orderResp.ok) {
+          const orderInfo = await orderResp.json() as any;
+          amountUsd = orderInfo.amount / (83 * 100);
+          
+          if (env.TENANT_BALANCE) {
+            const doId = env.TENANT_BALANCE.idFromName(tenantId);
+            const doStub = env.TENANT_BALANCE.get(doId);
+            await doStub.addCredits(amountUsd, tenantId);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to add credits to DO", err);
+      }
+
+      return Response.json({ success: true, message: `Payment verified successfully. Added $${amountUsd.toFixed(2)} to balance.` }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "DELETE" && pathname.startsWith("/v1/dashboard/keys/")) {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const keyId = pathname.substring("/v1/dashboard/keys/".length);
+      if (!keyId) return jsonError(400, "Missing key ID");
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/revoke_developer_key`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+          },
+          body: JSON.stringify({ tenant_id_param: tenantId, id_param: keyId })
+        });
+        
+        if (resp.ok) {
+          const revokedKey = await resp.json() as { raw_token?: string } | null;
+          if (revokedKey && revokedKey.raw_token) {
+            // Delete from Cloudflare KV instantly to cut edge access
+            await env.KV.delete(`tenant:token:${revokedKey.raw_token}`);
+          }
+          return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+        } else {
+          return jsonError(500, "Failed to revoke key in Supabase");
+        }
+      }
+      return jsonError(500, "Supabase not configured");
+    }
+
 
     if (request.method === "GET" && pathname === "/v1/teams/budgets") {
       const tenantId = await authenticateTenantId(request, env);
@@ -477,12 +883,12 @@ const worker: ExportedHandler<Env> = {
 
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const email = typeof body.email === "string" ? body.email.trim() : "";
-      const company = typeof body.company === "string" ? body.company.trim() : "";
+      const company = typeof body.company === "string" ? body.company.trim() : "Not specified";
       const spend = typeof body.spend === "string" ? body.spend.trim() : "";
       const plan = typeof body.plan === "string" ? body.plan.trim() : "unknown";
 
-      if (!name || !email || !company) {
-        return jsonError(400, "name, email, and company are required");
+      if (!name || !email) {
+        return jsonError(400, "name and email are required");
       }
 
       if (!env.RESEND_API_KEY) {
@@ -939,9 +1345,17 @@ const worker: ExportedHandler<Env> = {
     }
 
     const tenantId = authResult.tenantId;
+
+    // Zero-latency balance check from edge KV
+    const balanceOk = await env.KV.get(`tenant:balance_ok:${tenantId}`);
+    if (balanceOk === "false") {
+      return jsonError(402, "Insufficient credits. Please add credits in the billing dashboard.");
+    }
+
     const customerApiKey = authResult.customerApiKey;
 
-    const team = request.headers.get("x-agentwatch-team") || "default";
+    // Enterprise Governance: Strictly scope Developer keys to their assigned Team ID, overriding any client spoofing
+    const team = authResult.teamId || request.headers.get("x-agentwatch-team") || "default";
     if (!(await checkRateLimit(tenantId, team, env))) {
       return jsonError(429, "Rate limit exceeded for team. Try again later.");
     }
@@ -994,22 +1408,65 @@ const worker: ExportedHandler<Env> = {
       streamCumulativeTokens = await doStub.incrementTokens(0);
       
       if (streamBudgetUsd !== null) {
-        const spentUsd = streamCumulativeTokens * 0.000003;
+        const costPerToken = getEstimatedCostPerToken(route.provider, ruleCtx.model);
+        const spentUsd = streamCumulativeTokens * costPerToken;
         if (spentUsd >= streamBudgetUsd) {
           return jsonError(402, `Session budget exceeded: $${spentUsd.toFixed(4)} spent of $${streamBudgetUsd.toFixed(4)} limit`);
         }
       }
     }
 
-    let upstreamResponse: Response;
-    let upstreamTtfbMs: number;
+    let upstreamResponse: Response | null = null;
+    let upstreamTtfbMs: number = 0;
     let failoverUsed = false;
     let failoverReason: string | null = null;
+    let isCacheHit = false;
     const requestForFailover = request.clone();
 
-    try {
-      upstreamResponse = await fetch(buildUpstreamRequest(request, route, env, customerApiKey));
-      upstreamTtfbMs = Date.now() - startMs;
+    // Cache lookup
+    const payloadRecord = payloadData.json as Record<string, any> | null;
+    const isCacheEnabled = request.headers.get("x-agentwatch-cache") === "true";
+    const isStream = payloadRecord?.stream === true;
+    let cacheKey: string | null = null;
+    
+    if (isCacheEnabled && !isStream && payloadData.rawText) {
+      cacheKey = await generateCacheKey(tenantId, payloadData.rawText);
+      const cachedData = await env.KV.get(cacheKey);
+      if (cachedData) {
+        upstreamResponse = new Response(cachedData, {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "x-agentwatch-cache-status": "HIT",
+            ...corsHeaders(env)
+          }
+        });
+        upstreamTtfbMs = Date.now() - startMs;
+        isCacheHit = true;
+        // Tag as cache hit so telemetry knows to zero out cost
+        if (!Array.isArray(payloadRecord?.identified_risks)) {
+          if (payloadRecord) payloadRecord.identified_risks = [];
+        }
+        (payloadRecord?.identified_risks as string[] | undefined)?.push("CACHE_HIT");
+      }
+    }
+
+    if (!isCacheHit) {
+      try {
+        upstreamResponse = await fetch(await buildUpstreamRequest(request, route, env, customerApiKey, payloadData.rawText));
+        upstreamTtfbMs = Date.now() - startMs;
+
+        if (cacheKey && upstreamResponse.status === 200) {
+          // Asynchronously cache the response body
+          const responseClone = upstreamResponse.clone();
+          ctx.waitUntil((async () => {
+             const bodyText = await responseClone.text();
+             await env.KV.put(cacheKey as string, bodyText, { expirationTtl: 86400 }); // 24 hours
+          })());
+          
+          upstreamResponse = new Response(upstreamResponse.body, upstreamResponse);
+          upstreamResponse.headers.set("x-agentwatch-cache-status", "MISS");
+        }
 
       if (shouldFailover(upstreamResponse.status)) {
         const fallbackRoute = getFallbackRoute(requestForFailover, route, env);
@@ -1091,6 +1548,11 @@ const worker: ExportedHandler<Env> = {
         return jsonError(502, "Upstream LLM provider request failed.");
       }
     }
+    }
+
+    if (!upstreamResponse) {
+      return jsonError(502, "Upstream LLM provider request failed (no response generated).");
+    }
 
     const responseForLogging = upstreamResponse.clone();
 
@@ -1114,7 +1576,7 @@ const worker: ExportedHandler<Env> = {
       failoverHeaders.set("x-agentwatch-failover", "true");
       failoverHeaders.set("x-agentwatch-failover-reason", failoverReason || "unknown");
       const body = streamSessionId && streamBudgetUsd !== null
-        ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, env, ctx)
+        ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx)
         : upstreamResponse.body;
       return new Response(body, {
         status: upstreamResponse.status,
@@ -1124,7 +1586,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (streamSessionId && streamBudgetUsd !== null) {
-      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, env, ctx);
+      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx);
       return new Response(body, {
         status: upstreamResponse.status,
         statusText: upstreamResponse.statusText,
@@ -1169,15 +1631,29 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   const rest = url.pathname.slice(prefix.length);
   const [providerSegment, ...pathParts] = rest.split("/").filter(Boolean);
 
-  const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini"]);
+  const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock"]);
   if (!allowedProviders.has(providerSegment) || pathParts.length === 0) {
     return null;
   }
 
   const provider = providerSegment as Provider;
-  const upstreamPath = `/v1/${pathParts.join("/")}`;
+  let upstreamPath = `/v1/${pathParts.join("/")}`;
   let baseUrl = OPENAI_DEFAULT_BASE_URL;
-  if (provider === "anthropic") baseUrl = env.ANTHROPIC_BASE_URL || ANTHROPIC_DEFAULT_BASE_URL;
+
+  if (provider === "azure") {
+    // pathParts[0] is the resource name
+    // e.g. /v1/proxy/azure/my-resource/openai/deployments/...
+    const resourceName = pathParts[0];
+    baseUrl = `https://${resourceName}.openai.azure.com`;
+    // The upstream path for Azure doesn't use /v1 prefix, it's just /openai/deployments/...
+    upstreamPath = `/${pathParts.slice(1).join("/")}`;
+  } else if (provider === "bedrock") {
+    // pathParts[0] is the region
+    // e.g. /v1/proxy/bedrock/us-east-1/model/...
+    const region = pathParts[0];
+    baseUrl = `https://bedrock-runtime.${region}.amazonaws.com`;
+    upstreamPath = `/${pathParts.slice(1).join("/")}`;
+  } else if (provider === "anthropic") baseUrl = env.ANTHROPIC_BASE_URL || ANTHROPIC_DEFAULT_BASE_URL;
   else if (provider === "groq") baseUrl = GROQ_DEFAULT_BASE_URL;
   else if (provider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
   else if (provider === "gemini") baseUrl = GEMINI_DEFAULT_BASE_URL;
@@ -1196,6 +1672,7 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
 interface AuthResult {
   tenantId: string;
   customerApiKey: string | null;
+  teamId?: string;
 }
 
 async function authenticateTenant(request: Request, env: Env): Promise<AuthResult | null | "CONFIG_ERROR"> {
@@ -1209,6 +1686,10 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
   const awToken = colonIndex >= 0 ? rawToken.slice(0, colonIndex) : rawToken;
   const customerApiKey = colonIndex >= 0 ? rawToken.slice(colonIndex + 1) : null;
 
+  if (awToken === "demo_mode") {
+    return { tenantId: "tenant_demo", customerApiKey: null };
+  }
+
   // Validate the customer key is not empty if a colon was present
   if (customerApiKey !== null && customerApiKey.length === 0) {
     return null;
@@ -1218,9 +1699,9 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
   const kvResult = await env.KV.get(`tenant:token:${awToken}`);
   if (kvResult) {
     try {
-      const record = JSON.parse(kvResult) as { tenantId: string };
+      const record = JSON.parse(kvResult) as { tenantId: string, teamId?: string };
       if (typeof record.tenantId === "string" && record.tenantId.length > 0) {
-        return { tenantId: record.tenantId, customerApiKey };
+        return { tenantId: record.tenantId, customerApiKey, teamId: record.teamId };
       }
     } catch {
       // Fall through to static map
@@ -1254,8 +1735,10 @@ function constantTimeLookup(token: string, tokens: Map<string, string>): string 
 
   for (const [storedToken, tenantId] of tokens) {
     const storedBytes = encoder.encode(storedToken);
+    // Always run timingSafeEqual even after a match to prevent timing leaks
     try {
-      if ((crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(tokenBytes, storedBytes)) {
+      const isMatch = (crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(tokenBytes, storedBytes);
+      if (isMatch && !matched) {
         matched = tenantId;
       }
     } catch {
@@ -1306,21 +1789,15 @@ function validateRuntimeConfig(provider: Provider, env: Env, customerApiKey?: st
     return "Supabase logging is not configured.";
   }
 
-  // If the customer is bringing their own key (BYOK), skip provider key checks
-  if (customerApiKey) {
-    return null;
+  // Enforce BYOK (customer must bring their own key)
+  if (!customerApiKey) {
+    return "AgentWatch Proxy: Missing upstream API key. You must pass your provider's API key via the aw_token header in the format aw_live_xxx:sk-xxx";
   }
-
-  if (provider === "openai" && !env.OPENAI_API_KEY) return "OpenAI upstream API key is not configured.";
-  if (provider === "anthropic" && !env.ANTHROPIC_API_KEY) return "Anthropic upstream API key is not configured.";
-  if (provider === "groq" && !env.GROQ_API_KEY) return "Groq upstream API key is not configured.";
-  if (provider === "xai" && !env.XAI_API_KEY) return "xAI upstream API key is not configured.";
-  if (provider === "gemini" && !env.GEMINI_API_KEY) return "Gemini upstream API key is not configured.";
 
   return null;
 }
 
-function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env, customerApiKey?: string | null): Request {
+async function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env, customerApiKey?: string | null, payloadText?: string | null): Promise<Request> {
   const headers = new Headers(request.headers);
 
   // Remove all potentially dangerous headers before forwarding to upstream provider.
@@ -1361,43 +1838,43 @@ function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env, cus
     headers.delete(h);
   }
 
-  // BYOK (Combined Key): Use customer's own API key if provided, otherwise fall back to env keys
-  if (customerApiKey) {
-    // Customer is bringing their own key — forward it directly to the upstream provider
-    if (route.provider === "anthropic") {
-      headers.set("x-api-key", customerApiKey);
-      if (!headers.has("anthropic-version")) {
-        headers.set("anthropic-version", env.ANTHROPIC_VERSION || DEFAULT_ANTHROPIC_VERSION);
-      }
-    } else {
-      headers.set("authorization", `Bearer ${customerApiKey}`);
+  // BYOK: Use customer's own API key
+  if (route.provider === "anthropic") {
+    headers.set("x-api-key", customerApiKey as string);
+    if (!headers.has("anthropic-version")) {
+      headers.set("anthropic-version", env.ANTHROPIC_VERSION || DEFAULT_ANTHROPIC_VERSION);
     }
-  } else {
-    // Legacy mode: Use AgentWatch's own master API keys from env
-    if (route.provider === "openai") {
-      headers.set("authorization", `Bearer ${env.OPENAI_API_KEY}`);
-    } else if (route.provider === "groq") {
-      headers.set("authorization", `Bearer ${env.GROQ_API_KEY}`);
-    } else if (route.provider === "xai") {
-      headers.set("authorization", `Bearer ${env.XAI_API_KEY}`);
-    } else if (route.provider === "gemini") {
-      headers.set("authorization", `Bearer ${env.GEMINI_API_KEY}`);
-    } else {
-      if (env.ANTHROPIC_API_KEY) {
-        headers.set("x-api-key", env.ANTHROPIC_API_KEY);
-      }
-      if (!headers.has("anthropic-version")) {
-        headers.set("anthropic-version", env.ANTHROPIC_VERSION || DEFAULT_ANTHROPIC_VERSION);
-      }
-    }
+  } else if (route.provider === "azure") {
+    headers.set("api-key", customerApiKey as string);
+  } else if (route.provider !== "bedrock") {
+    headers.set("authorization", `Bearer ${customerApiKey}`);
   }
 
-  return new Request(route.upstreamUrl, {
-    body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
+  const body = (request.method === "GET" || request.method === "HEAD") ? undefined : (payloadText !== undefined && payloadText !== null ? payloadText : request.body);
+
+  let finalRequest = new Request(route.upstreamUrl, {
+    body,
     headers,
     method: request.method,
     redirect: "manual",
   });
+
+  if (route.provider === "bedrock") {
+    const regionMatch = new URL(route.upstreamUrl).hostname.match(/bedrock-runtime\.([a-z0-9-]+)\.amazonaws\.com/);
+    const region = regionMatch ? regionMatch[1] : (env.AWS_REGION || "us-east-1");
+    
+    const aws = new AwsClient({
+      accessKeyId: env.AWS_ACCESS_KEY_ID || "",
+      secretAccessKey: env.AWS_SECRET_ACCESS_KEY || "",
+      region,
+      service: "bedrock"
+    });
+    
+    // Sign the request
+    finalRequest = await aws.sign(finalRequest);
+  }
+
+  return finalRequest;
 }
 
 function translateOpenAIToAnthropic(payload: Record<string, any>, model: string): any {
@@ -1461,18 +1938,18 @@ async function prepareFallbackRequest(
   try {
     text = await originalRequest.text();
   } catch {
-    return buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
+    return await buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
   }
 
   if (!text) {
-    return buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
+    return await buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
   }
 
   let payload: Record<string, any>;
   try {
     payload = JSON.parse(text) as Record<string, any>;
   } catch {
-    return buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
+    return await buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
   }
 
   const modelToUse = fallbackModel || payload.model;
@@ -1492,7 +1969,7 @@ async function prepareFallbackRequest(
     body: newBody,
   });
 
-  return buildUpstreamRequest(newRequest, fallbackRoute, env, customerApiKey);
+  return await buildUpstreamRequest(newRequest, fallbackRoute, env, customerApiKey);
 }
 
 async function capturePayload(request: { text(): Promise<string> }): Promise<CapturedPayload> {
@@ -1610,7 +2087,7 @@ async function captureResponse(response: Response, provider: Provider): Promise<
   const isStream = contentType.includes("text/event-stream");
 
   if (!response.body) {
-    return { completionText: "", usage: {}, isStream };
+    return { completionText: "", usage: {}, isStream, json: null, error: null, model: null };
   }
 
   try {
@@ -1624,6 +2101,8 @@ async function captureResponse(response: Response, provider: Provider): Promise<
       error: error instanceof Error ? error.message : String(error),
       isStream,
       usage: {},
+      json: null,
+      model: null,
     };
   }
 }
@@ -1631,14 +2110,16 @@ async function captureResponse(response: Response, provider: Provider): Promise<
 function captureJsonResponse(bodyText: string, provider: Provider): CapturedResponse {
   const parsed = safeJsonParse(bodyText);
   if (!isRecord(parsed)) {
-    return { completionText: bodyText, usage: {}, isStream: false };
+    return { completionText: bodyText, usage: {}, isStream: false, json: null, error: null, model: null };
   }
 
   return {
     completionText: provider === "openai" ? extractOpenAICompletionText(parsed) : extractAnthropicCompletionText(parsed),
     isStream: false,
-    model: typeof parsed.model === "string" ? parsed.model : undefined,
+    model: typeof parsed.model === "string" ? parsed.model : null,
     usage: normalizeProviderUsage(provider, parsed.usage),
+    json: parsed,
+    error: null,
   };
 }
 
@@ -1670,7 +2151,7 @@ function captureStreamingResponse(bodyText: string, provider: Provider): Capture
     completionText += provider === "openai" ? extractOpenAIStreamDelta(parsed) : extractAnthropicStreamDelta(parsed);
   }
 
-  return { completionText, isStream: true, model, usage };
+  return { completionText, isStream: true, model: model ?? null, usage, json: null, error: null };
 }
 
 function normalizeProviderUsage(provider: Provider, usage: unknown): Usage {
@@ -2257,6 +2738,21 @@ async function callRpc(env: Env, functionName: string, tenantId: string, ...args
 }
 
 async function writeSupabaseLog(env: Env, record: LogRecord): Promise<void> {
+  // Deduct tokens asynchronously using RPC
+  try {
+    if (env.TENANT_BALANCE && record.tenant_id) {
+      const doId = env.TENANT_BALANCE.idFromName(record.tenant_id);
+      const doStub = env.TENANT_BALANCE.get(doId);
+      const totalTokens = (record.prompt_tokens || 0) + (record.completion_tokens || 0);
+      if (totalTokens > 0) {
+        // We only wait for the RPC call to dispatch, not necessarily finish processing, though await completes it
+        await doStub.deductTokens(totalTokens, record.tenant_id);
+      }
+    }
+  } catch (err) {
+    console.error("Failed to deduct tokens from balance DO", err);
+  }
+
   if (env.TELEMETRY_QUEUE) {
     try {
       await env.TELEMETRY_QUEUE.send(record);
@@ -2425,6 +2921,8 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
     groq: "openai",
     xai: "openai",
     gemini: "openai",
+    azure: "openai",
+    bedrock: "openai",
   };
   const fallbackProvider = fallbackMap[route.provider];
 
@@ -2441,6 +2939,8 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
     groq: env.FALLBACK_GROQ_API_KEY || env.FALLBACK_OPENAI_API_KEY,
     xai: env.FALLBACK_XAI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
     gemini: env.FALLBACK_GEMINI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
+    azure: env.FALLBACK_OPENAI_API_KEY,
+    bedrock: env.FALLBACK_OPENAI_API_KEY,
   };
 
   if (!fallbackKeyMap[fallbackProvider]) return null;
@@ -2492,6 +2992,10 @@ async function logFailoverEvent(
   });
 }
 
+function getEstimatedCostPerToken(provider: string, model: string | null): number {
+  return 0.000001; // Flat $1.00 per 1M tokens proxy fee
+}
+
 // Streaming budget enforcement: wraps a response body to monitor token usage
 // and terminate the stream if the session budget is exceeded mid-response.
 //
@@ -2509,6 +3013,7 @@ function wrapStreamWithBudget(
   startCumulativeTokens: number,
   tenantId: string,
   provider: Provider,
+  model: string | null,
   env: Env,
   ctx: ExecutionContext,
 ): ReadableStream {
@@ -2517,7 +3022,7 @@ function wrapStreamWithBudget(
   let chunkCount = 0;
   let closed = false;
 
-  const COST_PER_TOKEN = 0.000003;
+  const COST_PER_TOKEN = getEstimatedCostPerToken(provider, model);
 
   const reader = response.body?.getReader();
   if (!reader) return response.body || new ReadableStream();
@@ -2750,15 +3255,15 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                       AgentWatch
                     </h1>
                     <p style="margin: 16px 0 0 0; font-size: 16px; line-height: 1.5; color: #a1a1aa; font-weight: 400;">
-                      Enterprise AI Gateway & zero-trust budgeting.
+                      The expense policy for your AI agents.
                     </p>
                   </td>
                 </tr>
                 <tr>
                   <td align="left" style="padding: 40px;">
-                    <h2 style="margin: 0 0 24px; font-size: 20px; font-weight: 600; color: #f4f4f5; letter-spacing: -0.5px;">Welcome to the next generation of AI security.</h2>
+                    <h2 style="margin: 0 0 24px; font-size: 20px; font-weight: 600; color: #f4f4f5; letter-spacing: -0.5px;">AgentWatch blocks runaway LLM agents before they burn your budget. Not after.</h2>
                     <p style="margin: 0 0 32px; font-size: 15px; line-height: 1.6; color: #a1a1aa;">
-                      Your enterprise workspace is now fully provisioned. You have successfully activated automated protection against runaway LLM spend, provider outages, and prompt injection vulnerabilities.
+                      Your workspace is now fully provisioned. You have successfully activated automated protection against runaway agent spend. Works in 2 lines of code.
                     </p>
                     <div style="background: #111115; border: 1px solid #27272a; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
                       <p style="margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700; color: #71717a;">Production API Key</p>
@@ -2785,7 +3290,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                               <td style="padding-bottom: 20px; font-size: 15px; color: #a1a1aa; line-height: 1.5;">
                                 <strong style="color: #d4d4d8;">Route Traffic to the Proxy</strong><br>
                                 Point your SDK or CLI tool's base URL to the AgentWatch edge.<br>
-                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">export OPENAI_BASE_URL="https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1"</code>
+                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">export OPENAI_BASE_URL="https://api.agent-watch.dev/v1"</code>
                               </td>
                             </tr>
                             <tr>
@@ -2805,7 +3310,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                 <tr>
                   <td align="center" style="padding: 32px 40px; background-color: #050505; border-top: 1px solid #1f1f22;">
                     <p style="margin: 0; font-size: 13px; color: #52525b; line-height: 1.6;">
-                      AgentWatch Enterprise Inc.<br>
+                      AgentWatch Inc.<br>
                       Securing the future of AI infrastructure.
                     </p>
                     <p style="margin: 12px 0 0; font-size: 13px; color: #52525b;">
@@ -2837,4 +3342,42 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
   }
   
   return { tenantId: newTenantId, token: newTenantToken };
+}
+
+function buildWelcomeEmail(apiKey: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="background-color:#050505;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#050505;padding:40px 20px;">
+<tr><td align="center">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;background-color:#0a0a0a;border:1px solid #1f1f22;border-radius:16px;overflow:hidden;">
+<tr><td align="center" style="padding:48px 40px 32px;background:linear-gradient(180deg,#111115 0%,#0a0a0a 100%);border-bottom:1px solid #1f1f22;">
+<h1 style="margin:0;font-size:24px;font-weight:700;color:#ffffff;">AgentWatch</h1>
+<p style="margin:16px 0 0;font-size:16px;color:#a1a1aa;">The expense policy for your AI agents.</p>
+</td></tr>
+<tr><td align="left" style="padding:40px;">
+<h2 style="margin:0 0 24px;font-size:20px;font-weight:600;color:#f4f4f5;">Welcome aboard. Your agents are now protected.</h2>
+<p style="margin:0 0 32px;font-size:15px;line-height:1.6;color:#a1a1aa;">You have 100K free tokens. Here's your API key — combine it with your OpenAI or Anthropic key to get started.</p>
+<div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:24px;margin-bottom:32px;">
+<p style="margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;color:#71717a;">Your API Key</p>
+<div style="background:#000000;border:1px solid #3f3f46;border-radius:8px;padding:16px;">
+<code style="font-family:ui-monospace,monospace;font-size:15px;color:#60a5fa;word-break:break-all;">${apiKey}</code>
+</div>
+<p style="margin:12px 0 0;font-size:13px;color:#71717a;">Keep this key secure. Do not commit it to version control.</p>
+</div>
+<h3 style="margin:0 0 20px;font-size:16px;font-weight:600;color:#e4e4e7;">Quick Start (2 minutes)</h3>
+<p style="margin:0 0 16px;font-size:15px;color:#a1a1aa;line-height:1.6;">
+<strong style="color:#d4d4d8;">1.</strong> Combine your keys: <code style="background:#18181b;padding:4px 8px;border-radius:6px;border:1px solid #27272a;font-size:13px;color:#e4e4e7;">aw_live_...:sk-proj-...</code><br>
+<strong style="color:#d4d4d8;">2.</strong> Change your base URL to <code style="background:#18181b;padding:4px 8px;border-radius:6px;border:1px solid #27272a;font-size:13px;color:#e4e4e7;">https://api.agent-watch.dev/v1</code><br>
+<strong style="color:#d4d4d8;">3.</strong> Ship with confidence. Your budget is enforced.
+</p>
+<a href="https://agent-watch.dev/v1/dashboard" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Open Dashboard →</a>
+</td></tr>
+<tr><td style="padding:0 40px 40px;">
+<p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
 }
