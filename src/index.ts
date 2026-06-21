@@ -1783,8 +1783,12 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   const [providerSegment, ...pathParts] = rest.split("/").filter(Boolean);
 
   const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock"]);
-  if (!allowedProviders.has(providerSegment) || pathParts.length === 0) {
+  if (!allowedProviders.has(providerSegment)) {
     return null;
+  }
+
+  if (pathParts.length === 0) {
+    pathParts.push("chat", "completions");
   }
 
   const provider = providerSegment as Provider;
