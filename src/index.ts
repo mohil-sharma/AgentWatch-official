@@ -140,6 +140,24 @@ const worker: ExportedHandler<Env> = {
       });
     }
 
+    if (request.method === "GET" && pathname.endsWith("/models")) {
+      // Mock models response for OpenAI compatible clients like Cline
+      const mockModels = {
+        object: "list",
+        data: [
+          { id: "gemini-2.0-flash-lite-preview-02-05", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
+          { id: "gemini-1.5-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
+          { id: "gemini-1.5-pro", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
+          { id: "gpt-4o", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
+          { id: "claude-3-5-sonnet-latest", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" }
+        ]
+      };
+      return new Response(JSON.stringify(mockModels), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders(env) }
+      });
+    }
+
     if (request.method === "POST" && pathname === "/v1/auth/signup") {
       // Rate limit signup (5 requests per minute per IP)
       const signupIp = request.headers.get("cf-connecting-ip") || "unknown";
@@ -1478,6 +1496,9 @@ const worker: ExportedHandler<Env> = {
 
     const route = matchRoute(request.url, env);
     if (!route) {
+      if (pathname.includes("/v1/") || pathname.includes("/proxy/")) {
+        return jsonError(404, "No AgentWatch proxy route matched this request. Ensure your Base URL is correct (e.g., https://api.agent-watch.dev/v1/proxy/gemini).");
+      }
       const notFoundResponse = await env.ASSETS.fetch(new URL("/404.html", request.url));
       if (notFoundResponse.ok) {
         return new Response(notFoundResponse.body, { status: 404, headers: notFoundResponse.headers });
