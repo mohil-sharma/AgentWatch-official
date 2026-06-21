@@ -1813,7 +1813,8 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   else if (provider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
   else if (provider === "gemini") {
     baseUrl = GEMINI_DEFAULT_BASE_URL;
-    const finalParts = pathParts[0] === "v1" ? pathParts.slice(1) : pathParts;
+    let finalParts = [...pathParts];
+    while (finalParts[0] === "v1") finalParts.shift();
     upstreamPath = `/${finalParts.join("/")}`;
   }
   else if (provider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
