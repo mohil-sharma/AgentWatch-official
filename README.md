@@ -1,5 +1,20 @@
 # AgentWatch
 
+> [!NOTE]
+> **Intelligence Brief: Resolving the Cline "402 Payment Required" Loop**
+> 
+> **The Problem:** The user reported an issue where Cline kept encountering a `402 Payment Required` error stating "Account balance exhausted." Despite deleting KV keys and adjusting proxies, the problem persisted as requests flooded the AgentWatch dashboard without triggering a successful response in Cline.
+> 
+> **The Root Cause:** AgentWatch was enforcing an inaccurate flat estimated proxy fee ($3.00/1M tokens) instead of the *actual* model-specific costs. Cline uses the `gemini-1.5-flash` model, which is exponentially cheaper ($0.075/1M input, $0.30/1M output). Because Cline sends large context windows on every iteration, AgentWatch's blended estimate incorrectly calculated a massive deduction, instantly draining the $0.10 test credit budget and locking the tenant's balance out.
+> 
+> **The Solution:** 
+> 1. **Precise Cost Tracking:** We completely overhauled the proxy's cost engine (`src/pricing.ts`). Instead of accumulating raw tokens and applying a blended estimate at the end, the proxy now computes precise, model-specific fractional USD costs for both prompt and completion tokens.
+> 2. **Durable Object USD State:** We updated the `SessionTracker` and `TenantBalance` Durable Objects to natively track accumulated `usd` cost rather than just tokens, ensuring atomic enforcement mid-stream.
+> 3. **Proxy Route Hookups:** The `/v1/budget-check`, streaming wrapper (`wrapStreamWithBudget`), and `logApiAccess` endpoints in `src/index.ts` were updated to read exact fractional USD costs from KV and the DO store.
+> 
+> **Status:** The backend is now fully precise. The user's `client_01` balance has been forcefully reset to $10.00 to guarantee sufficient headroom. Cline will now run seamlessly without hitting premature 402 budget exhaustion!
+
+
 **Proactive LLM Governance Platform** — Prevent runaway agent loops from burning your budget.
 
 AgentWatch is an ultra-low latency edge proxy that intercepts, manages, and enforces budget constraints on LLM API requests — with zero dependencies. No SDK to install. Just point your standard OpenAI or Anthropic client's base URL to our proxy and combine your API keys. AgentWatch acts as a transparent governance layer between your application and upstream providers.
