@@ -260,9 +260,48 @@ const worker: ExportedHandler<Env> = {
           return jsonError(401, "Invalid email or password");
         }
 
-        const userDataStr = await env.KV.get(`user_auth:${body.email.toLowerCase()}`);
+        let userDataStr = await env.KV.get(`user_auth:${body.email.toLowerCase()}`);
         if (!userDataStr) {
-          return jsonError(404, "User provision data not found");
+          // Auto-provision if user exists in Supabase but KV was wiped or didn't sync
+          const authData = await authResp.json();
+          const tenantId = authData.user?.id || authData.id;
+          
+          if (!tenantId) {
+            return jsonError(500, "Failed to retrieve user ID from authentication provider");
+          }
+
+          const keyBytes = new Uint8Array(16);
+          crypto.getRandomValues(keyBytes);
+          const keyHex = Array.from(keyBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+          const rawToken = "aw_live_" + keyHex;
+          const keyPrefix = rawToken.substring(0, 16) + "...";
+
+          await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+              "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+            },
+            body: JSON.stringify({
+              p_tenant_id: tenantId,
+              p_name: "Master API Key",
+              p_role: "admin",
+              p_key_prefix: keyPrefix
+            })
+          }).catch(() => {});
+
+          await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }));
+          
+          const newUserData = { tenantId, rawToken };
+          await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify(newUserData));
+          
+          try {
+            const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
+            await balanceStub.addCredits(0.10, tenantId);
+          } catch (e) { console.error("Failed to provision free tokens:", e); }
+
+          userDataStr = JSON.stringify(newUserData);
         }
 
         const userData = JSON.parse(userDataStr);
@@ -376,6 +415,75 @@ const worker: ExportedHandler<Env> = {
         : null;
       return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
     }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/manage-teams") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_team_list", tenantId)
+        : [];
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/dashboard/manage-teams") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const teamName = typeof body.name === "string" && body.name.trim() !== "" ? body.name.trim() : null;
+      if (!teamName) return jsonError(400, "Team name is required");
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_team`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+          },
+          body: JSON.stringify({ p_tenant_id: tenantId, p_name: teamName })
+        });
+        if (resp.ok) {
+          const result = await resp.json();
+          return Response.json(result, { status: 200, headers: corsHeaders(env) });
+        } else {
+          return jsonError(500, "Failed to create team: " + await resp.text());
+        }
+      }
+      return jsonError(500, "Supabase not configured");
+    }
+
+    if (request.method === "DELETE" && pathname.startsWith("/v1/dashboard/manage-teams/")) {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const teamName = decodeURIComponent(pathname.substring("/v1/dashboard/manage-teams/".length));
+      if (!teamName) return jsonError(400, "Team name is required");
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/delete_team`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+          },
+          body: JSON.stringify({ p_tenant_id: tenantId, p_name: teamName })
+        });
+        if (resp.ok) {
+          return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+        } else {
+          return jsonError(500, "Failed to delete team: " + await resp.text());
+        }
+      }
+      return jsonError(500, "Supabase not configured");
+    }
     if (request.method === "GET" && pathname === "/v1/dashboard/keys") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
@@ -473,6 +581,13 @@ const worker: ExportedHandler<Env> = {
         ? await callRpc(env, "get_audit_logs", tenantId)
         : [];
       return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/debug5") {
+      const url = new URL(request.url);
+      const tenant = url.searchParams.get("tenant") || "aw_live_8f7d9a2c3b4e5f6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d";
+      const result = env.SUPABASE_URL ? await callRpc(env, "get_dashboard_keys", tenant) : null;
+      return Response.json({ result, availableTeams: Array.from(new Set(Array.isArray(result) ? result.map(k => k.team_id).filter(Boolean) : [])) }, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "POST" && pathname === "/v1/payments/create-order") {
@@ -606,16 +721,51 @@ const worker: ExportedHandler<Env> = {
       }
       return jsonError(500, "Supabase not configured");
     }
+    if (request.method === "GET" && pathname === "/v1/debug") {
+      const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/team_budgets?select=*`;
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        }
+      });
+      return new Response(await response.text(), { status: response.status, headers: corsHeaders(env) });
+    }
 
+
+
+    if (request.method === "GET" && pathname === "/v1/debug2") {
+      const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/check_team_budgets`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        },
+        body: JSON.stringify({ tenant_id_param: "tenant_live_db6ae42a52f5fdf286aea2b0022f667d" })
+      });
+      return new Response(await response.text(), { status: response.status, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/debug3") {
+      const tenantId = "tenant_live_db6ae42a52f5fdf286aea2b0022f667d";
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "check_team_budgets", tenantId)
+        : null;
+      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
+    }
 
     if (request.method === "GET" && pathname === "/v1/teams/budgets") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      const result = await env.SUPABASE_URL
-        ? callRpc(env, "check_team_budgets", tenantId)
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "check_team_budgets", tenantId)
         : null;
+      console.log("check_team_budgets result:", JSON.stringify(result));
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
@@ -628,8 +778,8 @@ const worker: ExportedHandler<Env> = {
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      const result = await env.SUPABASE_URL
-        ? callRpc(env, "get_team_monthly_spend", tenantId, team)
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_team_monthly_spend", tenantId, team)
         : null;
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
@@ -717,8 +867,8 @@ const worker: ExportedHandler<Env> = {
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      const residencyData = await env.SUPABASE_URL
-        ? callRpc(env, "get_tenant_residency", tenantId)
+      const residencyData = env.SUPABASE_URL
+        ? await callRpc(env, "get_tenant_residency", tenantId)
         : null;
 
       return Response.json(residencyData || parseResidencyFromJson({ tenant_id: tenantId }), {
@@ -851,8 +1001,8 @@ const worker: ExportedHandler<Env> = {
       const days = safeParseInt(url.searchParams.get("days"), 30);
       const format = url.searchParams.get("format") || "json";
 
-      const reportData = await env.SUPABASE_URL
-        ? callRpc(env, "generate_compliance_report", tenantId, days)
+      const reportData = env.SUPABASE_URL
+        ? await callRpc(env, "generate_compliance_report", tenantId, days)
         : null;
 
       if (!reportData) return jsonError(500, "Failed to generate compliance report");
@@ -1564,6 +1714,7 @@ const worker: ExportedHandler<Env> = {
         response: responseForLogging,
         route,
         tenantId,
+        teamId: ruleCtx.teamId,
         upstreamTtfbMs,
         startMs,
       }),
@@ -1656,7 +1807,10 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   } else if (provider === "anthropic") baseUrl = env.ANTHROPIC_BASE_URL || ANTHROPIC_DEFAULT_BASE_URL;
   else if (provider === "groq") baseUrl = GROQ_DEFAULT_BASE_URL;
   else if (provider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
-  else if (provider === "gemini") baseUrl = GEMINI_DEFAULT_BASE_URL;
+  else if (provider === "gemini") {
+    baseUrl = GEMINI_DEFAULT_BASE_URL;
+    upstreamPath = `/${pathParts.join("/")}`;
+  }
   else if (provider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
 
   const upstreamUrl = new URL(`${baseUrl.replace(/\/+$/, "")}${upstreamPath}`);
@@ -2007,6 +2161,7 @@ async function logCompletedExchange(params: {
   response: Response;
   route: RouteMatch;
   tenantId: string;
+  teamId?: string | null;
   upstreamTtfbMs: number;
   startMs: number;
 }): Promise<void> {
@@ -2039,7 +2194,7 @@ async function logCompletedExchange(params: {
     upstream_ttfb_ms: params.upstreamTtfbMs,
     identified_risks: identifiedRisks,
     project: null,
-    team: null,
+    team: params.teamId || null,
     session_id: null,
     iteration_index: null,
     cumulative_tokens_in_session: null,
@@ -2418,7 +2573,7 @@ function extractContentText(content: unknown): string {
 }
 
 async function upsertTeamBudget(env: Env, tenantId: string, team: string, monthlyBudgetUsd: number, alertThresholdPct: number, hardStop: boolean): Promise<boolean> {
-  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/team_budgets`;
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/team_budgets?on_conflict=tenant_id,team`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
 
@@ -2724,11 +2879,13 @@ async function callRpc(env: Env, functionName: string, tenantId: string, ...args
     });
 
     if (!response.ok) {
-      console.error(`AgentWatch RPC ${functionName} failed`, response.status);
+      console.error(`AgentWatch RPC ${functionName} failed`, response.status, await response.text());
       return null;
     }
 
-    return await response.json();
+    const text = await response.text();
+    console.log(`callRpc ${functionName} params:`, JSON.stringify(params), `text:`, text);
+    return JSON.parse(text);
   } catch (error) {
     console.error(`AgentWatch RPC ${functionName} error`, error);
     return null;
