@@ -5,106 +5,83 @@ description: "Start protecting your agents in under 2 minutes."
 
 # Quickstart
 
-Get AgentWatch running in under 2 minutes. This guide covers installation, initialization, and your first budget-protected API call.
+Get AgentWatch running in under 2 minutes. This guide covers installation, configuration, and your first budget-protected API call.
 
-## Prerequisites
+## Zero Dependency
 
-- Python 3.9+ or Node.js 18+
-- An OpenAI API key (or other supported provider)
-- An AgentWatch API key (get one at [agent-watch.dev](https://agent-watch.dev))
+AgentWatch requires **no proprietary SDK**. You use the standard OpenAI or Anthropic SDKs exactly as you normally would. 
 
-## Step 1: Install the SDK
+Instead of an SDK, you configure your client to point to the AgentWatch Edge Proxy and provide a combined API key.
+
+## Step 1: Install the Standard SDK
+
+If you haven't already, install the official SDK for your provider.
 
 ### Python
 
 ```bash
-pip install aw-sdk
+pip install openai
 ```
 
 ### TypeScript
 
 ```bash
-npm install @agentwatch-sdk/sdk
+npm install openai
 ```
 
-## Step 2: Initialize the Client
+## Step 2: Initialize with Combined Key
 
-AgentWatch wraps your existing LLM client. You simply provide your AgentWatch API key and define the budget for the session.
+AgentWatch uses a "Bring Your Own Key" (BYOK) architecture. You combine your AgentWatch Developer Token with your real Provider API Key using a colon (`:`) separator.
+
+`aw_live_xxx:sk-proj-yyy`
+
+AgentWatch parses this key, uses the left half for identity and budget enforcement, and forwards the right half securely to the provider.
 
 ### Python
 
 ```python
-from agentwatch import WatchedOpenAI, AgentBudgetExceeded
+from openai import OpenAI
 
-client = WatchedOpenAI(
-    api_key="your-openai-key",
-    agentwatch_api_key="aw_live_xxx",
-    agentwatch_session_id="ci-run-123",
-    agentwatch_session_budget_usd=2.00,
-    agentwatch_enforcement_mode=True,
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="aw_live_your_token:sk-proj-your-real-key"
 )
 ```
 
 ### TypeScript
 
 ```typescript
-import { WatchedOpenAI } from "@agentwatch-sdk/sdk";
+import OpenAI from 'openai';
 
-const client = new WatchedOpenAI({
-    apiKey: "your-openai-key",
-    agentwatch_api_key: "aw_live_xxx",
-    sessionId: "ci-run-123",
-    sessionBudgetUsd: 2.00,
-    enforcementMode: true,
+const client = new OpenAI({
+    baseURL: "https://api.agent-watch.dev/v1",
+    apiKey: "aw_live_your_token:sk-proj-your-real-key"
 });
 ```
 
 ## Step 3: Make API Calls
 
-Use the client exactly like the standard OpenAI client. Budget enforcement happens automatically.
+Use the client exactly as you normally would. Budget enforcement happens automatically at the edge.
 
 ```python
-try:
-    response = client.chat.completions.create(
-        model="gpt-4o",
-        messages=[{"role": "user", "content": "Refactor this module..."}]
-    )
-    print(response.choices[0].message.content)
-except AgentBudgetExceeded as e:
-    print(f"Blocked: spent ${e.spent:.4f}, limit ${e.limit:.4f}")
-    print(f"Session: {e.session_id}")
+response = client.chat.completions.create(
+    model="gpt-4o",
+    messages=[{"role": "user", "content": "Refactor this module..."}]
+)
+print(response.choices[0].message.content)
 ```
 
-## Step 4: Run Your Agent
-
-```bash
-python my_agent.py
-```
-
-If the session exceeds `$2.00` in token costs, the SDK will raise `AgentBudgetExceeded` before the next API call is made. The upstream LLM provider is never billed for the blocked request.
+If the session exceeds its budget limit, the API will return an HTTP `402 Payment Required` error, instantly blocking the execution before the upstream LLM provider is billed.
 
 ## What Just Happened
 
-1. The SDK routed your API call through the AgentWatch edge proxy
-2. Before each call, a pre-flight budget check was performed against Cloudflare KV
-3. Token costs were calculated in real-time using the provider's pricing
-4. If the session budget was exceeded, the request was blocked at the edge
-5. Telemetry was logged asynchronously (zero latency added to your call)
-
-## Key Parameters
-
-| Parameter | Required | Description |
-|-----------|----------|-------------|
-| `agentwatch_api_key` | Yes | Your AgentWatch API key |
-| `agentwatch_session_id` | No | Session identifier (auto-generated if omitted) |
-| `agentwatch_session_budget_usd` | No | Per-session budget ceiling |
-| `agentwatch_enforcement_mode` | No | Enable pre-call budget checks (default: false) |
-| `agentwatch_enforcement_fail_open` | No | Fail open on AgentWatch outage (default: true) |
-| `agentwatch_project` | No | Project name for attribution |
-| `agentwatch_team` | No | Team name for team budget enforcement |
+1. Your request was securely routed through the AgentWatch edge proxy.
+2. A sub-millisecond pre-flight budget check was performed against Cloudflare KV.
+3. Token costs were calculated in real-time using the provider's pricing.
+4. Telemetry was logged asynchronously (adding zero latency to your call).
 
 ## Next Steps
 
-- **[Session Budgets](/budgets)** — Configure budget enforcement
+- **[Session Budgets](/budgets)** — Learn how to set session budgets
 - **[Anomaly Detection](/anomaly-detection)** — Detect runaway loops early
-- **[Python SDK](/sdk-python)** — Full SDK reference
+- **[Local & No-Code Agents](/local-agents)** — Use AgentWatch with CLI agents and IDEs

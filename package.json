@@ -13,12 +13,16 @@
     "docs:build": "vitepress build docs"
   },
   "dependencies": {
-    "js-tiktoken": "^1.0.20"
+    "aws4fetch": "^1.0.20",
+    "js-tiktoken": "^1.0.20",
+    "razorpay": "^2.9.6",
+    "ts-node": "^10.9.2"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.16.15",
     "@cloudflare/workers-types": "^4.20260609.1",
     "@vitest/coverage-istanbul": "^4.1.9",
+    "jsdom": "^29.1.1",
     "typescript": "^6.0.3",
     "vitepress": "^1.6.4",
     "vitest": "^4.1.8",

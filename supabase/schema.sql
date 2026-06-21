@@ -29,3 +29,27 @@ alter table public.llm_request_logs enable row level security;
 
 alter table public.llm_request_logs
   add column if not exists identified_risks text[] not null default '{}'::text[];
+
+create table if not exists public.developer_keys (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id text not null,
+  name text not null,
+  role text not null check (role in ('admin', 'developer')),
+  team_id text,
+  key_prefix text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists developer_keys_tenant_idx
+  on public.developer_keys (tenant_id);
+
+create table if not exists public.audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  tenant_id text not null,
+  action text not null,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists audit_logs_tenant_created_idx
+  on public.audit_logs (tenant_id, created_at desc);

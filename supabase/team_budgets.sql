@@ -32,32 +32,44 @@ set search_path = public
 as $$
   with team_logs as (
     select
-      sum(prompt_tokens + completion_tokens) as total_tokens,
-      case
-        when provider = 'openai' and model ilike 'gpt-4o-mini%' then
-          ((sum(prompt_tokens))::numeric * 0.15 / 1000000) + ((sum(completion_tokens))::numeric * 0.60 / 1000000)
-        when provider = 'openai' and model ilike 'gpt-4o%' then
-          ((sum(prompt_tokens))::numeric * 2.50 / 1000000) + ((sum(completion_tokens))::numeric * 10.00 / 1000000)
-        when provider = 'anthropic' and model ilike 'claude-3-5-sonnet%' then
-          ((sum(prompt_tokens))::numeric * 3.00 / 1000000) + ((sum(completion_tokens))::numeric * 15.00 / 1000000)
-        when provider = 'anthropic' and model ilike 'claude-3-haiku%' then
-          ((sum(prompt_tokens))::numeric * 0.25 / 1000000) + ((sum(completion_tokens))::numeric * 1.25 / 1000000)
-        else
-          ((sum(prompt_tokens + completion_tokens))::numeric * 1.00 / 1000000)
-      end as estimated_cost_usd
-    from public.llm_request_logs
-    where tenant_id = tenant_id_param
-      and team = team_param
-      and request_started_at >= date_trunc('month', now())
+      l.provider,
+      l.model,
+      l.prompt_tokens,
+      l.completion_tokens
+    from public.llm_request_logs l
+    where l.tenant_id = tenant_id_param
+      and l.team = team_param
+      and l.request_started_at >= date_trunc('month', now())
+  ),
+  priced_logs as (
+    select
+      tl.prompt_tokens,
+      tl.completion_tokens,
+      tl.prompt_tokens + tl.completion_tokens as total_tokens,
+      coalesce(mp.prompt_cost_per_million, 1.00) as p_cost,
+      coalesce(mp.completion_cost_per_million, 1.00) as c_cost
+    from team_logs tl
+    left join public.model_pricing mp 
+      on tl.provider = mp.provider 
+      and tl.model ilike mp.model_pattern
+  ),
+  aggregated as (
+    select
+      sum(total_tokens) as total_tokens,
+      sum(
+        ((prompt_tokens::numeric) * p_cost / 1000000) + 
+        ((completion_tokens::numeric) * c_cost / 1000000)
+      ) as estimated_cost_usd
+    from priced_logs
   )
   select jsonb_build_object(
     'tenant_id', tenant_id_param,
     'team', team_param,
-    'total_tokens', coalesce(tl.total_tokens, 0),
-    'estimated_cost_usd', round(coalesce(tl.estimated_cost_usd, 0), 6),
+    'total_tokens', coalesce(a.total_tokens, 0),
+    'estimated_cost_usd', round(coalesce(a.estimated_cost_usd, 0), 6),
     'period_start', date_trunc('month', now())
   )
-  from team_logs tl;
+  from aggregated a;
 $$;
 
 grant execute on function public.get_team_monthly_spend(text, text) to service_role;
@@ -77,7 +89,7 @@ as $$
       tb.alert_threshold_pct,
       tb.hard_stop,
       coalesce(
-        (select estimated_cost_usd from public.get_team_monthly_spend(tenant_id_param, tb.team)),
+        (public.get_team_monthly_spend(tenant_id_param, tb.team)->>'estimated_cost_usd')::numeric,
         0
       ) as current_spend
     from public.team_budgets tb

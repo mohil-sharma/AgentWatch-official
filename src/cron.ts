@@ -33,17 +33,21 @@ export async function handleScheduled(
   try {
     let cursor: string | undefined;
     do {
-      const result = await env.KV.list({ prefix: "tenant:token:", cursor });
+      const result = await env.KV.list({ prefix: "user_auth:", cursor });
       for (const key of result.keys) {
-        const val = await env.KV.get(key.name);
-        if (val) {
-          try {
-            const data = JSON.parse(val);
-            if (data.tenantId && data.email) {
-              recipientMap[data.tenantId] = data.email;
+        // key.name format is "user_auth:email@domain.com"
+        const email = key.name.split("user_auth:")[1];
+        if (email) {
+          const val = await env.KV.get(key.name);
+          if (val) {
+            try {
+              const data = JSON.parse(val);
+              if (data.tenantId) {
+                recipientMap[data.tenantId] = email;
+              }
+            } catch {
+              // Ignore corrupted JSON in KV
             }
-          } catch {
-            // Ignore corrupted JSON in KV
           }
         }
       }
@@ -114,7 +118,7 @@ export async function handleScheduled(
       <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Enterprise Telemetry Report</title>
+      <title>AgentWatch Telemetry Report</title>
       <style>
         body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
         table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
@@ -133,8 +137,8 @@ export async function handleScheduled(
                     <table width="100%" cellpadding="0" cellspacing="0">
                       <tr>
                         <td style="text-align: left;">
-                          <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: #ffffff;">AgentWatch</h1>
-                          <p style="margin: 4px 0 0 0; font-size: 13px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Enterprise Telemetry Report</p>
+                          <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.5px; color: #ffffff;">Agent<span style="color: #58A6FF;">Watch</span></h1>
+                          <p style="margin: 4px 0 0 0; font-size: 13px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">AgentWatch Telemetry Report</p>
                         </td>
                         <td style="text-align: right; vertical-align: top;">
                           <span style="display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; background: ${isClean ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)'}; color: ${isClean ? '#34d399' : '#f87171'}; border: 1px solid ${isClean ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)'}; text-transform: uppercase; letter-spacing: 1px;">
@@ -207,7 +211,7 @@ export async function handleScheduled(
                     <table border="0" cellpadding="0" cellspacing="0" width="100%">
                       <tr>
                         <td align="center">
-                          <a href="https://agent-watch.dev/dashboard" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">Open Enterprise Dashboard</a>
+                          <a href="https://agent-watch.dev/dashboard" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">Open Dashboard</a>
                         </td>
                       </tr>
                     </table>

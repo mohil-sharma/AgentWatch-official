@@ -1,34 +1,33 @@
 """
 AgentWatch Basic Usage Example
 ================================
-This example demonstrates session-aware budget enforcement.
-The agent loop will be blocked once the $0.05 budget is exceeded,
-preventing runaway cost accumulation.
+This example demonstrates how to integrate AgentWatch using the standard OpenAI SDK.
+AgentWatch is a zero-dependency proxy. You simply change the base_url and pass
+governance headers directly.
 
-Install: pip install aw-sdk openai
+Install: pip install openai
 Run:     python examples/basic_usage.py
 """
 
 import os
-from agentwatch import WatchedOpenAI, AgentBudgetExceeded
+from openai import OpenAI
 
-# Drop-in replacement for openai.OpenAI
-client = WatchedOpenAI(
-    api_key=os.environ.get("OPENAI_API_KEY", "sk-mock"),
-    agentwatch_api_key=os.environ.get("AGENTWATCH_API_KEY", "aw_mock"),
-    agentwatch_project="demo",
-    agentwatch_team="engineering",
-    # Every call in this session shares a $0.05 budget ceiling.
-    # Tracked server-side — survives process restarts.
-    agentwatch_session_id="demo-session-001",
-    agentwatch_session_budget_usd=0.05,
-    agentwatch_enforcement_mode=True,
+# 1. Initialize the standard OpenAI client.
+# 2. Point the base_url to the AgentWatch proxy.
+# 3. Use the BYOK (Bring Your Own Key) pattern: pass your AgentWatch token AND your OpenAI key.
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
+    api_key=f"aw_live_demo:{os.environ.get('OPENAI_API_KEY', 'sk-mock')}",
+    default_headers={
+        "x-agentwatch-project": "demo",
+        "x-agentwatch-cache": "true", # Opt-in to edge caching
+        # "x-agentwatch-team": "engineering" # Only needed if using a Global key
+    }
 )
 
-# Simulated agent loop — identical to a real autonomous coding agent
-print("Starting agent loop. Budget: $0.05 per session.\n")
+print("Starting agent loop.\n")
 
-for i in range(10):
+for i in range(3):
     try:
         response = client.chat.completions.create(
             model="gpt-4o-mini",
@@ -36,10 +35,7 @@ for i in range(10):
         )
         print(f"[{i+1}] {response.choices[0].message.content[:80]}...")
 
-    except AgentBudgetExceeded as e:
-        # This is the circuit breaker.
-        # Without AgentWatch, this loop runs until the monthly bill arrives.
-        print(f"\n[BLOCKED] Session budget exceeded at iteration {i+1}.")
-        print(f"  Spent: ${e.spent:.4f} | Limit: ${e.limit:.4f}")
-        print("  AgentWatch prevented runaway cost accumulation.")
+    except Exception as e:
+        print(f"\n[ERROR] Request failed: {e}")
         break
+

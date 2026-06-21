@@ -35,12 +35,15 @@ AgentWatch provides three layers of protection:
 Before any upstream LLM call, the SDK performs a pre-flight check to the AgentWatch edge. If the session's cumulative token cost exceeds the configured limit, the request is blocked instantly and an `AgentBudgetExceeded` exception is raised.
 
 ```python
-from agentwatch import WatchedOpenAI, AgentBudgetExceeded
+from openai import OpenAI
 
-client = WatchedOpenAI(
-    agentwatch_api_key="aw_live_xxx",
-    agentwatch_session_budget_usd=2.00,
-    agentwatch_enforcement_mode=True,
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="aw_live_xxx:sk-proj-yyy",
+    default_headers={
+        "X-AgentWatch-Session-Budget-Usd": "2.00",
+        "X-AgentWatch-Enforcement-Mode": "true"
+    }
 )
 
 try:
@@ -48,8 +51,8 @@ try:
         model="gpt-4o",
         messages=[{"role": "user", "content": "Refactor this module..."}]
     )
-except AgentBudgetExceeded as e:
-    print(f"Blocked: spent ${e.spent:.4f}, limit ${e.limit:.4f}")
+except Exception as e:
+    print(f"Blocked: {e}")
 ```
 
 ### 2. Inline Anomaly Detection
@@ -88,8 +91,8 @@ AgentWatch runs on Cloudflare's global edge infrastructure:
 
 ```
 ┌─────────────┐     ┌──────────────────┐     ┌─────────────┐
-│  Python SDK  │────▶│  Cloudflare Edge  │────▶│  LLM Provider│
-│ (WatchedOpenAI)│   │  (AgentWatch)    │     │  (OpenAI,    │
+│  Any App or  │────▶│  Cloudflare Edge  │────▶│  LLM Provider│
+│  CLI Agent   │   │  (AgentWatch)    │     │  (OpenAI,    │
 └─────────────┘     └──────────────────┘     │   Anthropic) │
                             │                 └─────────────┘
                             │ KV (session state)
@@ -106,4 +109,4 @@ AgentWatch runs on Cloudflare's global edge infrastructure:
 - **[Quickstart](/quickstart)** — Get running in under 2 minutes
 - **[Architecture](/architecture)** — Understand the system design
 - **[Session Budgets](/budgets)** — Configure budget enforcement
-- **[Python SDK](/sdk-python)** — Full SDK reference
+- **[Local & No-Code Agents](/local-agents)** — Use with CLI agents and IDEs

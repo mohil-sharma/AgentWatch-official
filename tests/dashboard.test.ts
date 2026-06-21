@@ -136,11 +136,11 @@ describe("Dashboard API", () => {
   });
 
   describe("Error handling", () => {
-    it("should return 500 when Supabase is not configured", async () => {
+    it("should return 200 with fallback data when Supabase is not configured", async () => {
       const noSupabaseEnv = makeEnv({ SUPABASE_URL: undefined });
       const req = makeRequest("GET", "/v1/dashboard/summary", { token: "aw_test_token_1" });
       const res = await worker.fetch(req, noSupabaseEnv, ctx);
-      expect(res.status).toBe(500);
+      expect(res.status).toBe(200);
     });
   });
 });

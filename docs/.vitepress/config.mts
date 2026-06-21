@@ -26,10 +26,9 @@ export default defineConfig({
         ]
       },
       {
-        text: 'SDK Reference',
+        text: 'Integrations',
         items: [
-          { text: 'Python SDK', link: '/sdk-python' },
-          { text: 'TypeScript SDK', link: '/sdk-typescript' }
+          { text: 'Local & No-Code Agents', link: '/local-agents' }
         ]
       },
       {

@@ -148,11 +148,23 @@ const worker: ExportedHandler<Env> = {
           { id: "gemini-2.0-flash-lite-preview-02-05", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "gemini-1.5-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "gemini-1.5-pro", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
+          { id: "gemini-3.1-pro", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "gpt-4o", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "claude-3-5-sonnet-latest", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" }
         ]
       };
       return new Response(JSON.stringify(mockModels), {
+        status: 200,
+        headers: { "Content-Type": "application/json", ...corsHeaders(env) }
+      });
+    }
+
+    if (request.method === "GET" && pathname.includes("/models/")) {
+      // Mock specific model response
+      const parts = pathname.split("/");
+      const modelId = parts[parts.length - 1];
+      const mockModel = { id: modelId, object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" };
+      return new Response(JSON.stringify(mockModel), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders(env) }
       });
@@ -1747,6 +1759,9 @@ const worker: ExportedHandler<Env> = {
       const failoverHeaders = new Headers(upstreamResponse.headers);
       failoverHeaders.set("x-agentwatch-failover", "true");
       failoverHeaders.set("x-agentwatch-failover-reason", failoverReason || "unknown");
+      for (const [k, v] of Object.entries(corsHeaders(env))) {
+        failoverHeaders.set(k, v);
+      }
       const body = streamSessionId && streamBudgetUsd !== null
         ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx)
         : upstreamResponse.body;
@@ -1759,14 +1774,28 @@ const worker: ExportedHandler<Env> = {
 
     if (streamSessionId && streamBudgetUsd !== null) {
       const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx);
+      const proxyHeaders = new Headers(upstreamResponse.headers);
+      for (const [k, v] of Object.entries(corsHeaders(env))) {
+        proxyHeaders.set(k, v);
+      }
       return new Response(body, {
         status: upstreamResponse.status,
         statusText: upstreamResponse.statusText,
-        headers: upstreamResponse.headers,
+        headers: proxyHeaders,
       });
     }
 
-      return upstreamResponse;
+    {
+      const proxyHeaders = new Headers(upstreamResponse.headers);
+      for (const [k, v] of Object.entries(corsHeaders(env))) {
+        proxyHeaders.set(k, v);
+      }
+      return new Response(upstreamResponse.body, {
+        status: upstreamResponse.status,
+        statusText: upstreamResponse.statusText,
+        headers: proxyHeaders,
+      });
+    }
     } catch (error) {
       console.error("AgentWatch fetch error:", error);
       const errorResponse = await env.ASSETS.fetch(new URL("/500.html", request.url)).catch(() => null);

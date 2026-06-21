@@ -1,19 +1,61 @@
 ---
 ---
-<section id="cta" class="relative z-10 py-20 md:py-28 px-5 md:px-6">
-    <div class="max-w-3xl mx-auto text-center">
-        <div class="reveal glass rounded-lg p-8 md:p-12 relative overflow-hidden parallax-slow" data-parallax="0.03">
-            <div class="cta-glow"></div>
-            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[400px] h-[200px] rounded-full blur-[100px]" style="background:rgba(88,166,255,0.08);"></div>
-            <div class="absolute bottom-0 left-1/4 w-[200px] h-[100px] rounded-full blur-[80px]" style="background:rgba(188,140,255,0.05);"></div>
-            <div class="relative z-10">
-                <h2 class="text-[1.6rem] sm:text-[2rem] md:text-[2.4rem] font-black tracking-tight mb-4">Ready to stop <span class="gradient-text">runaway agents?</span></h2>
-                <p class="text-[15px] text-[var(--text-dim)] mb-8 max-w-md mx-auto">Start your 48-hour free audit. No credit card required. See exactly how many tokens your agents are burning.</p>
-                <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <button onclick="openModal('accessModal','free_audit')" class="btn-primary" data-cursor-hover>Start Free Audit →</button>
-                    <a href="mailto:mohil.sharma@agent-watch.dev?subject=Sales%20Inquiry%20-%20AgentWatch" class="btn-secondary" data-cursor-hover>Talk to Sales</a>
+<section id="cta" class="relative z-10 py-20 md:py-28 px-5 md:px-6 overflow-hidden">
+    <!-- Aurora gradient background -->
+    <div class="absolute inset-0 pointer-events-none" style="overflow:hidden;">
+        <div class="cta-aurora-1"></div>
+        <div class="cta-aurora-2"></div>
+        <div class="cta-aurora-3"></div>
+    </div>
+    
+    <div class="max-w-5xl mx-auto relative z-10">
+        <div class="reveal glass rounded-2xl p-8 md:p-12 relative overflow-hidden" style="border-color:rgba(88,166,255,0.15);">
+            <!-- Dot grid pattern -->
+            <div class="absolute inset-0 pointer-events-none" style="background-image:radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);background-size:24px 24px;"></div>
+            <div class="pricing-glow"></div>
+            
+            <div class="grid md:grid-cols-2 gap-10 items-center relative z-10">
+                <!-- Left: Copy + CTAs -->
+                <div>
+                    <h2 class="text-[1.6rem] sm:text-[2rem] md:text-[2.4rem] font-black tracking-tight mb-4 leading-tight">Stop paying for runaway agents. <span class="text-white">Start for free.</span></h2>
+                    <p class="text-[15px] text-[var(--text-dim)] mb-8 max-w-md">2 minutes to integrate. No SDK. No credit card. Just change your base URL and ship with confidence.</p>
+                    <div class="flex flex-col sm:flex-row gap-3">
+                        <a href="/login" class="btn-primary btn-glow-pulse magnetic-btn" data-cursor-hover>
+                            Get Your API Key
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                        </a>
+                        <a href="https://docs.agent-watch.dev" class="btn-secondary magnetic-btn" data-cursor-hover>Read the Docs</a>
+                    </div>
+                </div>
+                <!-- Right: Mini terminal -->
+                <div class="terminal-block">
+                    <div class="terminal-header">
+                        <div class="flex items-center gap-1.5">
+                            <div class="terminal-dot" style="background:#FF5F57;"></div>
+                            <div class="terminal-dot" style="background:#FEBC2E;"></div>
+                            <div class="terminal-dot" style="background:#28C840;"></div>
+                        </div>
+                        <span class="text-[10px] text-[var(--text-muted)]">quickstart.py</span>
+                    </div>
+                    <div class="terminal-body" style="padding:14px;">
+                        <pre style="margin:0;white-space:pre;font-size:12px;line-height:1.8;"><span style="color:var(--purple);">from</span> openai <span style="color:var(--purple);">import</span> <span style="color:var(--blue);">OpenAI</span>
+
+client = <span style="color:var(--blue);">OpenAI</span>(
+    <span style="color:var(--text-dim);">base_url</span>=<span style="color:var(--green);">"https://api.agent-watch.dev/v1"</span>,
+    <span style="color:var(--text-dim);">api_key</span>=<span style="color:var(--green);">"aw_live_...:sk-proj-..."</span>
+)
+<span style="color:var(--text-muted);"># That's it. Budget enforced.</span></pre>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </section>
+
+<style>
+    .cta-aurora-1 { position: absolute; width: 600px; height: 600px; border-radius: 50%; background: radial-gradient(circle, rgba(88,166,255,0.08) 0%, transparent 70%); top: -200px; left: -100px; animation: auroraFloat1 8s ease-in-out infinite; }
+    .cta-aurora-2 { position: absolute; width: 500px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(188,140,255,0.06) 0%, transparent 70%); bottom: -150px; right: -100px; animation: auroraFloat2 10s ease-in-out infinite; }
+    .cta-aurora-3 { position: absolute; width: 400px; height: 400px; border-radius: 50%; background: radial-gradient(circle, rgba(57,210,192,0.05) 0%, transparent 70%); top: 50%; left: 50%; transform: translate(-50%,-50%); animation: auroraFloat1 12s ease-in-out infinite 2s; }
+    @keyframes auroraFloat1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-20px) scale(1.1); } }
+    @keyframes auroraFloat2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-20px,15px) scale(1.05); } }
+</style>

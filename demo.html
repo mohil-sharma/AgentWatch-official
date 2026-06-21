@@ -610,78 +610,8 @@
             .catch(() => { document.getElementById('lastUpdated').textContent = 'Refresh failed'; });
     }
 
-    async function payWithRazorpay() {
-        const amountUsd = 99; // Hardcoded for Pro Plan
-        
-        const statusEl = document.getElementById('paymentStatus');
-        statusEl.textContent = 'Initializing payment...';
-        statusEl.style.color = 'var(--text-dim)';
-        
-        // Convert USD to INR (approx 83) and then to paise
-        const amountPaise = Math.round(amountUsd * 83 * 100);
-
-        try {
-            const resp = await fetch('/v1/payments/create-order', {
-                method: 'POST',
-                headers: {
-                    'Authorization': 'Bearer ' + AUTH_KEY,
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify({ amount: amountPaise, currency: 'INR' })
-            });
-
-            if (!resp.ok) throw new Error(await resp.text());
-            const data = await resp.json();
-
-            const options = {
-                "key": data.key_id,
-                "amount": data.amount,
-                "currency": data.currency,
-                "name": "AgentWatch",
-                "description": "Pro Subscription ($99/mo)",
-                "order_id": data.order_id,
-                "handler": async function (response) {
-                    statusEl.textContent = 'Verifying payment...';
-                    try {
-                        const verifyResp = await fetch('/v1/payments/verify', {
-                            method: 'POST',
-                            headers: {
-                                'Authorization': 'Bearer ' + AUTH_KEY,
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({
-                                razorpay_payment_id: response.razorpay_payment_id,
-                                razorpay_order_id: response.razorpay_order_id,
-                                razorpay_signature: response.razorpay_signature
-                            })
-                        });
-                        
-                        if (!verifyResp.ok) throw new Error(await verifyResp.text());
-                        
-                        statusEl.textContent = 'Payment successful! Credits added.';
-                        statusEl.style.color = 'var(--green)';
-                    } catch (err) {
-                        statusEl.textContent = 'Payment verification failed: ' + err.message;
-                        statusEl.style.color = 'var(--red)';
-                    }
-                },
-                "theme": {
-                    "color": "#58A6FF"
-                }
-            };
-            
-            const rzp = new window.Razorpay(options);
-            rzp.on('payment.failed', function (response){
-                statusEl.textContent = 'Payment failed: ' + response.error.description;
-                statusEl.style.color = 'var(--red)';
-            });
-            rzp.open();
-            statusEl.textContent = 'Waiting for payment...';
-
-        } catch (err) {
-            statusEl.textContent = 'Failed to create order: ' + err.message;
-            statusEl.style.color = 'var(--red)';
-        }
+    window.payWithRazorpay = async function() {
+        alert('Billing and payments are disabled in demo mode.');
     }
 
     if (AUTH_KEY) {

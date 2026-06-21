@@ -4,7 +4,7 @@ import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 ---
 
-<Base title="About Us | AgentWatch" description="Learn about AgentWatch - proactive LLM governance for enterprise teams.">
+<Base title="About Us | AgentWatch" description="How AgentWatch stops AI agents from burning your budget — before it happens.">
     <Nav />
     <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6">
         <div class="max-w-3xl mx-auto">
@@ -13,43 +13,34 @@ import Footer from '../components/Footer.astro';
 
             <div class="space-y-8 text-[15px] text-[var(--text-dim)] leading-relaxed">
                 <section>
-                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">Our Mission</h2>
-                    <p>We believe autonomous AI agents will transform how businesses operate. But with great power comes great financial risk. AgentWatch exists to give engineering teams the confidence to deploy agents at scale—knowing their budgets are protected.</p>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">Why We Built This</h2>
+                    <p>We watched a single agent burn $8,000 in 4 hours. No monitoring tool caught it in time. We built the tool that stops it before it starts.</p>
                 </section>
 
                 <section>
                     <h2 class="text-lg font-bold text-[var(--text)] mb-3">The Problem</h2>
-                    <p>When LLM agents get stuck in recursive loops, they don't fail gracefully—they fail exponentially. A single stuck agent can burn thousands of dollars in minutes. Traditional monitoring tools report the damage <em>after</em> it happens. We built AgentWatch to prevent it from happening in the first place.</p>
+                    <p>LLM agents don't fail gracefully. They fail exponentially. A recursive loop can burn through your entire monthly API budget in a single afternoon. Traditional monitoring shows you the damage after it happens. AgentWatch prevents it from happening.</p>
                 </section>
 
                 <section>
-                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">Our Approach</h2>
-                    <p>AgentWatch sits at the edge, between your application and LLM providers. We enforce budget constraints <strong class="text-[var(--text)]">before</strong> API calls are made, detect anomalous behavior in real-time, and fail open when our infrastructure has issues—so your uptime is never at risk.</p>
-                </section>
-
-                <section>
-                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">Built on Cloudflare</h2>
-                    <p>AgentWatch runs on Cloudflare's global edge infrastructure, giving us sub-millisecond latency for budget checks worldwide. Our architecture is designed for reliability with built-in redundancy across 300+ data centers.</p>
+                    <h2 class="text-lg font-bold text-[var(--text)] mb-3">What We Do</h2>
+                    <p>AgentWatch is a budget enforcement layer. It sits between your application and LLM providers, checking every request against your session budget. If the limit is hit, the call is blocked. That's it. No complex dashboards, no SDK to learn, no vendor lock-in.</p>
                 </section>
 
                 <section class="glass rounded-xl p-6 md:p-8">
                     <h2 class="text-lg font-bold text-[var(--text)] mb-4">By the Numbers</h2>
-                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div class="text-center">
-                            <div class="text-2xl font-black text-[var(--cyan)]">&lt;1ms</div>
-                            <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Latency</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-2xl font-black text-[var(--blue)]">300+</div>
-                            <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Edge Locations</div>
-                        </div>
-                        <div class="text-center">
-                            <div class="text-2xl font-black text-[var(--green)]">99.9%</div>
-                            <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Uptime</div>
-                        </div>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
                         <div class="text-center">
                             <div class="text-2xl font-black text-[var(--purple)]">$0</div>
                             <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Runaway Spend</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-black text-[var(--cyan)]">Under 1ms</div>
+                            <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Latency Added</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-black text-[var(--green)]">Fail-Open</div>
+                            <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">If We Go Down</div>
                         </div>
                     </div>
                 </section>
@@ -58,7 +49,7 @@ import Footer from '../components/Footer.astro';
                     <h2 class="text-lg font-bold text-[var(--text)] mb-3">Contact</h2>
                     <p>Have questions? We'd love to hear from you.</p>
                     <div class="mt-4 flex flex-col sm:flex-row gap-3">
-                        <a href="mailto:mohil.sharma@agent-watch.dev" class="btn-primary">Email Us →</a>
+                        <a href="mailto:hello@agent-watch.dev" class="btn-primary">Email Us →</a>
                         <a href="https://docs.agent-watch.dev" class="btn-secondary">Read Documentation</a>
                     </div>
                 </section>

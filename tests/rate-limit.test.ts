@@ -72,7 +72,7 @@ describe("Rate Limiting", () => {
     let tenantBCount = 0;
     env.RATE_LIMITER = {
       limit: vi.fn(async ({ key }: { key: string }) => {
-        if (key === "tenant_a") {
+        if (key.startsWith("tenant_a")) {
           tenantACount++;
           return { success: tenantACount <= 1 };
         }
@@ -100,9 +100,9 @@ describe("Rate Limiting", () => {
     };
     await call("/v1/budget-check?session_id=s1&limit_usd=1", { token: "aw_test_token_1" });
     await call("/v1/budget-check?session_id=s1&limit_usd=1", { token: "aw_test_token_2" });
-    // Each call should use its own tenant key
-    expect(limitCalls[0]).toBe("tenant_a");
-    expect(limitCalls[1]).toBe("tenant_b");
+    // Each call should use its own tenant key (includes :team suffix)
+    expect(limitCalls[0]).toMatch(/^tenant_a/);
+    expect(limitCalls[1]).toMatch(/^tenant_b/);
   });
 
   it("should bypass rate limiting for /healthz", async () => {

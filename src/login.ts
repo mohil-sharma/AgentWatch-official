@@ -10,8 +10,8 @@ export const loginHtml = `<!DOCTYPE html>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
         :root {
             --bg: #080A12; --surface: #0D1117; --surface-2: #111820;
-            --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
-            --text: #E6EDF3; --text-dim: #7D8590; --text-muted: #484F58;
+            --border: rgba(255,255,255,0.07); --border-hover: rgba(255,255,255,0.14);
+            --text: #E6EDF3; --text-dim: #8B949E; --text-muted: #484F58;
             --blue: #58A6FF; --purple: #BC8CFF; --green: #3FB950;
             --red: #F85149; --cyan: #39D2C0;
         }
@@ -22,24 +22,37 @@ export const loginHtml = `<!DOCTYPE html>
             overflow: hidden;
         }
         .login-container {
-            width: 100%; max-width: 400px; padding: 20px; position: relative; z-index: 1;
+            width: 100%; max-width: 800px; padding: 20px; position: relative; z-index: 1;
         }
-        .login-card {
+        .login-split {
+            display: flex; flex-direction: column; md:flex-direction: row; gap: 0;
             background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-            padding: 40px 32px; position: relative; overflow: hidden;
+            position: relative; overflow: hidden;
         }
-        .login-card::before {
+        @media (min-width: 768px) {
+            .login-split { flex-direction: row; }
+            .login-split > div { flex: 1; }
+        }
+        .login-split::before {
             content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
             background: linear-gradient(90deg, transparent, var(--blue), var(--purple), transparent);
+            z-index: 2;
         }
-        .logo { text-align: center; margin-bottom: 32px; }
+        .login-section { padding: 40px 32px; display: flex; flex-direction: column; justify-content: center; }
+        .signup-section { background: rgba(255,255,255,0.02); border-left: 1px solid var(--border); }
+        @media (max-width: 767px) {
+            .signup-section { border-left: none; border-top: 1px solid var(--border); }
+        }
+        
+        .logo { text-align: left; margin-bottom: 24px; }
         .logo-icon {
-            width: 48px; height: 48px; margin: 0 auto 16px;
+            width: 48px; height: 48px; margin-bottom: 16px;
             background: rgba(88,166,255,0.08); border: 1px solid rgba(88,166,255,0.15);
             border-radius: 12px; display: flex; align-items: center; justify-content: center;
         }
         .logo h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 4px; }
         .logo p { font-size: 13px; color: var(--text-muted); }
+        
         .form-group { margin-bottom: 20px; }
         .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text-dim); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
         .form-input {
@@ -49,19 +62,29 @@ export const loginHtml = `<!DOCTYPE html>
         }
         .form-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(88,166,255,0.1); }
         .form-input::placeholder { color: var(--text-muted); }
+        
         .btn-primary {
             width: 100%; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 600;
             border: none; cursor: pointer; transition: all 0.2s;
-            background: var(--blue); color: #000;
+            background: var(--blue); color: #000; text-align: center; display: inline-block; text-decoration: none;
         }
         .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
         .btn-primary:active { transform: translateY(0); }
         .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        
+        .btn-secondary {
+            width: 100%; padding: 12px; border-radius: 8px; font-size: 14px; font-weight: 600;
+            border: 1px solid var(--border); cursor: pointer; transition: all 0.2s;
+            background: transparent; color: var(--text); text-align: center; display: inline-block; text-decoration: none;
+        }
+        .btn-secondary:hover { background: rgba(255,255,255,0.05); }
+        
         .error-msg {
             font-size: 13px; color: var(--red); margin-top: 12px; text-align: center;
             display: none;
         }
         .error-msg.visible { display: block; }
+        
         .footer-links {
             text-align: center; margin-top: 24px; font-size: 12px; color: var(--text-muted);
         }
@@ -107,6 +130,10 @@ export const loginHtml = `<!DOCTYPE html>
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
         }
+        
+        .signup-feature-list { list-style: none; margin: 20px 0; padding: 0; }
+        .signup-feature-list li { font-size: 13px; color: var(--text-dim); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        .signup-feature-list li svg { color: var(--blue); }
     </style>
 </head>
 <body>
@@ -114,52 +141,100 @@ export const loginHtml = `<!DOCTYPE html>
     <div class="bg-glow bg-glow-2"></div>
 
     <div class="login-container">
-        <div class="login-card">
-            <div class="logo">
-                <div class="logo-icon">
-                    <svg width="24" height="24" viewBox="0 0 120 120" fill="none">
-                        <path d="M60 12L18 30v24c0 24 17 40 42 48 25-8 42-24 42-48V30L60 12z" fill="rgba(88,166,255,0.15)" stroke="rgba(88,166,255,0.6)" stroke-width="2" stroke-linejoin="round"/>
-                        <circle cx="60" cy="58" r="7" fill="rgba(88,166,255,0.6)"/>
-                        <circle cx="60" cy="58" r="3.5" fill="#080A12"/>
-                    </svg>
-                </div>
-                <h1>AgentWatch</h1>
-                <p>Sign in with your API key</p>
-            </div>
-
-            <form id="loginForm" onsubmit="return handleLogin(event)">
-                <div class="form-group">
-                    <label class="form-label" for="apiKey">API Key</label>
-                    <div class="input-wrapper">
-                        <input type="password" id="apiKey" class="form-input" placeholder="aw_live_..." autocomplete="off" spellcheck="false">
-                        <button type="button" class="toggle-vis" onclick="toggleKeyVisibility()" aria-label="Toggle key visibility">
-                            <span id="eyeIcon">👁</span>
-                        </button>
+        <div class="login-split">
+            <!-- Left Side: Sign In -->
+            <div class="login-section">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <div style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
+                            <svg width="28" height="28" viewBox="0 0 100 100" fill="white">
+                                <path d="M50 12 L64 40 L36 40 Z"/>
+                                <path d="M15 48 L48 48 L50 52 L52 48 L85 48 L85 60 L74 60 L86 84 L70 84 L58 60 L42 60 L30 84 L14 84 L26 60 L15 60 Z"/>
+                            </svg>
+                        </div>
                     </div>
+                    <h1>Agent<span style="color:var(--blue);">Watch</span></h1>
+                    <p>Sign in to your control plane</p>
                 </div>
-                <button type="submit" id="submitBtn" class="btn-primary">Sign In</button>
-                <div id="errorMsg" class="error-msg">Invalid API key or connection failed</div>
-            </form>
 
-            <div class="footer-links">
-                <a href="/">Home</a>
-                <span>·</span>
-                <a href="https://docs.agent-watch.dev">Docs</a>
-                <span>·</span>
-                <a href="/#pricing">Request Access</a>
+                <form id="authForm" onsubmit="return handleAuth(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email</label>
+                        <input type="email" id="email" class="form-input" placeholder="you@company.com" required autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="input-wrapper">
+                            <input type="password" id="password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
+                            <button type="button" class="toggle-vis" onclick="toggleKeyVisibility()" aria-label="Toggle visibility">
+                                <span id="eyeIcon">👁</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" id="submitBtn" class="btn-primary">Sign In</button>
+                    <div id="errorMsg" class="error-msg">Invalid email or password</div>
+                    <div class="footer-links" style="margin-top: 16px;">
+                        <a href="#" id="toggleModeBtn" onclick="toggleAuthMode(event)">Need an account? Sign up</a>
+                    </div>
+                </form>
             </div>
+            
+            <!-- Right Side: Features -->
+            <div class="login-section signup-section">
+                <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px;">Welcome to AgentWatch</h2>
+                <p style="font-size: 14px; color: var(--text-dim); line-height: 1.5; margin-bottom: 16px;">
+                    AgentWatch is currently in early access. Secure your LLM agents with zero latency.
+                </p>
+                
+                <ul class="signup-feature-list">
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> 100K Tokens Free</li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching</li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Budget Enforcement</li>
+                </ul>
+                
+                <a href="/demo" class="btn-secondary">View Live Demo</a>
+            </div>
+        </div>
+
+        <div class="footer-links">
+            <a href="/">Home</a>
+            <span>·</span>
+            <a href="https://docs.agent-watch.dev">Docs</a>
         </div>
     </div>
 
     <script>
     // Check if already logged in
-    const existingKey = sessionStorage.getItem('agentwatch_key');
+    const existingKey = localStorage.getItem('agentwatch_key');
     if (existingKey) {
         window.location.href = '/v1/dashboard';
     }
 
+    let isSignup = false;
+
+    function toggleAuthMode(e) {
+        e.preventDefault();
+        isSignup = !isSignup;
+        const btn = document.getElementById('submitBtn');
+        const toggleBtn = document.getElementById('toggleModeBtn');
+        const title = document.querySelector('.logo p');
+        const errorEl = document.getElementById('errorMsg');
+        
+        errorEl.classList.remove('visible');
+        
+        if (isSignup) {
+            btn.textContent = 'Create Account';
+            toggleBtn.textContent = 'Already have an account? Sign in';
+            title.textContent = 'Create your tenant namespace';
+        } else {
+            btn.textContent = 'Sign In';
+            toggleBtn.textContent = 'Need an account? Sign up';
+            title.textContent = 'Sign in to your control plane';
+        }
+    }
+
     function toggleKeyVisibility() {
-        const input = document.getElementById('apiKey');
+        const input = document.getElementById('password');
         const icon = document.getElementById('eyeIcon');
         if (input.type === 'password') {
             input.type = 'text';
@@ -170,36 +245,41 @@ export const loginHtml = `<!DOCTYPE html>
         }
     }
 
-    async function handleLogin(e) {
+    async function handleAuth(e) {
         e.preventDefault();
-        const val = document.getElementById('apiKey').value.trim();
-        if (!val) return false;
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value.trim();
+        if (!email || !password) return false;
 
         const btn = document.getElementById('submitBtn');
         const errorEl = document.getElementById('errorMsg');
         const origText = btn.textContent;
 
-        btn.innerHTML = '<span class="spinner"></span> Verifying...';
+        btn.innerHTML = '<span class="spinner"></span> ' + (isSignup ? 'Creating...' : 'Authenticating...');
         btn.disabled = true;
         errorEl.classList.remove('visible');
 
         try {
-            const resp = await fetch('/v1/dashboard/summary?days=1', {
-                headers: { 'Authorization': 'Bearer ' + val }
+            const endpoint = isSignup ? '/v1/auth/signup' : '/v1/auth/login';
+            const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
             });
 
             if (!resp.ok) {
-                errorEl.textContent = resp.status === 401
-                    ? 'Invalid API key. Check your key and try again.'
-                    : 'Connection failed. Please try again.';
+                const errData = await resp.json().catch(() => ({}));
+                errorEl.textContent = errData.error || (isSignup ? 'Failed to create account.' : 'Invalid email or password.');
                 errorEl.classList.add('visible');
                 btn.textContent = origText;
                 btn.disabled = false;
                 return false;
             }
 
+            const data = await resp.json();
+            
             // Success — store key and redirect
-            sessionStorage.setItem('agentwatch_key', val);
+            localStorage.setItem('agentwatch_key', data.rawToken);
             window.location.href = '/v1/dashboard';
 
         } catch (err) {
@@ -212,7 +292,7 @@ export const loginHtml = `<!DOCTYPE html>
     }
 
     // Focus the input on load
-    document.getElementById('apiKey').focus();
+    document.getElementById('email').focus();
     </script>
 </body>
 </html>`;

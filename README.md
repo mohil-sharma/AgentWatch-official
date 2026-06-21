@@ -28,9 +28,13 @@ Developers define a budget ceiling (e.g., `$2.00`) per session. Before any upstr
 
 A rolling window of the last 5 iterations is maintained for every active session. If three consecutive iterations show `>1.4x` prompt growth — the hallmark of a context-appending loop — an alert is fired asynchronously via Slack webhook, adding zero latency to the critical API path.
 
+### Edge Prompt Caching
+
+AgentWatch caches upstream LLM responses directly at the Cloudflare Edge. Identical requests bypass the provider entirely, eliminating redundant token costs and dropping response times to single-digit milliseconds.
+
 ### Zero-Latency Proxying
 
-The hot path handles only authentication, routing, and credential management. Payload logging and risk scanning are offloaded to the Async Telemetry Pipeline. The client receives the provider's response immediately.
+The hot path handles only authentication, routing, caching, and credential management. Payload logging and risk scanning are offloaded to the Async Telemetry Pipeline. The client receives the provider's response immediately.
 
 ## Quick Start
 
@@ -145,6 +149,8 @@ AgentWatch acts as a unified proxy. We support two key management architectures:
 | Groq | Supported |
 | xAI (Grok) | Supported |
 | Gemini | Supported |
+| Azure OpenAI | Supported |
+| AWS Bedrock | Supported |
 
 ## Architecture & Privacy
 
@@ -206,13 +212,20 @@ The budget check uses a conservative blended rate of **$3 per million tokens** f
 
 For models cheaper than the blended rate, budget enforcement will trigger earlier than the actual dollar spend. This is by design — it is safer to over-enforce than under-enforce. If precise per-model pricing is required, use AgentWatch Cloud (managed tier).
 
+### Client Pre-flight Checks (OpenAI Compatible)
+
+Some OpenAI-compatible clients and VS Code extensions (like **Cline**) make pre-flight metadata requests (e.g., `GET /v1/models` or `GET /v1/models/{modelId}`) before initiating a chat completion.
+
+- **Issue:** Upstream providers like Google's Gemini OpenAI-compatibility layer do not always support these metadata endpoints, which can cause clients to fail with a `404 status code (no body)` error even if the chat completion itself works perfectly.
+- **Solution:** The AgentWatch proxy intercepts and explicitly mocks these `/models` and `/models/{model_id}` endpoints. It returns a standard HTTP 200 OK with valid model JSON metadata, allowing strict clients to bypass their pre-flight checks seamlessly and proceed to proxying the actual `POST /chat/completions` request.
+
 ## Pricing
 
-| Plan | Price | Projects | Features |
-|------|-------|----------|----------|
-| Starter | $299/mo | 1 | Unlimited sessions, weekly reports |
-| Growth | $699/mo | 5 | Advanced anomaly rules, Slack alerts |
-| Scale | $1,499/mo | Unlimited | SOC 2 exports, priority support |
+| Plan | Price | Features |
+|------|-------|----------|
+| Free Tier | $0/mo | Up to 100,000 requests / mo, Budget enforcement |
+| Pro Plan | $99/mo | Up to 500,000 requests / mo, Edge Caching, Failover |
+| Enterprise | Custom | Unlimited, BYOC, SOC 2 exports, Priority support |
 
 ## AgentWatch Cloud
 
@@ -266,4 +279,4 @@ MIT License. See [LICENSE](LICENSE).
 
 ## Contact
 
-mohil.sharma@agent-watch.dev
+hello@agent-watch.dev

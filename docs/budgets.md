@@ -13,22 +13,26 @@ Session budgets protect individual agent runs by setting a per-session USD ceili
 
 ### How It Works
 
-1. Developer sets `agentwatch_session_budget_usd` when initializing the client
-2. Before each API call, the SDK checks cumulative token spend against the limit
-3. If exceeded, the request is blocked and `AgentBudgetExceeded` is raised
-4. The upstream LLM provider is never billed for blocked requests
+Because AgentWatch is zero-dependency, you configure budgets by passing custom headers with your standard HTTP request.
+
+1. You pass `X-AgentWatch-Session-Budget-Usd` as an extra header.
+2. Before each API call, the Edge Proxy checks cumulative token spend against the limit.
+3. If exceeded, the request is blocked and returns an HTTP `402 Payment Required` error.
+4. The upstream LLM provider is never billed for blocked requests.
 
 ### Configuration
 
 ```python
-from agentwatch import WatchedOpenAI, AgentBudgetExceeded
+from openai import OpenAI
 
-client = WatchedOpenAI(
-    api_key="your-openai-key",
-    agentwatch_api_key="aw_live_xxx",
-    agentwatch_session_id="ci-run-123",
-    agentwatch_session_budget_usd=2.00,
-    agentwatch_enforcement_mode=True,
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="aw_live_xxx:sk-proj-yyy",
+    default_headers={
+        "X-AgentWatch-Session-Id": "ci-run-123",
+        "X-AgentWatch-Session-Budget-Usd": "2.00",
+        "X-AgentWatch-Enforcement-Mode": "true"
+    }
 )
 
 try:
@@ -36,9 +40,9 @@ try:
         model="gpt-4o",
         messages=[{"role": "user", "content": "Refactor this module..."}]
     )
-except AgentBudgetExceeded as e:
-    print(f"Blocked at iteration {e.session_id}")
-    print(f"Spent: ${e.spent:.4f} | Limit: ${e.limit:.4f}")
+except Exception as e:
+    # Handles 402 Payment Required
+    print(f"Blocked: {e}")
 ```
 
 ### Token Cost Estimation
@@ -58,7 +62,7 @@ For models cheaper than the blended rate, enforcement triggers earlier than actu
 Session state is stored in Cloudflare KV with a 24-hour TTL. This means:
 
 - Session budgets survive process restarts
-- Multiple SDK instances with the same session_id share state
+- Multiple scripts passing the same session ID share state
 - Sessions expire after 24 hours of inactivity
 
 ## Team Budgets
@@ -67,57 +71,33 @@ Team budgets allow administrators to cap total spend across all models and envir
 
 ### Setting the Budget
 
-Use the Admin API to assign monthly budgets:
+You can set team budgets directly in the AgentWatch Dashboard under the "Teams & Budgets" tab.
 
-```bash
-curl -X POST https://agent-watch.dev/v1/teams/budgets \
-  -H "Authorization: Bearer aw_live_xxx" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "team": "backend-engineers",
-    "monthly_budget_usd": 500.00,
-    "alert_threshold_pct": 80,
-    "hard_stop": true
-  }'
-```
+1. **Create the Team:** Click "+ Create Team" to register your team.
+2. **Set the Budget:** Assign a monthly USD cap and alert thresholds.
+3. **Generate a Developer Key:** In the "Access Control" tab, generate a key strictly assigned to your team.
 
 ### Enforcing Team Budgets
 
-Pass the team name in your SDK configuration:
+Because the Developer Key is strictly bound to the team on the backend, **no code changes are required** by the developer. The proxy automatically maps the usage to the team's budget based on the key used.
 
 ```python
-client = WatchedOpenAI(
-    agentwatch_api_key="aw_live_xxx",
-    agentwatch_team="backend-engineers",
-    ...
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="aw_live_xxx:sk-proj-yyy"
+    # No team headers needed! The proxy knows the team from the aw_live_xxx key.
 )
 ```
 
-### Hard Stop vs Alert-Only
+*(Note: If you are using a "Global" key not assigned to any specific team, you can dynamically attribute spend by passing the `"X-AgentWatch-Team": "team-name"` default header.)*
+
 
 | Mode | Behavior |
 |------|----------|
 | `hard_stop: true` | Requests blocked when team budget exceeded (403) |
 | `hard_stop: false` | Alert logged but requests proceed |
-
-### Checking Team Spend
-
-```bash
-curl -H "Authorization: Bearer aw_live_xxx" \
-  "https://agent-watch.dev/v1/teams/budget-check?team=backend-engineers"
-```
-
-Response:
-```json
-{
-  "team": "backend-engineers",
-  "monthly_budget_usd": 500.00,
-  "current_spend": 342.50,
-  "pct_used": 68.5,
-  "hard_stop": true,
-  "status": "ok"
-}
-```
 
 ## Budget Hierarchy
 

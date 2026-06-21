@@ -2,7 +2,7 @@ name = "agentwatch-edge-proxy"
 main = "src/index.ts"
 compatibility_date = "2026-06-09"
 
-assets = { directory = "./assets", binding = "ASSETS" }
+assets = { directory = "./assets", binding = "ASSETS", run_worker_first = true }
 
 # Set these with `wrangler secret put`:
 # - SUPABASE_URL
@@ -11,6 +11,9 @@ assets = { directory = "./assets", binding = "ASSETS" }
 # - SUPABASE_SERVICE_ROLE_KEY
 # - RESEND_API_KEY
 # - TENANT_TOKEN_MAP
+# - AZURE_OPENAI_API_KEY
+# - AWS_ACCESS_KEY_ID
+# - AWS_SECRET_ACCESS_KEY
 # - FALLBACK_OPENAI_API_KEY (used as feature toggle for provider failover routing)
 # - FALLBACK_ANTHROPIC_API_KEY
 
@@ -20,7 +23,7 @@ crons = ["0 8 * * 1"]
 [vars]
 ANTHROPIC_VERSION = "2023-06-01"
 REPORT_FROM_EMAIL = "reports@agent-watch.dev"
-REPORT_RECIPIENT_MAP = "{\"client_01\":\"mohilsharma007@gmail.com\"}"
+REPORT_RECIPIENT_MAP = "{\"client_01\":\"your_email@company.com\"}"
 TENANT_TOKEN_MAP = "{\"aw_live_8f7d9a2c3b4e5f6d7e8f9a0b1c2d3e4f\":\"client_01\"}"
 # ADMIN_SECRET must be set via: wrangler secret put ADMIN_SECRET
 
@@ -28,9 +31,17 @@ TENANT_TOKEN_MAP = "{\"aw_live_8f7d9a2c3b4e5f6d7e8f9a0b1c2d3e4f\":\"client_01\"}
 name = "SESSION_TRACKER"
 class_name = "SessionTracker"
 
+[[durable_objects.bindings]]
+name = "TENANT_BALANCE"
+class_name = "TenantBalance"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["SessionTracker"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["TenantBalance"]
 
 [[unsafe.bindings]]
 name = "RATE_LIMITER"

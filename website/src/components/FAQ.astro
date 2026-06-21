@@ -2,35 +2,43 @@
 const faqs = [
   {
     question: "What is AgentWatch?",
-    answer: "AgentWatch is a proactive LLM governance platform that prevents runaway agent loops from burning your budget. It sits between your application and LLM providers (OpenAI, Anthropic) to enforce budget constraints before API calls are made."
+    answer: "The spending limit on your AI credit card. AgentWatch sits between your app and LLM providers. When an agent tries to spend more than its session budget, the call is blocked — before it happens."
   },
   {
     question: "How does budget enforcement work?",
-    answer: "Before any LLM API call is made, the AgentWatch edge proxy performs a synchronous pre-flight check. If the session's cumulative token cost exceeds your configured budget ceiling, the call is blocked and a 402 Payment Required response is returned. This happens in sub-millisecond time."
+    answer: "Every request goes through a synchronous budget check. If the session has exceeded its dollar ceiling, AgentWatch returns a 402 and blocks the call. This happens in under a millisecond."
   },
   {
     question: "What happens if AgentWatch goes down?",
-    answer: "AgentWatch operates on a fail-open architecture. If our infrastructure experiences downtime, budget checks silently fail open, allowing your API calls to proceed normally. Our uptime will never cause a hard outage for your production traffic."
+    answer: "Your traffic passes through. AgentWatch fails open — meaning if we have an issue, your API calls proceed normally. We will never be the cause of your downtime."
   },
   {
-    question: "How does anomaly detection work?",
-    answer: "AgentWatch maintains a rolling window of the last 5 iterations for every active session. It calculates the token growth ratio synchronously. If three consecutive iterations show a >1.4× prompt growth—a hallmark signature of a context-appending loop—it fires a webhook alert asynchronously, adding zero latency to the critical API path."
+    question: "Can't developers just bypass it?",
+    answer: "AgentWatch works via environment variables set at the platform level (Vercel, AWS, Fly.io). It's enforced by company policy, like a VPN or expense policy. For technical enforcement where developers cannot bypass, that's our Enterprise tier — available on custom contracts."
+  },
+  {
+    question: "What's included in Enterprise?",
+    answer: "Everything in Pro, plus a 99.9% SLA guarantee, SOC 2 compliance exports, SSO (SAML), Azure OpenAI and AWS Bedrock support, and priority Slack support with a dedicated engineer. Same BYOK architecture — you keep full control of your keys."
   },
   {
     question: "How long does integration take?",
-    answer: "Integration takes under 2 minutes. There is no SDK to install. You just point your existing OpenAI or Anthropic client's base URL to our edge proxy, and combine your keys. Zero code dependencies."
+    answer: "Under 2 minutes. Change your base URL, combine your keys. That's it. No SDK to install, no library to import, no code changes required."
+  },
+  {
+    question: "Can I use this with local agents or IDEs like Cursor and AutoGPT?",
+    answer: "Yes! Because AgentWatch requires no SDK, you can force any AI agent or IDE plugin to route through it. Just set the OPENAI_BASE_URL or ANTHROPIC_BASE_URL environment variables on your laptop, or paste the AgentWatch URL into your tool's 'Custom Endpoint' settings."
   },
   {
     question: "Is there a free trial?",
-    answer: "Yes! We offer a 48-hour free audit with no credit card required. This gives you full access to AgentWatch's budget enforcement and anomaly detection features so you can see the value before committing to a paid plan."
+    answer: "The free tier IS the trial. 100K tokens/month with full budget enforcement. No credit card, no time limit. Upgrade to Pro when you need caching, failover, and alerts."
   },
   {
-    question: "What LLM providers do you support?",
-    answer: "AgentWatch currently supports OpenAI (GPT-4o, GPT-4, GPT-3.5) and Anthropic (Claude 3.5 Sonnet, Claude 3 Opus, Claude 3 Haiku). We're adding support for more providers based on customer demand."
+    question: "What providers do you support?",
+    answer: "OpenAI, Anthropic, Groq, xAI, and Gemini. Azure OpenAI and AWS Bedrock available on Enterprise plans."
   },
   {
     question: "Is my data secure?",
-    answer: "Yes. All data is encrypted in transit (TLS 1.3) and at rest (AES-256). We run on Cloudflare's global edge infrastructure with built-in DDoS protection. API keys and tokens are stored in Cloudflare's encrypted KV store with tenant-isolated access. We provide automated weekly reports mapping your usage telemetry to SOC 2 CC6.1 control objectives — we are not yet SOC 2 certified, but our architecture is built audit-ready for when you need it."
+    answer: "We never store your prompts or completions — only metadata. All data is encrypted in transit and at rest. Runs on Cloudflare's edge with DDoS protection."
   }
 ];
 
@@ -48,19 +56,22 @@ const structuredData = {
 };
 ---
 
-<section id="faq" class="py-24 relative z-10 px-5 md:px-6">
+<section id="faq" class="py-20 md:py-32 relative z-10 px-5 md:px-6">
     <div class="max-w-3xl mx-auto">
-        <div class="text-center mb-16 reveal">
-            <h2 class="text-[2.5rem] md:text-[3.5rem] font-black tracking-tight mb-4">Frequently Asked Questions</h2>
-            <p class="text-[var(--text-dim)] max-w-2xl mx-auto">Everything you need to know about AgentWatch's governance platform.</p>
+        <div class="text-center mb-8 md:mb-10 reveal">
+            <div class="reveal inline-flex items-center gap-3 mb-4">
+                <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> FAQ</div>
+            </div>
+            <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Frequently Asked Questions</h2>
+            <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] max-w-2xl mx-auto">Everything you need to know about AgentWatch.</p>
         </div>
 
-        <div class="space-y-4 reveal-left">
+        <div class="space-y-4">
             {faqs.map((faq, index) => (
-                <details class="glass rounded-xl overflow-hidden group" open={index === 0}>
-                    <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.02] transition-colors flex items-center justify-between">
+                <details class="glass rounded-xl overflow-hidden group transition-all duration-300" open={index === 0}>
+                    <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.03] transition-all duration-300 flex items-center justify-between">
                         {faq.question}
-                        <svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                        <svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
                     <div class="px-6 pb-4 text-[14px] text-[var(--text-dim)] leading-relaxed">
                         {faq.answer}
@@ -71,5 +82,4 @@ const structuredData = {
     </div>
 </section>
 
-<!-- Inject FAQ Schema specifically for this component -->
 <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />

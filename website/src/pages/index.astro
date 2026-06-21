@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
-import Ticker from '../components/Ticker.astro';
+import Integrations from '../components/Integrations.astro';
 import Features from '../components/Features.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import Pricing from '../components/Pricing.astro';
@@ -15,7 +15,9 @@ import Footer from '../components/Footer.astro';
     <Nav />
     <main class="flex-grow relative z-10">
         <Hero />
-        <Ticker />
+        <div class="section-divider"></div>
+        <Integrations />
+        <div class="section-divider"></div>
         <Features />
         <div class="section-divider"></div>
         <HowItWorks />

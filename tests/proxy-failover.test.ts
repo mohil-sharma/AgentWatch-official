@@ -33,7 +33,7 @@ describe("Provider Proxy & Failover", () => {
 
       const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
         method: "POST",
-        token: "aw_test_token_1",
+        token: "aw_test_token_1:sk-fake-openai-key",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
       });
@@ -93,7 +93,7 @@ describe("Provider Proxy & Failover", () => {
 
       const req = makeRequest("POST", "/v1/proxy/anthropic/v1/messages", {
         method: "POST",
-        token: "aw_test_token_1",
+        token: "aw_test_token_1:sk-fake-anthropic-key",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: "claude-3-opus", messages: [{ role: "user", content: "Hi" }] }),
       });
@@ -139,7 +139,7 @@ describe("Provider Proxy & Failover", () => {
 
       const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
         method: "POST",
-        token: "aw_test_token_1",
+        token: "aw_test_token_1:sk-fake-openai-key",
         headers: { 
           "Content-Type": "application/json",
           "x-agentwatch-fallback-model": "claude-3-5-sonnet-latest"
@@ -179,7 +179,7 @@ describe("Provider Proxy & Failover", () => {
 
       const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
         method: "POST",
-        token: "aw_test_token_1",
+        token: "aw_test_token_1:sk-fake-openai-key",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
       });
@@ -203,7 +203,7 @@ describe("Provider Proxy & Failover", () => {
 
       const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
         method: "POST",
-        token: "aw_test_token_1",
+        token: "aw_test_token_1:sk-fake-openai-key",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
       });
@@ -234,7 +234,7 @@ describe("Provider Proxy & Failover", () => {
 
       const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
         method: "POST",
-        token: "aw_test_token_1",
+        token: "aw_test_token_1:sk-fake-openai-key",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
       });
@@ -293,7 +293,7 @@ describe("Provider Proxy & Failover", () => {
 
       const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
         method: "POST",
-        token: "aw_test_token_1",
+        token: "aw_test_token_1:sk-fake-openai-key",
         headers: {
           "Content-Type": "application/json",
           "host": "evil.com",

@@ -1,195 +1,181 @@
 ---
 ---
-<section id="features" class="relative z-10 py-16 md:py-24 px-5 md:px-6">
+<section id="features" class="relative z-10 py-20 md:py-32 px-5 md:px-6">
     <div class="max-w-6xl mx-auto">
         <div class="text-center mb-8 md:mb-10">
             <div class="reveal inline-flex items-center gap-3 mb-4">
-                <div class="section-label" style="color:var(--blue);"><span class="dot" style="background:var(--blue);"></span> Core Capabilities</div>
+                <div class="section-label" style="color:var(--blue);"><span class="dot" style="background:var(--blue);"></span> Features</div>
             </div>
-            <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Built for the edge.</h2>
-            <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] max-w-lg mx-auto">Everything you need to prevent runaway agents, enforce budgets, and stay compliant — all at the edge.</p>
+            <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Blocks before the call.</h2>
+            <p class="reveal reveal-d1 text-[17px] text-[var(--text-dim)] max-w-lg mx-auto leading-relaxed">Not a dashboard. Not analytics. A spending limit on your AI credit card.</p>
         </div>
 
-        <!-- Capability Cards Grid - Row 1: Featured (Budget + Anomaly) + Standard (Session) -->
-        <div class="grid md:grid-cols-3 gap-4 mb-4" style="grid-auto-rows: 1fr;">
-            <!-- Zero Dependency Integration -->
-            <div class="reveal capability-card-standard" data-cursor-hover style="--card-delay: 0ms;">
-                <div class="capability-icon-standard">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        <div class="grid md:grid-cols-3 gap-4 stagger-reveal">
+            <!-- Row 1: Card 1 (spans 2) + Card 2 (spans 1) -->
+            <div class="reveal feature-card rounded-xl p-6 hover-lift card-accent md:col-span-2" style="--accent-color:var(--blue);" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
                 </div>
-                <h3 class="text-[14px] font-semibold mb-1.5">Zero Dependency</h3>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">No SDK to install. Use the standard OpenAI or Anthropic SDK — just change your base URL. Works with Cursor, Claude Code, and any AI tool.</p>
-            </div>
-
-            <!-- Budget Enforcement -->
-            <div class="reveal capability-card-standard" data-cursor-hover style="--card-delay: 80ms;">
-                <div class="capability-icon-standard">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-                </div>
-                <h3 class="text-[14px] font-semibold mb-1.5">Budget Enforcement</h3>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Synchronous pre-call budget ceiling check. Drops requests instantly when limits are exceeded. Zero latency added.</p>
-            </div>
-
-            <!-- Anomaly Detection -->
-            <div class="reveal capability-card-standard" data-cursor-hover style="--card-delay: 160ms;">
-                <div class="capability-icon-standard">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-                </div>
-                <h3 class="text-[14px] font-semibold mb-1.5">Anomaly Detection</h3>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed mb-2">Identifies 1.4× consecutive context-growth loops before they burn budget.</p>
-                <div class="flex items-center gap-2">
-                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.03]"><span style="color:var(--cyan);">1.4×</span> <span class="text-[var(--text-muted)]">threshold</span></span>
-                    <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/[0.03]"><span style="color:var(--cyan);">3</span> <span class="text-[var(--text-muted)]">consecutive</span></span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Capability Cards Grid - Row 2: Standard (Session + ZDR + Fail-Open + SOC 2) -->
-        <div class="grid md:grid-cols-2 gap-4 mb-6" style="grid-auto-rows: 1fr;">
-            <!-- Session Tracking — Standard -->
-            <div class="reveal capability-card-standard" data-cursor-hover style="--card-delay: 240ms;">
-                <div class="capability-icon-standard">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                </div>
-                <h3 class="text-[13px] font-semibold mb-1">Session Tracking</h3>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Global state tracked via sub-1ms Cloudflare KV edge storage. Never lose context.</p>
-            </div>
-            
-            <!-- Zero Data Retention (ZDR) — Standard -->
-            <div class="reveal capability-card-standard" data-cursor-hover style="--card-delay: 280ms;">
-                <div class="capability-icon-standard">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
-                </div>
-                <h3 class="text-[13px] font-semibold mb-1">Zero Data Retention</h3>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Prompt and completion bodies are explicitly dropped at the edge. They are never stored in our telemetry databases.</p>
-            </div>
-
-            <!-- Fail-Open Resilience — Standard -->
-            <div class="reveal capability-card-standard" data-cursor-hover style="--card-delay: 320ms;">
-                <div class="capability-icon-standard">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                </div>
-                <h3 class="text-[13px] font-semibold mb-1">Fail-Open Resilience</h3>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Infrastructure goes down, checks silently fail open. Your uptime is never at risk.</p>
-            </div>
-
-            <!-- SOC 2 Compliance — Standard -->
-            <div class="reveal capability-card-standard" data-cursor-hover style="--card-delay: 400ms;">
-                <div class="capability-icon-standard">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                </div>
-                <h3 class="text-[13px] font-semibold mb-1">SOC 2 Compliance</h3>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Automated weekly CC6.1 compliance telemetry reports with audit-ready summaries.</p>
-            </div>
-        </div>
-
-        <!-- Live Session Telemetry Panel -->
-        <div class="reveal telemetry-panel" data-cursor-hover style="--card-delay: 480ms;">
-            <div class="flex items-center justify-between mb-3">
-                <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-[var(--green)]" style="animation:livePulse 2s ease-in-out infinite;"></span>
-                    <span class="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">Live Session Telemetry</span>
-                </div>
-                <div class="flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-medium" style="background:rgba(57,210,192,0.08);color:var(--cyan);">
-                    <span class="w-1.5 h-1.5 rounded-full" style="background:var(--cyan);animation:livePulse 2s ease-in-out infinite;"></span>
-                    PROTECTED
-                </div>
-            </div>
-
-            <div class="flex flex-col gap-5">
-                <!-- Top: Session Info + Budget Bar -->
-                <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <div class="text-[11px] font-mono text-[var(--text-dim)]">ses_8f2k9x3m</div>
-                        <div class="text-[11px] font-mono text-[var(--text-muted)]">$1.42 / $2.00</div>
+                <h3 class="text-[14px] font-semibold mb-2">Pre-call budget enforcement</h3>
+                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Every request checked before it hits the provider. Over budget? Blocked with a 402. Instant.</p>
+                <!-- Budget bar visualization -->
+                <div id="budgetViz" class="mt-4 rounded-lg p-3" style="background:rgba(0,0,0,0.3);">
+                    <div class="flex justify-between text-[10px] font-mono text-[var(--text-muted)] mb-2">
+                        <span>Session Budget</span><span id="budgetCounter">$0.00 / $2.00</span>
                     </div>
-                    <div class="h-1.5 rounded-full bg-white/[0.05] overflow-hidden mb-4">
-                        <div class="h-full rounded-full" id="budgetFill" style="width:0%;background:linear-gradient(90deg, var(--blue) 0%, var(--cyan) 40%, var(--purple) 70%, var(--blue) 100%);background-size:200% auto;animation:gradientShift 4s linear infinite;"></div>
+                    <div class="h-2 rounded-full relative" style="background:rgba(255,255,255,0.05);">
+                        <div id="budgetBar" class="h-full rounded-full" style="width:0%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width 1.8s cubic-bezier(0.16,1,0.3,1);"></div>
+                        <div id="budgetGlow" class="budget-glow" style="opacity:0;"></div>
                     </div>
-
-                    <!-- Activity Log -->
-                    <div class="space-y-1.5 font-mono text-[11px] min-h-[50px]">
-                        <div class="telemetry-log-line" style="--log-delay: 0s;"><span class="text-[var(--text-muted)]">14:32:01</span> <span style="color:var(--cyan);">✓</span> <span class="text-[var(--text-dim)]">budget check passed</span> <span class="text-[var(--text-muted)]">— $1.42 / $2.00</span></div>
-                        <div class="telemetry-log-line" style="--log-delay: 2.5s;"><span class="text-[var(--text-muted)]">14:32:00</span> <span style="color:var(--blue);">→</span> <span class="text-[var(--text-dim)]">routed openai/gpt-4o</span></div>
-                        <div class="telemetry-log-line" style="--log-delay: 5s;"><span class="text-[var(--text-muted)]">14:31:58</span> <span style="color:var(--purple);">↻</span> <span class="text-[var(--text-dim)]">session ses_8f2k9x3m</span> <span class="text-[var(--text-muted)]">iter 147</span></div>
-                    </div>
-                </div>
-
-                <!-- Bottom: Stats -->
-                <div class="grid grid-cols-3 gap-3">
-                    <div class="text-center p-3 rounded-lg bg-white/[0.03] border border-white/[0.04]">
-                        <div class="text-xl font-black" style="color:var(--cyan);" id="iterCount">0</div>
-                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider mt-1">Iterations</div>
-                    </div>
-                    <div class="text-center p-3 rounded-lg bg-white/[0.03] border border-white/[0.04]">
-                        <div class="text-xl font-black" style="color:var(--blue);" id="tokenCount">0</div>
-                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider mt-1">Tokens</div>
-                    </div>
-                    <div class="text-center p-3 rounded-lg bg-white/[0.03] border border-white/[0.04]">
-                        <div class="text-xl font-black" style="color:var(--purple);">0</div>
-                        <div class="text-[9px] text-[var(--text-muted)] uppercase tracking-wider mt-1">Alerts</div>
+                    <div class="flex justify-between text-[9px] font-mono mt-1.5">
+                        <span id="budgetPassed" style="color:var(--text-muted);">✓ 0 calls passed</span>
+                        <span id="budgetWarning" style="color:var(--text-muted);opacity:0;transition:opacity 0.5s;">⚠ Near limit</span>
                     </div>
                 </div>
             </div>
+
+            <div class="reveal feature-card rounded-xl p-6 hover-lift card-accent" style="--accent-color:var(--blue);" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                </div>
+                <h3 class="text-[14px] font-semibold mb-2">2-line integration</h3>
+                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Change your base URL. Combine your keys. Done. No SDK, no library, no vendor lock-in.</p>
+            </div>
+
+            <!-- Row 2: Cards 3, 4, 5 (each span 1) -->
+            <div class="reveal feature-card rounded-xl p-6 hover-lift card-accent" style="--accent-color:var(--blue);" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <h3 class="text-[14px] font-semibold mb-2">Session-level budgets</h3>
+                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Dollar ceiling per session, not per-request. Agents make hundreds of calls — the budget lives at session level.</p>
+            </div>
+
+            <div class="reveal feature-card rounded-xl p-6 hover-lift card-accent" style="--accent-color:var(--blue);" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+                </div>
+                <h3 class="text-[14px] font-semibold mb-2">Loop detection alerts</h3>
+                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Catches recursive patterns before they spiral. Slack alerts the moment context grows exponentially.</p>
+            </div>
+
+            <div class="reveal feature-card rounded-xl p-6 hover-lift card-accent" style="--accent-color:var(--blue);" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                </div>
+                <h3 class="text-[14px] font-semibold mb-2">Never cause downtime</h3>
+                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">If AgentWatch goes down, your traffic passes through. Fail-open architecture. Your uptime is sacred.</p>
+            </div>
+
+            <!-- Row 3: Card 6 full width -->
+            <div class="reveal feature-card rounded-xl p-6 hover-lift card-accent md:col-span-3" style="--accent-color:var(--blue);" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
+                </div>
+                <h3 class="text-[14px] font-semibold mb-2">Zero data retention</h3>
+                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">We never store prompts or completions. Only metadata: tokens, latency, cost. Your data stays yours.</p>
+            </div>
+
         </div>
     </div>
 </section>
 
-<script is:inline>
-(function() {
-    const logLines = document.querySelectorAll('.telemetry-log-line');
-    logLines.forEach((line, i) => {
-        line.style.opacity = '0';
-        line.style.transform = 'translateY(4px)';
-        line.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
-    });
-    let lineIdx = 0;
-    function revealLogLine() {
-        if (lineIdx < logLines.length) {
-            logLines[lineIdx].style.opacity = '1';
-            logLines[lineIdx].style.transform = 'translateY(0)';
-            lineIdx++;
-            setTimeout(revealLogLine, 800);
-        } else {
-            setTimeout(() => {
-                lineIdx = 0;
-                logLines.forEach(l => { l.style.opacity = '0'; l.style.transform = 'translateY(4px)'; });
-                setTimeout(revealLogLine, 1500);
-            }, 4000);
+<style>
+    .feature-card {
+        background: rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.06);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+        transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+    }
+    @media (hover: hover) {
+        .feature-card:hover {
+            background: rgba(255,255,255,0.04);
+            border-color: rgba(255,255,255,0.1);
+            box-shadow: 0 0 0 1px rgba(88,166,255,0.12), 0 20px 60px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
         }
     }
-    const obs = new IntersectionObserver(entries => {
-        if (entries[0].isIntersecting) { 
-            revealLogLine(); 
-            
-            // Animate budget bar
-            const budgetFill = document.getElementById('budgetFill');
-            if (budgetFill) {
-                budgetFill.style.transition = 'width 1.5s cubic-bezier(0.16,1,0.3,1) 0.5s';
-                budgetFill.style.width = '71%'; // $1.42 / $2.00
-            }
+</style>
 
-            // Animate counters
-            const animateValue = (id, start, end, duration, delay) => {
-                const obj = document.getElementById(id);
-                if (!obj) return;
-                let startTimestamp = null;
-                const step = (timestamp) => {
-                    if (!startTimestamp) startTimestamp = timestamp;
-                    const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-                    obj.innerHTML = Math.floor(progress * (end - start) + start).toLocaleString();
-                    if (progress < 1) window.requestAnimationFrame(step);
-                };
-                setTimeout(() => window.requestAnimationFrame(step), delay);
-            };
-            
-            animateValue('iterCount', 0, 147, 1500, 500);
-            animateValue('tokenCount', 0, 24500, 2000, 500);
-            
-            obs.disconnect(); 
+<style>
+    .budget-glow {
+        position: absolute;
+        right: 9%;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--amber);
+        box-shadow: 0 0 8px 2px rgba(210,153,34,0.5), 0 0 16px 4px rgba(210,153,34,0.2);
+        transition: opacity 0.6s ease;
+    }
+    .budget-glow.active {
+        opacity: 1 !important;
+        animation: glowPulse 2s ease-in-out infinite;
+    }
+    @keyframes glowPulse {
+        0%, 100% { box-shadow: 0 0 8px 2px rgba(210,153,34,0.4), 0 0 16px 4px rgba(210,153,34,0.15); }
+        50% { box-shadow: 0 0 12px 4px rgba(210,153,34,0.6), 0 0 24px 8px rgba(210,153,34,0.25); }
+    }
+</style>
+
+<script is:inline>
+(function() {
+    let animated = false;
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting && !animated) {
+                animated = true;
+                runBudgetAnimation();
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.5 });
+
+    const viz = document.getElementById('budgetViz');
+    if (viz) observer.observe(viz);
+
+    function runBudgetAnimation() {
+        const bar = document.getElementById('budgetBar');
+        const counter = document.getElementById('budgetCounter');
+        const passed = document.getElementById('budgetPassed');
+        const warning = document.getElementById('budgetWarning');
+        const glow = document.getElementById('budgetGlow');
+
+        // Animate the bar width
+        requestAnimationFrame(() => { bar.style.width = '91%'; });
+
+        // Animate the dollar counter from $0.00 to $1.82
+        const duration = 1800;
+        const start = performance.now();
+        const targetDollars = 1.82;
+        const targetCalls = 147;
+
+        function tick(now) {
+            const elapsed = now - start;
+            const progress = Math.min(elapsed / duration, 1);
+            // Ease out cubic
+            const eased = 1 - Math.pow(1 - progress, 3);
+            const currentDollars = (targetDollars * eased).toFixed(2);
+            const currentCalls = Math.round(targetCalls * eased);
+            counter.textContent = '$' + currentDollars + ' / $2.00';
+            passed.textContent = '✓ ' + currentCalls + ' calls passed';
+
+            if (progress >= 0.6) {
+                passed.style.color = 'var(--green)';
+            }
+            if (progress < 1) {
+                requestAnimationFrame(tick);
+            } else {
+                // Show warning + glow at the end
+                warning.style.opacity = '1';
+                warning.style.color = 'var(--amber)';
+                glow.classList.add('active');
+            }
         }
-    }, { threshold: 0.3 });
-    const panel = document.querySelector('.telemetry-panel');
-    if (panel) obs.observe(panel);
+        requestAnimationFrame(tick);
+    }
 })();
 </script>

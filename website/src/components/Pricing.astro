@@ -6,59 +6,64 @@
             <div class="reveal inline-flex items-center gap-3 mb-3">
                 <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Pricing</div>
             </div>
-            <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-2">Transparent Pricing</h2>
-            <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)]">No hidden overages. Lock in founding member rates for life.</p>
-            <div class="reveal reveal-d2 mt-4"><span class="founding-badge">✦ Founding Member Pricing — Limited Time</span></div>
+            <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-2">Predictable pricing for agents.</h2>
+            <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)]">10,000 free requests per month. Upgrade for scale, caching, and failover.</p>
         </div>
 
         <div class="grid md:grid-cols-3 gap-4 md:gap-5 items-stretch">
-            <div class="reveal glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent" style="--accent-color:var(--cyan);" data-cursor-hover>
-                <div class="mb-5"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Starter</h3><p class="text-[12px] text-[var(--text-muted)]">Single-project deployments</p></div>
-                <div class="mb-5"><span class="price-tag"><span class="currency">$</span>299<span class="period">/mo</span></span></div>
+            <div class="reveal glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent pricing-card" style="--accent-color:var(--cyan);" data-cursor-hover>
+                <div class="mb-5"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Free</h3><p class="text-[12px] text-[var(--text-muted)]">Get started in 2 minutes</p></div>
+                <div class="mb-5 price-reveal"><span class="price-tag"><span class="currency">$</span>0<span class="period">/mo</span></span></div>
                 <div class="pricing-divider"></div>
                 <ul class="space-y-3 mb-6 flex-grow text-[13px]">
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> 1 Active Project</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Sessions</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Weekly Reports</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Anomaly Alerts</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> 10,000 Requests / mo</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Budget Enforcement</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Sessions</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Basic Dashboard</li>
                 </ul>
-                <button onclick="openModal('starterModal')" class="btn-ghost w-full" data-cursor-hover>Select Starter</button>
+                <a href="/login" class="btn-ghost w-full text-center" data-cursor-hover>Start Free</a>
             </div>
 
-            <div class="reveal reveal-d1 glass rounded-xl p-6 md:p-7 flex flex-col relative pricing-highlight transform md:-translate-y-2 card-accent" style="--accent-color:var(--purple);border-color:rgba(88,166,255,0.3);" data-cursor-hover>
+            <div class="reveal reveal-d1 glass rounded-xl p-6 md:p-7 flex flex-col relative pricing-highlight transform md:-translate-y-2 card-accent hover-lift pricing-card" style="--accent-color:var(--purple);border-color:rgba(88,166,255,0.3);" data-cursor-hover>
                 <div class="pricing-glow"></div>
-                <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest" style="background:linear-gradient(135deg,var(--blue),var(--purple));color:#fff;box-shadow:0 4px 12px -2px rgba(88,166,255,0.3);">Most Popular</div>
-                <div class="mb-5 mt-2"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Growth</h3><p class="text-[12px] text-[var(--text-muted)]">Multi-agent swarms</p></div>
-                <div class="mb-5"><span class="price-tag"><span class="currency">$</span>699<span class="period">/mo</span></span></div>
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest" style="background:var(--blue);color:#080A12;box-shadow:0 4px 12px -2px rgba(88,166,255,0.3);">Most Popular</div>
+                <div class="mb-5 mt-2"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Pro</h3><p class="text-[12px] text-[var(--text-muted)]">For teams running agents in production</p></div>
+                <div class="mb-5 price-reveal"><span class="price-tag"><span class="currency">$</span>99<span class="period">/mo</span></span></div>
                 <div class="pricing-divider"></div>
                 <ul class="space-y-3 mb-6 flex-grow text-[13px]">
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> 5 Active Projects</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Sessions</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Advanced Anomaly Rules</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Slack Webhook Alerts</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> 500,000 Requests / mo</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Provider Failover</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Loop Detection Alerts</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Slack Webhook Integration</li>
                 </ul>
-                <button onclick="openModal('growthModal')" class="btn-primary w-full" data-cursor-hover>Select Growth</button>
+                <a href="/login" class="btn-primary w-full text-center" data-cursor-hover>Upgrade to Pro</a>
             </div>
 
-            <div class="reveal reveal-d2 glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent" style="--accent-color:var(--purple);" data-cursor-hover>
-                <div class="mb-5"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Scale</h3><p class="text-[12px] text-[var(--text-muted)]">Enterprise compliance</p></div>
-                <div class="mb-5"><span class="price-tag"><span class="currency">$</span>1,499<span class="period">/mo</span></span></div>
+            <div class="reveal reveal-d2 glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent pricing-card" style="--accent-color:var(--purple);" data-cursor-hover>
+                <div class="mb-5"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Enterprise</h3><p class="text-[12px] text-[var(--text-muted)]">Compliance, SLA & support</p></div>
+                <div class="mb-5"><span class="price-tag">Custom</span></div>
                 <div class="pricing-divider"></div>
                 <ul class="space-y-3 mb-6 flex-grow text-[13px]">
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Projects</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Priority Support</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> SOC 2 CC6.1 Audit Exports</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Models</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Everything in Pro</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> 99.9% SLA Guarantee</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> SOC 2 Compliance Exports</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> SSO (SAML)</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Azure OpenAI & AWS Bedrock</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Priority Slack Support</li>
                 </ul>
-                <button onclick="openModal('scaleModal')" class="btn-ghost w-full" data-cursor-hover>Select Scale</button>
+                <a href="mailto:hello@agent-watch.dev?subject=Enterprise%20Inquiry" class="btn-ghost w-full text-center" data-cursor-hover>Contact Sales</a>
             </div>
         </div>
 
         <div class="reveal reveal-d3 mt-10 flex flex-wrap justify-center items-center gap-6 md:gap-10 text-[12px] text-[var(--text-muted)]">
-            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> 48-Hour Free Audit</span>
-            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg> No Card Required</span>
-            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg> Cancel Anytime</span>
-            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Lock In Rates Forever</span>
+            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg> No Credit Card Required</span>
+            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg> Pay As You Go</span>
+            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> Zero Data Retention</span>
         </div>
     </div>
 </section>
+<style>
+    .pricing-card:hover .check-icon { color: var(--blue); transition: color 0.3s ease; }
+    .check-icon { color: var(--text-muted); transition: color 0.3s ease; flex-shrink: 0; }
+</style>

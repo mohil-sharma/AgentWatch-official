@@ -108,7 +108,7 @@ describe("Multi-Tenant Isolation", () => {
       let tenantBLimit = 0;
       env.RATE_LIMITER = {
         limit: vi.fn(async ({ key }: { key: string }) => {
-          if (key === "tenant_a") {
+          if (key.startsWith("tenant_a")) {
             tenantALimit++;
             return { success: tenantALimit <= 2 };
           }
