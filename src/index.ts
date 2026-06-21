@@ -11,6 +11,7 @@ import { evaluateRules, parseRulesFromJson, type TenantRule, type RequestContext
 import { generateReportHtml, type ComplianceReport } from "./compliance";
 import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "./saml";
+import { calculateCost } from "./pricing";
 
 import { AwsClient } from "aws4fetch";
 
@@ -293,9 +294,8 @@ const worker: ExportedHandler<Env> = {
         let userDataStr = await env.KV.get(`user_auth:${body.email.toLowerCase()}`);
         if (!userDataStr) {
           // Auto-provision if user exists in Supabase but KV was wiped or didn't sync
-          const authData = await authResp.json();
+          const authData = await authResp.json() as any;
           const tenantId = authData.user?.id || authData.id;
-          
           if (!tenantId) {
             return jsonError(500, "Failed to retrieve user ID from authentication provider");
           }
@@ -1208,7 +1208,8 @@ const worker: ExportedHandler<Env> = {
 
       const sessionKey = `t:${tenantId}:s:${sessionId}:tokens`;
       const currentTotalTokens = parseInt(await env.KV.get(sessionKey) || "0", 10);
-      const spentUsd = currentTotalTokens * 0.000003;
+      const usdKey = `t:${tenantId}:s:${sessionId}:usd`;
+      const spentUsd = parseFloat(await env.KV.get(usdKey) || "0");
 
       const exceeded = limitUsd > 0 && spentUsd >= limitUsd;
 
@@ -1398,6 +1399,11 @@ const worker: ExportedHandler<Env> = {
         const currentTotal = parseInt(await env.KV.get(sessionKey) || "0", 10);
         cumulativeTokens = currentTotal + promptTokens + completionTokens;
         await env.KV.put(sessionKey, cumulativeTokens.toString(), { expirationTtl: 86400 });
+
+        const usdKey = `t:${tenantId}:s:${sessionId}:usd`;
+        const currentUsd = parseFloat(await env.KV.get(usdKey) || "0");
+        const addedUsd = calculateCost(promptTokens, completionTokens, (payload.model as string) || null);
+        await env.KV.put(usdKey, (currentUsd + addedUsd).toString(), { expirationTtl: 86400 });
 
         const historyKey = `t:${tenantId}:s:${sessionId}:history`;
         const historyStr = await env.KV.get(historyKey);
@@ -1591,8 +1597,8 @@ const worker: ExportedHandler<Env> = {
       streamCumulativeTokens = await doStub.incrementTokens(0);
       
       if (streamBudgetUsd !== null) {
-        const costPerToken = getEstimatedCostPerToken(route.provider, ruleCtx.model);
-        const spentUsd = streamCumulativeTokens * costPerToken;
+        const streamUsdKey = `t:${tenantId}:s:${streamSessionId}:usd`;
+        const spentUsd = parseFloat(await env.KV.get(streamUsdKey) || "0");
         if (spentUsd >= streamBudgetUsd) {
           return jsonError(402, `Session budget exceeded: $${spentUsd.toFixed(4)} spent of $${streamBudgetUsd.toFixed(4)} limit`);
         }
@@ -1747,7 +1753,7 @@ const worker: ExportedHandler<Env> = {
         response: responseForLogging,
         route,
         tenantId,
-        teamId: ruleCtx.teamId,
+        teamId: ruleCtx.team,
         upstreamTtfbMs,
         startMs,
       }),
@@ -2956,10 +2962,10 @@ async function writeSupabaseLog(env: Env, record: LogRecord): Promise<void> {
     if (env.TENANT_BALANCE && record.tenant_id) {
       const doId = env.TENANT_BALANCE.idFromName(record.tenant_id);
       const doStub = env.TENANT_BALANCE.get(doId);
-      const totalTokens = (record.prompt_tokens || 0) + (record.completion_tokens || 0);
-      if (totalTokens > 0) {
+      const exactCostUsd = calculateCost(record.prompt_tokens || 0, record.completion_tokens || 0, record.model);
+      if (exactCostUsd > 0) {
         // We only wait for the RPC call to dispatch, not necessarily finish processing, though await completes it
-        await doStub.deductTokens(totalTokens, record.tenant_id);
+        await doStub.deductCost(exactCostUsd, record.tenant_id);
       }
     }
   } catch (err) {
@@ -3235,8 +3241,6 @@ function wrapStreamWithBudget(
   let chunkCount = 0;
   let closed = false;
 
-  const COST_PER_TOKEN = getEstimatedCostPerToken(provider, model);
-
   const reader = response.body?.getReader();
   if (!reader) return response.body || new ReadableStream();
 
@@ -3296,11 +3300,14 @@ function wrapStreamWithBudget(
       if (localTokensToFlush > 0) {
         const added = localTokensToFlush;
         localTokensToFlush = 0;
-        cumulativeTokens = await doStub.incrementTokens(added);
-      }
+        
+        const addedUsd = calculateCost(0, added, model);
+        
+        const res = await doStub.incrementTokensAndUsd(added, addedUsd);
+        const spentUsd = res.usd;
+        cumulativeTokens = res.tokens;
 
-      const spentUsd = cumulativeTokens * COST_PER_TOKEN;
-      if (spentUsd >= budgetUsd) {
+        if (spentUsd >= budgetUsd) {
         closed = true;
         const cutoffEvent = `data: ${JSON.stringify({
           error: {
@@ -3342,6 +3349,7 @@ function wrapStreamWithBudget(
           })()
         );
         return;
+      }
       }
 
       controller.enqueue(value);
