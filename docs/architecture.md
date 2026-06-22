@@ -82,12 +82,6 @@ After the response is returned:
 
 ## Key Design Decisions
 
-### Fail-Open by Default
-
-AgentWatch never causes customer outages. If the edge proxy is unreachable:
-
-- **SDK-only mode:** Budget check fails silently, API call proceeds to provider
-- **Proxy mode:** SDK falls back to direct provider URL automatically
 
 ### Tenant Isolation
 
@@ -95,11 +89,18 @@ All KV keys are namespaced by tenant ID: `t:{tenantId}:s:{sessionId}:*`. Cross-t
 
 ### Timing-Safe Authentication
 
-Token comparison uses `crypto.subtle.timingSafeEqual` to prevent timing attacks. The constant-time comparison ensures response time is identical for valid and invalid tokens.
+Token comparison uses `crypto.subtle.timingSafeEqual` to prevent timing attacks.
 
-### Async Telemetry Pipeline
+### If AgentWatch Fails (Fail-Open)
 
-Payload logging and risk scanning are offloaded to a background thread (SDK) or `ctx.waitUntil()` (Worker). The client receives the provider's response immediately with zero added latency.
+If Cloudflare KV is unreachable:
+- Budget check is silently bypassed, and the API call proceeds to the provider.
+
+## Telemetry & Reporting
+
+### Asynchronous Ingestion
+
+Payload logging and risk scanning are offloaded to `ctx.waitUntil()` in the Worker. The client receives the provider's response immediately with zero added latency.
 
 ## Performance Characteristics
 

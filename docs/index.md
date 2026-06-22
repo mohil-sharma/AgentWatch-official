@@ -32,7 +32,7 @@ AgentWatch provides three layers of protection:
 
 ### 1. Synchronous Budget Enforcement
 
-Before any upstream LLM call, the SDK performs a pre-flight check to the AgentWatch edge. If the session's cumulative token cost exceeds the configured limit, the request is blocked instantly and an `AgentBudgetExceeded` exception is raised.
+When your application makes an LLM call via the AgentWatch proxy, AgentWatch performs a synchronous budget check. If the session's cumulative token cost exceeds the configured limit, the request is blocked instantly and a 402 Payment Required response is returned.
 
 ```python
 from openai import OpenAI
