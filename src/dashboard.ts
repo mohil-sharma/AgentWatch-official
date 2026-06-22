@@ -58,13 +58,15 @@ export const dashboardHtml = `<!DOCTYPE html>
     <nav style="background:rgba(8,10,18,0.95);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);position:sticky;top:0;z-index:50;">
         <div class="max-w-7xl mx-auto px-5 h-14 flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
-                    <svg width="26" height="26" viewBox="0 0 100 100" fill="white">
-                        <path d="M50 12 L64 40 L36 40 Z"/>
-                        <path d="M15 48 L48 48 L50 52 L52 48 L85 48 L85 60 L74 60 L86 84 L70 84 L58 60 L42 60 L30 84 L14 84 L26 60 L15 60 Z"/>
-                    </svg>
-                </div>
-                <span class="text-[17px] font-bold tracking-tight text-white">Agent<span style="color:var(--blue);">Watch</span></span>
+                <a href="/" class="flex items-center gap-3 hover:opacity-80 transition-opacity" style="text-decoration:none;">
+                    <div style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
+                        <svg width="26" height="26" viewBox="0 0 100 100" fill="white">
+                            <path d="M50 12 L64 40 L36 40 Z"/>
+                            <path d="M15 48 L48 48 L50 52 L52 48 L85 48 L85 60 L74 60 L86 84 L70 84 L58 60 L42 60 L30 84 L14 84 L26 60 L15 60 Z"/>
+                        </svg>
+                    </div>
+                    <span class="text-[17px] font-bold tracking-tight text-white">Agent<span style="color:var(--blue);">Watch</span></span>
+                </a>
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD</span>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
