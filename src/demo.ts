@@ -21,8 +21,8 @@ export const demoHtml = `<!DOCTYPE html>
             --bg: #080A12; --surface: #0D1117; --surface-2: #111820;
             --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
             --text: #E6EDF3; --text-dim: #7D8590; --text-muted: #484F58;
-            --blue: #58A6FF; --purple: #BC8CFF; --green: #3FB950; --amber: #D29922;
-            --red: #F85149; --cyan: #39D2C0;
+            --accent: #58A6FF;
+            --green: #3FB950; --red: #F85149; --amber: #D29922;
         }
         body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
         ::-webkit-scrollbar { width: 4px; }
@@ -35,12 +35,7 @@ export const demoHtml = `<!DOCTYPE html>
         .data-table th:hover { color: var(--text-dim); }
         .data-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.03); }
         .data-table tr:hover td { background: rgba(255,255,255,0.02); }
-        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
-        .provider-openai { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
-        .provider-anthropic { background: rgba(188,140,255,0.1); color: var(--purple); border: 1px solid rgba(188,140,255,0.2); }
-        .provider-groq { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
-        .provider-xai { background: rgba(210,153,34,0.1); color: var(--amber); border: 1px solid rgba(210,153,34,0.2); }
-        .provider-gemini { background: rgba(57,210,192,0.1); color: var(--cyan); border: 1px solid rgba(57,210,192,0.2); }
+        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: rgba(88,166,255,0.1); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
         .anomaly-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
         .anomaly-runaway { border-left: 3px solid var(--red); }
         .anomaly-warning { border-left: 3px solid var(--amber); }
@@ -83,19 +78,19 @@ export const demoHtml = `<!DOCTYPE html>
         <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 fade-in">
             <div class="stat-card">
                 <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Spend</div>
-                <div class="text-2xl font-bold" style="color:var(--green);" id="statCost">--</div>
+                <div class="text-2xl font-bold" style="color:var(--text);" id="statCost">--</div>
             </div>
             <div class="stat-card">
                 <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests</div>
-                <div class="text-2xl font-bold" style="color:var(--blue);" id="statRequests">--</div>
+                <div class="text-2xl font-bold" style="color:var(--text);" id="statRequests">--</div>
             </div>
             <div class="stat-card">
                 <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Sessions</div>
-                <div class="text-2xl font-bold" style="color:var(--purple);" id="statSessions">--</div>
+                <div class="text-2xl font-bold" style="color:var(--text);" id="statSessions">--</div>
             </div>
             <div class="stat-card">
                 <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Error Rate</div>
-                <div class="text-2xl font-bold" style="color:var(--amber);" id="statErrors">--</div>
+                <div class="text-2xl font-bold" style="color:var(--text);" id="statErrors">--</div>
             </div>
         </div>
 
@@ -201,7 +196,7 @@ export const demoHtml = `<!DOCTYPE html>
         <div id="tab-keys" class="hidden fade-in">
             <div class="flex justify-between items-center mb-4">
                 <div class="text-sm font-semibold">Developer Keys</div>
-                <button onclick="document.getElementById('keyModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--blue);color:#080A12;">+ Generate Key</button>
+                        <button onclick="document.getElementById('keyModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">+ Generate Key</button>
             </div>
             <div class="chart-container overflow-x-auto">
                 <table class="data-table">
@@ -252,30 +247,29 @@ export const demoHtml = `<!DOCTYPE html>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="chart-container relative overflow-hidden">
-                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--blue)] to-[var(--cyan)]"></div>
+                    <div class="absolute top-0 left-0 w-full h-1" style="background:var(--accent);"></div>
                     <h3 class="text-lg font-bold mb-2">Upgrade Plan</h3>
                     <p class="text-[13px] text-[var(--text-dim)] mb-6">Upgrade to the Pro tier for 500,000 requests/mo, caching, and provider failover.</p>
                     
-                    <div class="border border-[var(--blue)] rounded-xl p-5 mb-6 relative overflow-hidden bg-[rgba(88,166,255,0.05)]">
-                        <div class="absolute -top-10 -right-10 w-32 h-32 bg-[var(--blue)] opacity-20 rounded-full blur-2xl pointer-events-none"></div>
+                    <div class="border border-[var(--accent)] rounded-xl p-5 mb-6 relative overflow-hidden bg-[rgba(88,166,255,0.05)]">
                         <div class="flex justify-between items-center mb-4">
                             <div>
                                 <h4 class="text-lg font-bold text-[var(--text)]">Pro Plan</h4>
                                 <p class="text-xs text-[var(--text-muted)]">Billed monthly</p>
                             </div>
                             <div class="text-right">
-                                <span class="text-2xl font-bold text-[var(--blue)]">$99</span>
+                                <span class="text-2xl font-bold text-[var(--accent)]">$99</span>
                                 <span class="text-xs text-[var(--text-muted)]">/mo</span>
                             </div>
                         </div>
                         <ul class="space-y-2 text-[13px] text-[var(--text-dim)]">
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Up to 500,000 Requests / mo</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching & Failover</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Up to 500,000 Requests / mo</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching & Failover</li>
                         </ul>
                     </div>
 
                     <div class="flex flex-col gap-3">
-                        <button onclick="payWithRazorpay()" class="w-full py-3 rounded-lg text-sm font-bold shadow-[0_0_20px_rgba(88,166,255,0.2)] hover:shadow-[0_0_25px_rgba(88,166,255,0.4)] transition-all" style="background:linear-gradient(135deg, var(--blue), #3b82f6);color:#fff;">
+                        <button onclick="payWithRazorpay()" class="w-full py-3 rounded-lg text-sm font-bold transition-all" style="background:var(--accent);color:#080A12;">
                             Subscribe securely with Razorpay
                         </button>
                     </div>
@@ -303,18 +297,18 @@ export const demoHtml = `<!DOCTYPE html>
             <h3 class="text-lg font-bold mb-4">Generate Developer Key</h3>
             <div class="mb-4">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Key Name</label>
-                <input type="text" id="newKeyName" placeholder="e.g. CI/CD Agent" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]">
+                <input type="text" id="newKeyName" placeholder="e.g. CI/CD Agent" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
             </div>
             <div class="mb-6">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Role</label>
-                <select id="newKeyRole" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]">
+                <select id="newKeyRole" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
                     <option value="developer">Developer</option>
                     <option value="admin">Admin</option>
                 </select>
             </div>
             <div class="flex justify-end gap-3">
                 <button onclick="document.getElementById('keyModal').classList.add('hidden')" class="px-4 py-2 rounded text-sm text-[var(--text-dim)] hover:text-[var(--text)]">Cancel</button>
-                <button onclick="generateKey()" class="px-4 py-2 rounded text-sm font-semibold" style="background:var(--blue);color:#080A12;">Generate</button>
+                <button onclick="generateKey()" class="px-4 py-2 rounded text-sm font-semibold" style="background:var(--accent);color:#080A12;">Generate</button>
             </div>
         </div>
     </div>
@@ -356,7 +350,7 @@ export const demoHtml = `<!DOCTYPE html>
     const display = document.getElementById('keyDisplay');
     if (display) {
         display.innerHTML = 'DEMO MODE';
-        display.style.color = 'var(--cyan)';
+        display.style.color = 'var(--accent)';
     }
 
     async function tryApi(path) {
@@ -505,7 +499,7 @@ export const demoHtml = `<!DOCTYPE html>
                 const h = Math.max(4, ((m.total_cost || 0) / maxCost) * 180);
                 return '<div class="flex flex-col items-center gap-1 flex-1">'
                     + '<div class="text-[10px] font-mono font-semibold" style="color:var(--green);">$' + (m.total_cost || 0).toFixed(2) + '</div>'
-                    + '<div class="bar-chart-bar w-full rounded-t" style="height:' + h + 'px;background:linear-gradient(180deg,var(--blue),var(--purple));min-width:20px;max-width:40px;"></div>'
+                    + '<div class="bar-chart-bar w-full rounded-t" style="height:' + h + 'px;background:var(--accent);min-width:20px;max-width:40px;"></div>'
                     + '<div class="text-[10px] font-mono" style="color:var(--text-muted);">' + m.month.slice(5) + '</div>'
                     + '</div>';
             }).join('');
@@ -540,7 +534,7 @@ export const demoHtml = `<!DOCTYPE html>
                 return;
             }
             tbody.innerHTML = teams.map(t => '<tr>'
-                + '<td><span class="font-mono text-xs font-semibold" style="color:var(--cyan);">' + esc(t.team) + '</span></td>'
+                + '<td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">' + esc(t.team) + '</span></td>'
                 + '<td><span class="font-mono text-sm">' + (t.request_count || 0) + '</span></td>'
                 + '<td><span class="font-mono text-sm">' + (t.total_tokens || 0).toLocaleString() + '</span></td>'
                 + '<td><span class="font-mono text-xs font-semibold" style="color:var(--green);">$' + (t.estimated_cost_usd || 0).toFixed(4) + '</span></td>'
