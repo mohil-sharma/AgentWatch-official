@@ -247,7 +247,7 @@ export const demoHtml = `<!DOCTYPE html>
         <div id="tab-billing" class="hidden fade-in">
             <div class="flex justify-between items-center mb-6">
                 <div class="text-sm font-semibold">Billing & Subscription</div>
-                <div class="px-3 py-1.5 rounded-full text-[11px] font-mono border border-[var(--border)] bg-[rgba(255,255,255,0.02)] text-[var(--text-dim)]">Current Plan: <span class="text-white font-semibold">Free Tier</span></div>
+                <div class="px-3 py-1.5 rounded-full text-[11px] font-mono border border-[var(--border)] bg-[rgba(255,255,255,0.02)] text-[var(--text-dim)]">Current Plan: <span id="currentPlan" class="text-white font-semibold">Free Tier</span></div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -420,6 +420,9 @@ export const demoHtml = `<!DOCTYPE html>
                 { action: 'budget_updated', details: { team: 'Data Science', monthly_budget_usd: 500 }, created_at: new Date(Date.now() - 2000000000).toISOString() }
             ];
         }
+        if (path.includes('/plan')) {
+            return { plan: 'free' };
+        }
         return null;
     }
 
@@ -432,6 +435,18 @@ export const demoHtml = `<!DOCTYPE html>
             document.getElementById('statErrors').textContent = ((data.error_rate || 0) * 100).toFixed(2) + '%';
             
         });
+    }
+
+    async function loadPlan() {
+        try {
+            const planData = await tryApi('/v1/dashboard/plan');
+            if (planData) {
+                const planEl = document.getElementById('currentPlan');
+                if (planEl) {
+                    planEl.textContent = planData.plan === 'free' ? 'Free Tier' : planData.plan === 'pro' ? 'Pro Plan' : 'Enterprise';
+                }
+            }
+        } catch {}
     }
 
     function loadSessions() {
@@ -608,7 +623,7 @@ export const demoHtml = `<!DOCTYPE html>
     function refreshAll() {
         if (!AUTH_KEY) return;
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
-        Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadKeys(), loadAuditLogs()])
+        Promise.all([loadSummary(), loadPlan(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadKeys(), loadAuditLogs()])
             .then(() => { document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString(); })
             .catch(() => { document.getElementById('lastUpdated').textContent = 'Refresh failed'; });
     }
