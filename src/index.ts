@@ -99,6 +99,12 @@ const MAX_ENCODER_CACHE = 20;
 const encoderCache = new Map<string, Tiktoken>();
 const MAX_RULES_CACHE = 500;
 
+const PLAN_LIMITS: Record<string, number> = {
+  free: 50000,
+  pro: 500000,
+  enterprise: Infinity,
+};
+
 const worker: ExportedHandler<Env> = {
   scheduled: handleScheduled,
 
@@ -232,6 +238,7 @@ const worker: ExportedHandler<Env> = {
           const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
           await balanceStub.addCredits(0.10, tenantId); // $0.10 = 100K tokens at $1/1M
         } catch (e) { console.error("Failed to provision free tokens:", e); }
+        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({ plan: "free" }));
 
         // Send welcome email
         if (env.RESEND_API_KEY) {
@@ -705,6 +712,17 @@ const worker: ExportedHandler<Env> = {
         console.error("Failed to add credits to DO", err);
       }
 
+      // Upgrade plan to pro on successful payment
+      const currentPlan = await getTenantPlan(tenantId, env);
+      if (currentPlan === "free") {
+        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({
+          plan: "pro",
+          upgradedAt: new Date().toISOString(),
+          currentPeriodEnd: expiresAt,
+        }));
+      }
+
       return Response.json({ success: true, message: `Payment verified successfully. Added $${amountUsd.toFixed(2)} to balance.` }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1090,7 +1108,7 @@ const worker: ExportedHandler<Env> = {
                     <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 40px;">
                       <tr>
                         <td align="center">
-                          <a href="mailto:${esc(email)}?subject=Re: AgentWatch Early Access" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">Reply to Prospect</a>
+                          <a href="mailto:${esc(email)}?subject=Re: AgentWatch Inquiry" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">Reply to Prospect</a>
                         </td>
                       </tr>
                     </table>
@@ -1465,6 +1483,23 @@ const worker: ExportedHandler<Env> = {
       }
     }
 
+    if (request.method === "GET" && pathname === "/v1/dashboard/plan") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const plan = await getTenantPlan(tenantId, env);
+      const requestCount = await getMonthlyRequestCount(tenantId, env);
+      const limit = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
+
+      return Response.json({
+        plan,
+        requestCount,
+        requestLimit: limit,
+        requestsRemaining: Math.max(0, limit - requestCount),
+      }, { status: 200, headers: corsHeaders(env) });
+    }
+
     const route = matchRoute(request.url, env);
     if (!route) {
       if (pathname.includes("/v1/") || pathname.includes("/proxy/")) {
@@ -1498,6 +1533,13 @@ const worker: ExportedHandler<Env> = {
     const balanceOk = await env.KV.get(`tenant:balance_ok:${tenantId}`);
     if (balanceOk === "false") {
       return jsonError(402, "Insufficient credits. Please add credits in the billing dashboard.");
+    }
+
+    const plan = authResult.plan || "free";
+    const requestCount = await incrementMonthlyRequests(tenantId, env);
+    const planLimit = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
+    if (requestCount > planLimit) {
+      return jsonError(429, `Monthly request limit exceeded for ${plan} plan (${planLimit} requests/mo). Upgrade at /dashboard.`);
     }
 
     const customerApiKey = authResult.customerApiKey;
@@ -1573,7 +1615,8 @@ const worker: ExportedHandler<Env> = {
 
     // Cache lookup
     const payloadRecord = payloadData.json as Record<string, any> | null;
-    const isCacheEnabled = request.headers.get("x-agentwatch-cache") === "true";
+    const isCacheEnabled = request.headers.get("x-agentwatch-cache") === "true"
+      && (plan === "pro" || plan === "enterprise");
     const isStream = payloadRecord?.stream === true;
     let cacheKey: string | null = null;
     
@@ -1617,7 +1660,9 @@ const worker: ExportedHandler<Env> = {
         }
 
       if (shouldFailover(upstreamResponse.status)) {
-        const fallbackRoute = getFallbackRoute(requestForFailover, route, env);
+        const fallbackRoute = (plan === "pro" || plan === "enterprise")
+          ? getFallbackRoute(requestForFailover, route, env)
+          : null;
         if (fallbackRoute) {
           failoverReason = `Primary returned ${upstreamResponse.status}`;
           const fallbackModel = requestForFailover.headers.get("x-agentwatch-fallback-model");
@@ -1644,7 +1689,9 @@ const worker: ExportedHandler<Env> = {
     } catch (error) {
       const totalLatencyMs = Date.now() - startMs;
 
-      const fallbackRoute = getFallbackRoute(requestForFailover, route, env);
+      const fallbackRoute = (plan === "pro" || plan === "enterprise")
+        ? getFallbackRoute(requestForFailover, route, env)
+        : null;
       if (fallbackRoute) {
         try {
           failoverReason = `Primary error: ${error instanceof Error ? error.message : String(error)}`;
@@ -1848,6 +1895,38 @@ interface AuthResult {
   tenantId: string;
   customerApiKey: string | null;
   teamId?: string;
+  plan?: string;
+}
+
+async function getTenantPlan(tenantId: string, env: Env): Promise<string> {
+  const cached = await env.KV.get(`tenant:plan:${tenantId}`);
+  if (cached) {
+    try {
+      const data = JSON.parse(cached);
+      if (data.currentPeriodEnd && new Date(data.currentPeriodEnd) < new Date()) {
+        return "free";
+      }
+      return data.plan || "free";
+    } catch { return "free"; }
+  }
+  return "free";
+}
+
+async function incrementMonthlyRequests(tenantId: string, env: Env): Promise<number> {
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const kvKey = `tenant:usage:${tenantId}:${monthKey}`;
+  const current = parseInt(await env.KV.get(kvKey) || "0", 10);
+  const next = current + 1;
+  await env.KV.put(kvKey, String(next), { expirationTtl: 5184000 });
+  return next;
+}
+
+async function getMonthlyRequestCount(tenantId: string, env: Env): Promise<number> {
+  const now = new Date();
+  const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const kvKey = `tenant:usage:${tenantId}:${monthKey}`;
+  return parseInt(await env.KV.get(kvKey) || "0", 10);
 }
 
 async function authenticateTenant(request: Request, env: Env): Promise<AuthResult | null | "CONFIG_ERROR"> {
@@ -1862,7 +1941,7 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
   const customerApiKey = colonIndex >= 0 ? rawToken.slice(colonIndex + 1) : null;
 
   if (awToken === "demo_mode") {
-    return { tenantId: "tenant_demo", customerApiKey: null };
+    return { tenantId: "tenant_demo", customerApiKey: null, plan: "enterprise" };
   }
 
   // Validate the customer key is not empty if a colon was present
@@ -1876,7 +1955,8 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
     try {
       const record = JSON.parse(kvResult) as { tenantId: string, teamId?: string };
       if (typeof record.tenantId === "string" && record.tenantId.length > 0) {
-        return { tenantId: record.tenantId, customerApiKey, teamId: record.teamId };
+        const plan = await getTenantPlan(record.tenantId, env);
+        return { tenantId: record.tenantId, customerApiKey, teamId: record.teamId, plan };
       }
     } catch {
       // Fall through to static map
@@ -1891,7 +1971,8 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
 
   const tenantId = constantTimeLookup(awToken, tenantTokens);
   if (!tenantId) return null;
-  return { tenantId, customerApiKey };
+  const plan = await getTenantPlan(tenantId, env);
+  return { tenantId, customerApiKey, plan };
 }
 
 // Backward-compatible helper: extracts just the tenantId string for non-proxy endpoints
@@ -3407,6 +3488,14 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
       createdAt: new Date().toISOString(),
     }),
   );
+
+  await env.KV.put(`tenant:plan:${newTenantId}`, JSON.stringify({
+    plan: "free",
+    createdAt: new Date().toISOString(),
+  }));
+  if (subscriptionId) {
+    await env.KV.put(`tenant:sub:${subscriptionId}`, newTenantId);
+  }
 
   if (env.RESEND_API_KEY) {
     const emailHtml = `

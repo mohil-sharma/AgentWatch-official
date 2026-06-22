@@ -7,6 +7,12 @@ export function makeEnv(overrides: Record<string, any> = {}): any {
   // Inject required test tokens unconditionally so tests don't fail if wrangler.toml has real tokens
   (cfEnv as any).TENANT_TOKEN_MAP = JSON.stringify({ "aw_test_token_1": "tenant_a", "aw_test_token_2": "tenant_b" });
   (cfEnv as any).REPORT_RECIPIENT_MAP = JSON.stringify({ "tenant_a": "test@example.com" });
+  (cfEnv as any)._planSeeded = (cfEnv as any)._planSeeded || false;
+  if (!(cfEnv as any)._planSeeded) {
+    (cfEnv as any)._planSeeded = true;
+    cfEnv.KV.put("tenant:plan:tenant_a", JSON.stringify({ plan: "pro" }));
+    cfEnv.KV.put("tenant:plan:tenant_b", JSON.stringify({ plan: "pro" }));
+  }
   
   if (!cfEnv.FALLBACK_ANTHROPIC_API_KEY) {
     (cfEnv as any).FALLBACK_ANTHROPIC_API_KEY = "sk-test-fallback-anthropic";
