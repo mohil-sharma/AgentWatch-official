@@ -13,10 +13,9 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 ┌─────────────────────────────────────────────────────────────┐
 │                        Your Application                      │
 │  ┌─────────────────────────────────────────────────────┐    │
-│  │  WatchedOpenAI / wrap()                             │    │
-│  │  ├── Budget check (pre-flight)                      │    │
-│  │  ├── Telemetry logging (async)                      │    │
-│  │  └── PII detection (in-memory)                      │    │
+│  │  Standard SDK (OpenAI / Anthropic)                  │    │
+│  │  ├── HTTP Request formatting                        │    │
+│  │  └── Base URL pointing to AgentWatch                │    │
 │  └─────────────────────────────────────────────────────┘    │
 └───────────────────────────┬─────────────────────────────────┘
                             │ HTTPS
@@ -56,13 +55,10 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 
 ## Request Flow
 
-### 1. SDK Call Initiated
+### 1. API Call Initiated
 
-The SDK (Python or TypeScript) intercepts `chat.completions.create()` and performs:
-
-1. **Budget check** — HTTP GET to `/v1/budget-check` with session ID and limit
-2. **PII scanning** — In-memory scan of prompt text for sensitive data
-3. **Upstream call** — Forward to AgentWatch proxy (or direct to provider)
+Your application initiates a standard completion request via any standard provider SDK (e.g., `openai.chat.completions.create()`). 
+The SDK constructs the HTTP request and sends it to the AgentWatch proxy URL.
 
 ### 2. Edge Proxy Processing
 

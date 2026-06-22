@@ -9,7 +9,7 @@ description: "Welcome to the AgentWatch Documentation"
 
 ## What is AgentWatch?
 
-AgentWatch is an ultra-low latency API proxy and SDK that intercepts, manages, and enforces budget constraints on LLM API requests at the edge. It acts as a proactive governance layer between your application and upstream providers like OpenAI and Anthropic.
+AgentWatch is an ultra-low latency API proxy that intercepts, manages, and enforces budget constraints on LLM API requests at the edge. It acts as a proactive governance layer between your application and upstream providers like OpenAI and Anthropic.
 
 ## The Problem
 

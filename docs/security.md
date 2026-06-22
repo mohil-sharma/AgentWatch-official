@@ -14,7 +14,7 @@ AgentWatch is designed with enterprise security requirements in mind. This page 
 AgentWatch's primary security promise: **prompt content is never stored persistently.**
 
 The data flow:
-1. SDK extracts text from messages for local PII scanning only
+1. The Edge Proxy extracts text from messages for transient in-memory PII scanning
 2. PII scanner returns risk tags (e.g., `PII_EMAIL`), not the content itself
 3. Only token counts, model names, and risk tags are logged to Supabase
 4. Raw prompt text exists transiently in memory and is discarded
