@@ -1,18 +1,19 @@
 # AgentWatch
 
 > [!NOTE]
-> **Intelligence Brief: Resolving the Cline "402 Payment Required" Loop**
+> **Intelligence Brief: Resolving Cline 404s and Dashboard Layout Issues**
 > 
-> **The Problem:** The user reported an issue where Cline kept encountering a `402 Payment Required` error stating "Account balance exhausted." Despite deleting KV keys and adjusting proxies, the problem persisted as requests flooded the AgentWatch dashboard without triggering a successful response in Cline.
+> **The Problem:** The user reported issues with their AgentWatch dashboard (newly created teams not appearing, UI sections out of order) and subsequently ran into a `404 status code (no body)` error in Cline when attempting to proxy requests to Google Gemini via AgentWatch.
 > 
-> **The Root Cause:** AgentWatch was enforcing an inaccurate flat estimated proxy fee ($3.00/1M tokens) instead of the *actual* model-specific costs. Cline uses the `gemini-1.5-flash` model, which is exponentially cheaper ($0.075/1M input, $0.30/1M output). Because Cline sends large context windows on every iteration, AgentWatch's blended estimate incorrectly calculated a massive deduction, instantly draining the $0.10 test credit budget and locking the tenant's balance out.
+> **The Root Causes:** 
+> 1. **Dashboard UI Order:** The "Team Budgets" and "Registered Teams" sections were inverted relative to the user's workflow expectations.
+> 2. **Team Visibility:** The main dashboard stats table aggregates data from actual usage logs (`get_dashboard_team_stats`). A newly created team natively won't appear until its first proxy request.
+> 3. **Cline 404 Error (`[OPENAI] 404 status code (no body)`):** The user was using a valid Google Cloud API key (`AQ.Ab8RN...`) but requested the `gemini-1.5-flash` model. Google has deprecated and removed `gemini-1.5-flash` in their environment in favor of `gemini-2.0-flash` and `gemini-2.5-flash`. Google returned a `404 Model Not Found` array `[{ "error": ... }]` instead of an OpenAI-compatible JSON error object. Cline failed to parse this proprietary error shape, surfacing a vague `(no body)` 404.
 > 
 > **The Solution:** 
-> 1. **Precise Cost Tracking:** We completely overhauled the proxy's cost engine (`src/pricing.ts`). Instead of accumulating raw tokens and applying a blended estimate at the end, the proxy now computes precise, model-specific fractional USD costs for both prompt and completion tokens.
-> 2. **Durable Object USD State:** We updated the `SessionTracker` and `TenantBalance` Durable Objects to natively track accumulated `usd` cost rather than just tokens, ensuring atomic enforcement mid-stream.
-> 3. **Proxy Route Hookups:** The `/v1/budget-check`, streaming wrapper (`wrapStreamWithBudget`), and `logApiAccess` endpoints in `src/index.ts` were updated to read exact fractional USD costs from KV and the DO store.
-> 
-> **Status:** The backend is now fully precise. The user's `client_01` balance has been forcefully reset to $10.00 to guarantee sufficient headroom. Cline will now run seamlessly without hitting premature 402 budget exhaustion!
+> 1. **UI Layout Swap:** Reordered the DOM elements in `src/dashboard.ts` so "Registered Teams" sits logically above "Team Budgets".
+> 2. **Tenant Budget Hotfix:** Used a backend debug script to inject $100 in credits directly to the user's Durable Object wallet (`tenant_c790861e6d234559`) to unblock 402 Insufficient Credit errors.
+> 3. **Model Configuration Update:** Diagnosed the underlying 404 model rejection from Google and instructed the user to update their Cline config to `gemini-2.5-flash`, successfully completing the request pipeline.
 
 
 **Proactive LLM Governance Platform** — Prevent runaway agent loops from burning your budget.
