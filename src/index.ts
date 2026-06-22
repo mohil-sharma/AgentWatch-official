@@ -609,13 +609,6 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
     }
 
-    if (request.method === "GET" && pathname === "/v1/debug5") {
-      const url = new URL(request.url);
-      const tenant = url.searchParams.get("tenant") || "aw_live_8f7d9a2c3b4e5f6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d";
-      const result = env.SUPABASE_URL ? await callRpc(env, "get_dashboard_keys", tenant) : null;
-      return Response.json({ result, availableTeams: Array.from(new Set(Array.isArray(result) ? result.map(k => k.team_id).filter(Boolean) : [])) }, { status: 200, headers: corsHeaders(env) });
-    }
-
     if (request.method === "POST" && pathname === "/v1/payments/create-order") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
@@ -747,41 +740,6 @@ const worker: ExportedHandler<Env> = {
       }
       return jsonError(500, "Supabase not configured");
     }
-    if (request.method === "GET" && pathname === "/v1/debug") {
-      const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/team_budgets?select=*`;
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-        }
-      });
-      return new Response(await response.text(), { status: response.status, headers: corsHeaders(env) });
-    }
-
-
-
-    if (request.method === "GET" && pathname === "/v1/debug2") {
-      const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/check_team_budgets`;
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-        },
-        body: JSON.stringify({ tenant_id_param: "tenant_live_db6ae42a52f5fdf286aea2b0022f667d" })
-      });
-      return new Response(await response.text(), { status: response.status, headers: corsHeaders(env) });
-    }
-
-    if (request.method === "GET" && pathname === "/v1/debug3") {
-      const tenantId = "tenant_live_db6ae42a52f5fdf286aea2b0022f667d";
-      const result = env.SUPABASE_URL
-        ? await callRpc(env, "check_team_budgets", tenantId)
-        : null;
-      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
-    }
 
     if (request.method === "GET" && pathname === "/v1/teams/budgets") {
       const tenantId = await authenticateTenantId(request, env);
@@ -791,7 +749,6 @@ const worker: ExportedHandler<Env> = {
       const result = env.SUPABASE_URL
         ? await callRpc(env, "check_team_budgets", tenantId)
         : null;
-      console.log("check_team_budgets result:", JSON.stringify(result));
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
