@@ -26,4 +26,9 @@ v2_compliance_report.sql
 .npmrc
 npm-debug.log*
 rewrite_admin.cjs
-.env
+keys.json
+add_balance.js
+reset_kv.sh
+test_script*.js
+demo.html.bak
+src/index.ts.orig
