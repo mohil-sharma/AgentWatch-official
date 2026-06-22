@@ -162,7 +162,7 @@ export const demoHtml = `<!DOCTYPE html>
                         <tr>
                             <th onclick="sortTable('providersTable',0)">Provider</th>
                             <th onclick="sortTable('providersTable',1)">Top Model</th>
-                            <th onclick="sortTable('providersTable',2,'num')">Estimated Cost</th>
+                            <th onclick="sortTable('providersTable',2,'num')">Total Cost</th>
                             <th onclick="sortTable('providersTable',3,'num')">Requests</th>
                             <th onclick="sortTable('providersTable',4,'num')">Avg Latency</th>
                             <th onclick="sortTable('providersTable',5,'num')">Errors</th>
@@ -184,7 +184,7 @@ export const demoHtml = `<!DOCTYPE html>
                             <th onclick="sortTable('teamsTable',0)">Team</th>
                             <th onclick="sortTable('teamsTable',1,'num')">Requests</th>
                             <th onclick="sortTable('teamsTable',2,'num')">Total Tokens</th>
-                            <th onclick="sortTable('teamsTable',3,'num')">Estimated Cost</th>
+                            <th onclick="sortTable('teamsTable',3,'num')">Total Cost</th>
                         </tr>
                     </thead>
                     <tbody id="teamsBody">

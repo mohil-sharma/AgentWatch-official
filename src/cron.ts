@@ -166,7 +166,7 @@ export async function handleScheduled(
                         </td>
                         <td width="4%"></td>
                         <td width="48%" style="background-color: #111115; border: 1px solid #1f1f22; border-radius: 12px; padding: 24px;">
-                          <p style="margin: 0; font-size: 13px; color: #a1a1aa; font-weight: 500; text-transform: uppercase; letter-spacing: 1px;">Estimated Cost</p>
+                          <p style="margin: 0; font-size: 13px; color: #a1a1aa; font-weight: 500; text-transform: uppercase; letter-spacing: 1px;">Total Cost</p>
                           <p style="margin: 8px 0 0 0; font-size: 28px; font-weight: 700; color: #60a5fa;">$${cost}</p>
                         </td>
                       </tr>

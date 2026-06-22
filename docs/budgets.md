@@ -45,17 +45,13 @@ except Exception as e:
     print(f"Blocked: {e}")
 ```
 
-### Token Cost Estimation
+### 2. Exact Per-Model Cost Calculation
 
-Budget checks use a conservative blended rate of **$3 per million tokens** for cost estimation:
+Unlike traditional API gateways that use flat token rates, AgentWatch calculates exact USD costs natively at the edge based on the precise model being used. 
 
-| Model | Actual Rate | Estimated Rate | Accuracy |
-|-------|-------------|----------------|----------|
-| gpt-4o-mini | $0.15/MTok | $3/MTok | Overestimated ~20x |
-| gpt-4o | $2.50/MTok | $3/MTok | Within 1.2x |
-| claude-3-5-sonnet | $3.00/MTok | $3/MTok | Accurate |
+For example, if an agent uses `gpt-4o-mini`, the edge proxy deducts precisely $0.15 per million input tokens and $0.60 per million output tokens from the `TenantBalance` Durable Object.
 
-For models cheaper than the blended rate, enforcement triggers earlier than actual spend. This is by design — safer to over-enforce than under-enforce.
+If the balance drops below $0.00, the proxy instantly blocks all subsequent requests with a `402 Payment Required` HTTP error. This is evaluated synchronously in the hot path before forwarding requests upstream.
 
 ### Session State Persistence
 

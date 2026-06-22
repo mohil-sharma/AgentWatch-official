@@ -218,15 +218,15 @@ Budget enforcement works for streaming calls, but with important caveats:
 
 Streaming budget enforcement is best-effort — a race condition between the pre-flight check and the first chunk is possible but unlikely in practice.
 
-### Token Cost Estimation
+### Token Cost Calculation
 
-The budget check uses a conservative blended rate of **$3 per million tokens** for cost estimation. This means:
+The budget check uses **exact per-model pricing** to calculate fraction-cent costs directly at the edge. 
 
-- **gpt-4o-mini** ($0.15/MTok input) is overestimated by ~20x
-- **gpt-4o** ($2.50/MTok input) is estimated within ~1.2x
-- **claude-3-5-sonnet** ($3.00/MTok input) is estimated accurately
+- **gpt-4o-mini** is precisely calculated at $0.15/MTok input, $0.60/MTok output
+- **gpt-4o** is calculated at $2.50/MTok input, $10.00/MTok output
+- **gemini-2.5-flash** is calculated at $0.075/MTok input, $0.30/MTok output
 
-For models cheaper than the blended rate, budget enforcement will trigger earlier than the actual dollar spend. This is by design — it is safer to over-enforce than under-enforce. If precise per-model pricing is required, use AgentWatch Cloud (managed tier).
+This ensures that budget enforcement triggers accurately regardless of which model the agent is using. The calculations happen instantly in the edge Durable Object `TenantBalance`.
 
 ### Client Pre-flight Checks (OpenAI Compatible)
 

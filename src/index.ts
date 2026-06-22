@@ -117,10 +117,6 @@ const worker: ExportedHandler<Env> = {
       return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } });
     }
 
-    if (request.method === "GET" && pathname === "/") {
-      return Response.redirect("https://agent-watch.dev", 302);
-    }
-
     if (request.method === "GET" && pathname === "/robots.txt") {
       return new Response(robotsTxt, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
@@ -147,8 +143,8 @@ const worker: ExportedHandler<Env> = {
         object: "list",
         data: [
           { id: "gemini-2.0-flash-lite-preview-02-05", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "gemini-1.5-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "gemini-1.5-pro", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
+          { id: "gemini-2.5-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
+          { id: "gemini-2.0-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "gemini-3.1-pro", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "gpt-4o", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "claude-3-5-sonnet-latest", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" }
@@ -1124,7 +1120,7 @@ const worker: ExportedHandler<Env> = {
                         <strong style="color: #e4e4e7; font-size: 18px;">${esc(company)}</strong>
                       </div>
                       <div style="background-color: #052e16; border: 1px solid #064e3b; border-radius: 8px; padding: 16px; margin-top: 20px;">
-                        <span style="display: block; color: #34d399; font-size: 13px; margin-bottom: 4px;">Estimated Monthly AI Spend</span>
+                        <span style="display: block; color: #34d399; font-size: 13px; margin-bottom: 4px;">Total Monthly AI Spend</span>
                         <strong style="color: #6ee7b7; font-size: 24px;">${esc(spend || "Not specified")}</strong>
                       </div>
                       <div style="background-color: #1e1b4b; border: 1px solid #3730a3; border-radius: 8px; padding: 16px; margin-top: 12px;">
@@ -1517,8 +1513,14 @@ const worker: ExportedHandler<Env> = {
       if (pathname.includes("/v1/") || pathname.includes("/proxy/")) {
         return jsonError(404, "No AgentWatch proxy route matched this request. Ensure your Base URL is correct (e.g., https://api.agent-watch.dev/v1/proxy/gemini).");
       }
-      const notFoundResponse = await env.ASSETS.fetch(new URL("/404.html", request.url));
-      if (notFoundResponse.ok) {
+      if (request.method === "GET") {
+        const assetResponse = await env.ASSETS.fetch(request.url, request as any);
+        if (assetResponse.status !== 404) {
+          return assetResponse;
+        }
+      }
+      const notFoundResponse = await env.ASSETS.fetch(new URL("/404.html", request.url)).catch(() => null);
+      if (notFoundResponse && notFoundResponse.ok) {
         return new Response(notFoundResponse.body, { status: 404, headers: notFoundResponse.headers });
       }
       return jsonError(404, "No AgentWatch proxy route matched this request.");

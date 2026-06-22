@@ -178,7 +178,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                         <tr>
                             <th onclick="sortTable('providersTable',0)">Provider</th>
                             <th onclick="sortTable('providersTable',1)">Top Model</th>
-                            <th onclick="sortTable('providersTable',2,'num')">Estimated Cost</th>
+                            <th onclick="sortTable('providersTable',2,'num')">Total Cost</th>
                             <th onclick="sortTable('providersTable',3,'num')">Requests</th>
                             <th onclick="sortTable('providersTable',4,'num')">Avg Latency</th>
                             <th onclick="sortTable('providersTable',5,'num')">Errors</th>
@@ -200,7 +200,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                             <th onclick="sortTable('teamsTable',0)">Team</th>
                             <th onclick="sortTable('teamsTable',1,'num')">Requests</th>
                             <th onclick="sortTable('teamsTable',2,'num')">Total Tokens</th>
-                            <th onclick="sortTable('teamsTable',3,'num')">Estimated Cost</th>
+                            <th onclick="sortTable('teamsTable',3,'num')">Total Cost</th>
                         </tr>
                     </thead>
                     <tbody id="teamsBody">
@@ -213,6 +213,25 @@ export const dashboardHtml = `<!DOCTYPE html>
         <!-- Team Budgets Tab -->
         <div id="tab-budgets" class="hidden fade-in">
             <div class="flex justify-between items-center mb-4">
+                <div class="text-sm font-semibold">Registered Teams</div>
+                <button onclick="document.getElementById('createTeamModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold border border-[var(--border)] hover:bg-[var(--surface-2)]">+ Create Team</button>
+            </div>
+            <div class="chart-container overflow-x-auto">
+                <table class="data-table" id="manageTeamsTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable('manageTeamsTable',0)">Team Name</th>
+                            <th onclick="sortTable('manageTeamsTable',1)">Created At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="manageTeamsBody">
+                        <tr><td colspan="3" class="text-center py-8" style="color:var(--text-muted);">No teams configured</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex justify-between items-center mb-4 mt-8">
                 <div class="text-sm font-semibold">Team Budgets</div>
                 <button onclick="document.getElementById('budgetModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--purple);color:#fff;">+ Set Budget</button>
             </div>
@@ -229,25 +248,6 @@ export const dashboardHtml = `<!DOCTYPE html>
                     </thead>
                     <tbody id="budgetsBody">
                         <tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">No budgets configured</td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <div class="flex justify-between items-center mb-4 mt-8">
-                <div class="text-sm font-semibold">Registered Teams</div>
-                <button onclick="document.getElementById('createTeamModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold border border-[var(--border)] hover:bg-[var(--surface-2)]">+ Create Team</button>
-            </div>
-            <div class="chart-container overflow-x-auto">
-                <table class="data-table" id="manageTeamsTable">
-                    <thead>
-                        <tr>
-                            <th onclick="sortTable('manageTeamsTable',0)">Team Name</th>
-                            <th onclick="sortTable('manageTeamsTable',1)">Created At</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="manageTeamsBody">
-                        <tr><td colspan="3" class="text-center py-8" style="color:var(--text-muted);">No teams configured</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -494,7 +494,8 @@ export const dashboardHtml = `<!DOCTYPE html>
     async function tryApi(path) {
         if (!AUTH_KEY) return null;
         try {
-            const resp = await fetch('/v1' + path, {
+            const sep = path.includes('?') ? '&' : '?';
+            const resp = await fetch('/v1' + path + sep + '_cb=' + Date.now(), {
                 headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
             });
             if (!resp.ok) {
