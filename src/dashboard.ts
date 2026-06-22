@@ -21,8 +21,8 @@ export const dashboardHtml = `<!DOCTYPE html>
             --bg: #080A12; --surface: #0D1117; --surface-2: #111820;
             --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
             --text: #E6EDF3; --text-dim: #7D8590; --text-muted: #484F58;
-            --blue: #58A6FF; --purple: #BC8CFF; --green: #3FB950; --amber: #D29922;
-            --red: #F85149; --cyan: #39D2C0;
+            --accent: #58A6FF;
+            --green: #3FB950; --red: #F85149; --amber: #D29922;
         }
         body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
         ::-webkit-scrollbar { width: 4px; }
@@ -35,14 +35,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         .data-table th:hover { color: var(--text-dim); }
         .data-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.03); }
         .data-table tr:hover td { background: rgba(255,255,255,0.02); }
-        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
-        .provider-openai { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
-        .provider-anthropic { background: rgba(188,140,255,0.1); color: var(--purple); border: 1px solid rgba(188,140,255,0.2); }
-        .provider-groq { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
-        .provider-xai { background: rgba(210,153,34,0.1); color: var(--amber); border: 1px solid rgba(210,153,34,0.2); }
-        .provider-gemini { background: rgba(57,210,192,0.1); color: var(--cyan); border: 1px solid rgba(57,210,192,0.2); }
-        .provider-azure { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
-        .provider-bedrock { background: rgba(210,153,34,0.1); color: var(--amber); border: 1px solid rgba(210,153,34,0.2); }
+        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.05); color: var(--text-dim); border: 1px solid var(--border); }
         .anomaly-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
         .anomaly-runaway { border-left: 3px solid var(--red); }
         .anomaly-warning { border-left: 3px solid var(--amber); }
@@ -67,7 +60,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                             <path d="M15 48 L48 48 L50 52 L52 48 L85 48 L85 60 L74 60 L86 84 L70 84 L58 60 L42 60 L30 84 L14 84 L26 60 L15 60 Z"/>
                         </svg>
                     </div>
-                    <span class="text-[17px] font-bold tracking-tight text-white">Agent<span style="color:var(--blue);">Watch</span></span>
+                    <span class="text-[17px] font-bold tracking-tight text-white">Agent<span style="color:var(--accent);">Watch</span></span>
                 </a>
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD</span>
             </div>
@@ -85,19 +78,19 @@ export const dashboardHtml = `<!DOCTYPE html>
         <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 fade-in">
             <div class="stat-card">
                 <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Spend</div>
-                <div class="text-2xl font-bold" style="color:var(--green);" id="statCost">--</div>
+                <div class="text-2xl font-bold" style="color:var(--text);" id="statCost">--</div>
             </div>
             <div class="stat-card">
                 <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests</div>
-                <div class="text-2xl font-bold" style="color:var(--blue);" id="statRequests">--</div>
+                <div class="text-2xl font-bold" style="color:var(--text);" id="statRequests">--</div>
             </div>
             <div class="stat-card">
                 <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Sessions</div>
-                <div class="text-2xl font-bold" style="color:var(--purple);" id="statSessions">--</div>
+                <div class="text-2xl font-bold" style="color:var(--text);" id="statSessions">--</div>
             </div>
             <div class="stat-card">
                 <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Error Rate</div>
-                <div class="text-2xl font-bold" style="color:var(--amber);" id="statErrors">--</div>
+                <div class="text-2xl font-bold" style="color:var(--text);" id="statErrors">--</div>
             </div>
         </div>
 
@@ -165,11 +158,11 @@ export const dashboardHtml = `<!DOCTYPE html>
             <h3 class="text-lg font-bold mb-4">Create New Team</h3>
             <div class="mb-6">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Team Name</label>
-                <input type="text" id="newExplicitTeamName" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
+                <input type="text" id="newExplicitTeamName" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
             </div>
             <div class="flex justify-end gap-3">
                 <button onclick="document.getElementById('createTeamModal').classList.add('hidden')" class="px-4 py-2 text-sm text-[var(--text-muted)] hover:text-white">Cancel</button>
-                <button onclick="window.createTeam()" class="px-4 py-2 text-sm font-semibold rounded" style="background:var(--blue);color:#fff;">Create Team</button>
+                <button onclick="window.createTeam()" class="px-4 py-2 text-sm font-semibold rounded" style="background:var(--accent);color:#080A12;">Create Team</button>
             </div>
         </div>
     </div>
@@ -237,7 +230,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
             <div class="flex justify-between items-center mb-4 mt-8">
                 <div class="text-sm font-semibold">Team Budgets</div>
-                <button onclick="document.getElementById('budgetModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--purple);color:#fff;">+ Set Budget</button>
+                <button onclick="document.getElementById('budgetModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">+ Set Budget</button>
             </div>
             <div class="chart-container overflow-x-auto">
                 <table class="data-table" id="budgetsTable">
@@ -262,7 +255,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         <div id="tab-keys" class="hidden fade-in">
             <div class="flex justify-between items-center mb-4">
                 <div class="text-sm font-semibold">Developer Keys</div>
-                <button onclick="document.getElementById('keyModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--blue);color:#080A12;">+ Generate Key</button>
+                <button onclick="document.getElementById('keyModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">+ Generate Key</button>
             </div>
             <div class="chart-container overflow-x-auto">
                 <table class="data-table">
@@ -314,30 +307,28 @@ export const dashboardHtml = `<!DOCTYPE html>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="chart-container relative overflow-hidden">
-                    <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[var(--blue)] to-[var(--cyan)]"></div>
                     <h3 class="text-lg font-bold mb-2">Upgrade Plan</h3>
                     <p class="text-[13px] text-[var(--text-dim)] mb-6">Upgrade to the Pro tier for 500,000 requests/mo, caching, and provider failover.</p>
                     
-                    <div class="border border-[var(--blue)] rounded-xl p-5 mb-6 relative overflow-hidden bg-[rgba(88,166,255,0.05)]">
-                        <div class="absolute -top-10 -right-10 w-32 h-32 bg-[var(--blue)] opacity-20 rounded-full blur-2xl pointer-events-none"></div>
+                    <div class="border border-[var(--border)] rounded-xl p-5 mb-6 relative overflow-hidden bg-[rgba(255,255,255,0.02)]">
                         <div class="flex justify-between items-center mb-4">
                             <div>
                                 <h4 class="text-lg font-bold text-[var(--text)]">Pro Plan</h4>
                                 <p class="text-xs text-[var(--text-muted)]">Billed monthly</p>
                             </div>
                             <div class="text-right">
-                                <span class="text-2xl font-bold text-[var(--blue)]">$99</span>
+                                <span class="text-2xl font-bold text-[var(--accent)]">$99</span>
                                 <span class="text-xs text-[var(--text-muted)]">/mo</span>
                             </div>
                         </div>
                         <ul class="space-y-2 text-[13px] text-[var(--text-dim)]">
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Up to 500,000 Requests / mo</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching & Failover</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Up to 500,000 Requests / mo</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching & Failover</li>
                         </ul>
                     </div>
 
                     <div class="flex flex-col gap-3">
-                        <button onclick="payWithRazorpay()" class="w-full py-3 rounded-lg text-sm font-bold shadow-[0_0_20px_rgba(88,166,255,0.2)] hover:shadow-[0_0_25px_rgba(88,166,255,0.4)] transition-all" style="background:linear-gradient(135deg, var(--blue), #3b82f6);color:#fff;">
+                        <button onclick="payWithRazorpay()" class="w-full py-3 rounded-lg text-sm font-bold transition-all" style="background:var(--accent);color:#080A12;">
                             Subscribe securely with Razorpay
                         </button>
                     </div>
@@ -353,7 +344,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                                 <span id="usageCount" class="text-[var(--text-muted)]">— / —</span>
                             </div>
                             <div class="w-full h-2 bg-[var(--surface-2)] rounded-full overflow-hidden">
-                                <div id="usageBar" class="h-full bg-gradient-to-r from-[var(--blue)] to-[var(--cyan)] rounded-full transition-all" style="width: 0%"></div>
+                                <div id="usageBar" class="h-full rounded-full transition-all" style="width: 0%; background: var(--accent);"></div>
                             </div>
                         </div>
                     </div>
@@ -380,25 +371,25 @@ export const dashboardHtml = `<!DOCTYPE html>
             <h3 class="text-lg font-bold mb-4">Generate Developer Key</h3>
             <div class="mb-4">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Key Name</label>
-                <input type="text" id="newKeyName" placeholder="e.g. CI/CD Agent" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]">
+                <input type="text" id="newKeyName" placeholder="e.g. CI/CD Agent" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
             </div>
             <div class="mb-4">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Role</label>
-                <select id="newKeyRole" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]">
+                <select id="newKeyRole" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
                     <option value="developer">Developer</option>
                     <option value="admin">Admin</option>
                 </select>
             </div>
             <div class="mb-6">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Team ID (Optional)</label>
-                <select id="newKeyTeam" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]">
+                <select id="newKeyTeam" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
                     <option value="" selected>Global (No Team)</option>
                 </select>
                 <p class="text-[10px] text-[var(--text-muted)] mt-1">If set, API requests using this key will be strictly scoped to this team, overriding client headers.</p>
             </div>
             <div class="flex justify-end gap-3">
                 <button onclick="document.getElementById('keyModal').classList.add('hidden')" class="px-4 py-2 rounded text-sm text-[var(--text-dim)] hover:text-[var(--text)]">Cancel</button>
-                <button onclick="generateKey()" class="px-4 py-2 rounded text-sm font-semibold" style="background:var(--blue);color:#080A12;">Generate</button>
+                <button onclick="generateKey()" class="px-4 py-2 rounded text-sm font-semibold" style="background:var(--accent);color:#080A12;">Generate</button>
             </div>
         </div>
     </div>
@@ -409,17 +400,17 @@ export const dashboardHtml = `<!DOCTYPE html>
             <h3 class="text-lg font-bold mb-4">Set Team Budget</h3>
             <div class="mb-4">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Team Name</label>
-                <select id="bTeamName" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]">
+                <select id="bTeamName" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
                     <option value="" disabled selected>Select a team...</option>
                 </select>
             </div>
             <div class="mb-4">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Monthly Budget (USD)</label>
-                <input type="number" id="bMonthlyUsd" placeholder="500.00" step="0.01" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]">
+                <input type="number" id="bMonthlyUsd" placeholder="500.00" step="0.01" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
             </div>
             <div class="mb-4">
                 <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Alert Threshold (%)</label>
-                <input type="number" id="bAlertPct" placeholder="80" value="80" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--blue)]">
+                <input type="number" id="bAlertPct" placeholder="80" value="80" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
             </div>
             <div class="mb-6 flex items-center gap-2">
                 <input type="checkbox" id="bHardStop" class="rounded bg-[var(--surface-2)] border border-[var(--border)]">
@@ -427,7 +418,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             </div>
             <div class="flex justify-end gap-3">
                 <button onclick="document.getElementById('budgetModal').classList.add('hidden')" class="px-4 py-2 rounded text-sm text-[var(--text-dim)] hover:text-[var(--text)]">Cancel</button>
-                <button onclick="saveTeamBudget()" class="px-4 py-2 rounded text-sm font-semibold" style="background:var(--purple);color:#fff;">Save Budget</button>
+                <button onclick="saveTeamBudget()" class="px-4 py-2 rounded text-sm font-semibold" style="background:var(--accent);color:#080A12;">Save Budget</button>
             </div>
         </div>
     </div>
@@ -552,7 +543,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">Send your first request to see data here. It takes 2 minutes.</div>'
                 + '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:left;font-family:monospace;font-size:11px;max-width:500px;margin:0 auto;line-height:1.8;">'
                 + '<span style="color:var(--text-muted);"># Python</span><br>'
-                + '<span style="color:var(--purple);">from</span> openai <span style="color:var(--purple);">import</span> OpenAI<br>'
+                + '<span style="color:var(--accent);">from</span> openai <span style="color:var(--accent);">import</span> OpenAI<br>'
                 + 'client = OpenAI(<br>'
                 + '&nbsp;&nbsp;base_url=<span style="color:var(--green);">"https://api.agent-watch.dev/v1"</span>,<br>'
                 + '&nbsp;&nbsp;api_key=<span style="color:var(--green);">"' + esc(maskedKey) + ':sk-..."</span><br>'
@@ -632,7 +623,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                     + '<div class="absolute -top-10 opacity-0 group-hover:opacity-100 transition-opacity duration-200 px-2 py-1 rounded text-xs font-mono font-bold z-20 whitespace-nowrap shadow-lg" style="background:var(--surface);border:1px solid var(--border);color:var(--green);pointer-events:none;">'
                     + '$' + (d.total_cost || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})
                     + '</div>'
-                    + '<div class="w-full rounded-t-md transition-all duration-300 cursor-pointer shadow-[0_0_15px_rgba(88,166,255,0.1)] group-hover:shadow-[0_0_20px_rgba(88,166,255,0.3)] group-hover:brightness-125" style="height:' + hPct + '%;background:linear-gradient(180deg, rgba(88,166,255,0.8), rgba(88,166,255,0.05)); border-top: 2px solid var(--blue);"></div>'
+                    + '<div class="w-full rounded-t-md transition-all duration-300 cursor-pointer shadow-[0_0_15px_rgba(88,166,255,0.1)] group-hover:shadow-[0_0_20px_rgba(88,166,255,0.3)] group-hover:brightness-125" style="height:' + hPct + '%;background:linear-gradient(180deg, rgba(88,166,255,0.8), rgba(88,166,255,0.05)); border-top: 2px solid var(--accent);"></div>'
                     + '<div class="absolute -bottom-6 text-[10px] font-mono font-semibold" style="color:var(--text-muted);">' + monthName + '</div>'
                     + '</div>';
             }).join('');
@@ -673,7 +664,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 return;
             }
             tbody.innerHTML = teams.map(t => '<tr>'
-                + '<td><span class="font-mono text-xs font-semibold" style="color:var(--cyan);">' + esc(t.team) + '</span></td>'
+                + '<td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">' + esc(t.team) + '</span></td>'
                 + '<td><span class="font-mono text-sm">' + (t.request_count || 0) + '</span></td>'
                 + '<td><span class="font-mono text-sm">' + (t.total_tokens || 0).toLocaleString() + '</span></td>'
                 + '<td><span class="font-mono text-xs font-semibold" style="color:var(--green);">$' + (t.estimated_cost_usd || 0).toFixed(4) + '</span></td>'
@@ -704,7 +695,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 else statusHtml = '<span class="text-xs font-bold text-[var(--green)] px-2 py-0.5 rounded bg-[rgba(52,211,153,0.1)]">OK</span>';
                 
                 return '<tr>'
-                    + '<td><span class="font-mono text-xs font-semibold" style="color:var(--cyan);">' + esc(b.team) + '</span></td>'
+                    + '<td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">' + esc(b.team) + '</span></td>'
                     + '<td><span class="font-mono text-sm">$' + (b.monthly_budget_usd || 0).toFixed(2) + '</span>' + (b.hard_stop ? ' <span class="text-[10px] text-[var(--red)] border border-[var(--red)] px-1 rounded ml-1">HARD STOP</span>' : '') + '</td>'
                     + '<td><span class="font-mono text-sm">$' + (b.current_spend || 0).toFixed(4) + '</span></td>'
                     + '<td><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-[var(--surface-2)] rounded-full overflow-hidden"><div class="h-full ' + (b.pct_used >= 100 ? 'bg-[var(--red)]' : b.pct_used >= 80 ? 'bg-[var(--amber)]' : 'bg-[var(--green)]') + '" style="width:' + Math.min(100, b.pct_used) + '%"></div></div><span class="font-mono text-[11px]">' + b.pct_used + '%</span></div></td>'
@@ -804,7 +795,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 return;
             }
             tbody.innerHTML = teams.map(t => '<tr>'
-                + '<td><span class="font-mono text-xs font-semibold" style="color:var(--cyan);">' + esc(t.name) + '</span></td>'
+                + '<td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">' + esc(t.name) + '</span></td>'
                 + '<td><span class="text-xs text-[var(--text-muted)]">' + new Date(t.created_at).toLocaleDateString() + '</span></td>'
                 + '<td><button onclick="window.deleteTeam(\\'' + esc(t.name).replace(/'/g, "\\'") + '\\')" class="text-xs text-red-500 hover:text-red-400">Delete</button></td>'
                 + '</tr>').join('');
@@ -825,7 +816,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             tbody.innerHTML = keys.map(k => '<tr>'
                 + '<td><div class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg> <span class="font-semibold">' + esc(k.name) + '</span></div></td>'
                 + '<td><span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ' + (k.role === 'admin' ? 'bg-purple-900/30 text-purple-400' : 'bg-blue-900/30 text-blue-400') + '">' + esc(k.role) + '</span></td>'
-                + '<td><span class="font-mono text-xs font-semibold ' + (k.team_id ? 'text-[var(--cyan)]' : 'text-[var(--text-muted)]') + '">' + (k.team_id ? esc(k.team_id) : 'Global') + '</span></td>'
+                + '<td><span class="font-mono text-xs font-semibold ' + (k.team_id ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]') + '">' + (k.team_id ? esc(k.team_id) : 'Global') + '</span></td>'
                 + '<td><span class="font-mono text-xs text-[var(--text-muted)]">' + esc(k.key_prefix) + '</span></td>'
                 + '<td><span class="text-xs text-[var(--green)]">active</span></td>'
                 + '<td><span class="text-xs text-[var(--text-muted)]">' + new Date(k.created_at).toLocaleDateString() + '</span></td>'
