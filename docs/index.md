@@ -71,7 +71,7 @@ If AgentWatch infrastructure experiences downtime, budget checks silently fail o
 | **Budget Enforcement** | Synchronous pre-call budget ceiling check. Drops requests instantly if limits are exceeded |
 | **Anomaly Detection** | Identifies the 1.4x consecutive context-growth signature of a stuck loop at iteration 4 |
 | **Fail-Open** | AgentWatch downtime never causes customer outages |
-| **5 Providers** | OpenAI, Anthropic, Groq, xAI, Gemini — all supported |
+| **7 Providers** | OpenAI, Anthropic, Groq, xAI, Gemini, Azure, Bedrock — all supported |
 | **SOC 2 CC6.1** | Compliance telemetry reports with audit-ready summaries |
 | **Team Budgets** | Monthly USD caps per team with hard-stop enforcement |
 
@@ -84,6 +84,8 @@ If AgentWatch infrastructure experiences downtime, budget checks silently fail o
 | Groq | Supported |
 | xAI (Grok) | Supported |
 | Gemini | Supported |
+| Azure OpenAI | Supported |
+| AWS Bedrock | Supported |
 
 ## Architecture
 

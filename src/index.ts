@@ -91,7 +91,7 @@ const VALID_RISK_TAGS: ReadonlySet<string> = new Set([
   "SECRET_JWT",
 ]);
 
-const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini"]);
+const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock"]);
 const MAX_INGEST_PAYLOAD_BYTES = 1024 * 1024; // 1MB
 
 let tenantCache: { raw: string; tokens: Map<string, string> } | undefined;
