@@ -14,9 +14,7 @@
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",
-    "js-tiktoken": "^1.0.20",
-    "razorpay": "^2.9.6",
-    "ts-node": "^10.9.2"
+    "js-tiktoken": "^1.0.20"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.16.15",
