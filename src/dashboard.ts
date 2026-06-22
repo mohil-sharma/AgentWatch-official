@@ -309,7 +309,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         <div id="tab-billing" class="hidden fade-in">
             <div class="flex justify-between items-center mb-6">
                 <div class="text-sm font-semibold">Billing & Subscription</div>
-                <div class="px-3 py-1.5 rounded-full text-[11px] font-mono border border-[var(--border)] bg-[rgba(255,255,255,0.02)] text-[var(--text-dim)]">Current Plan: <span class="text-white font-semibold">Free Tier</span></div>
+                <div class="px-3 py-1.5 rounded-full text-[11px] font-mono border border-[var(--border)] bg-[rgba(255,255,255,0.02)] text-[var(--text-dim)]">Current Plan: <span id="currentPlan" class="text-white font-semibold">Free Tier</span></div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -342,6 +342,21 @@ export const dashboardHtml = `<!DOCTYPE html>
                         </button>
                     </div>
                     <div id="paymentStatus" class="mt-4 text-xs font-mono text-center h-4"></div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">Monthly Usage</h3>
+                    <div class="space-y-3">
+                        <div>
+                            <div class="flex justify-between text-[12px] mb-1">
+                                <span class="text-[var(--text-dim)]">API Requests</span>
+                                <span id="usageCount" class="text-[var(--text-muted)]">— / —</span>
+                            </div>
+                            <div class="w-full h-2 bg-[var(--surface-2)] rounded-full overflow-hidden">
+                                <div id="usageBar" class="h-full bg-gradient-to-r from-[var(--blue)] to-[var(--cyan)] rounded-full transition-all" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="chart-container">
@@ -911,10 +926,31 @@ export const dashboardHtml = `<!DOCTYPE html>
         rows.forEach(r => tbody.appendChild(r));
     }
 
+    async function loadPlan() {
+        try {
+            const planData = await tryApi('/dashboard/plan');
+            if (planData) {
+                const planEl = document.getElementById('currentPlan');
+                if (planEl) {
+                    planEl.textContent = planData.plan === 'free' ? 'Free Tier' : planData.plan === 'pro' ? 'Pro Plan' : 'Enterprise';
+                }
+                const usageEl = document.getElementById('usageCount');
+                if (usageEl) {
+                    usageEl.textContent = planData.requestCount.toLocaleString() + ' / ' + (planData.requestLimit === Infinity ? '\u221E' : planData.requestLimit.toLocaleString());
+                }
+                const barEl = document.getElementById('usageBar');
+                if (barEl && planData.requestLimit !== Infinity) {
+                    const pct = Math.min(100, (planData.requestCount / planData.requestLimit) * 100);
+                    barEl.style.width = pct + '%';
+                }
+            }
+        } catch {}
+    }
+
     function refreshAll() {
         if (!AUTH_KEY) return;
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
-        Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs()])
+        Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadPlan()])
             .then(() => { document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString(); })
             .catch(() => { document.getElementById('lastUpdated').textContent = 'Refresh failed'; });
     }
