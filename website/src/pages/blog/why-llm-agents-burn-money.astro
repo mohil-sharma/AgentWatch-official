@@ -1,0 +1,62 @@
+---
+import BlogPost from '../../layouts/BlogPost.astro';
+---
+
+<BlogPost
+  title="Why Your AI Agents Are Burning Money (And How to Stop It)"
+  description="A single stuck agent can burn $10K in a weekend. Here's the recursive loop problem nobody talks about — and the 2-line fix."
+  date="2026-06-19"
+  author="AgentWatch Team"
+  readTime="5 min read"
+>
+    <p>If you're running AI agents in production, you've probably felt a sudden spike in your OpenAI bill and wondered what happened. The answer is usually the same: <strong>a recursive loop.</strong></p>
+
+    <p>An LLM agent that calls itself — a coding agent that retries on error, a research agent that keeps expanding its context — can burn through thousands of dollars in hours. The problem isn't the cost per call. It's the <em>exponential growth</em> of calls when an agent gets stuck.</p>
+
+    <h2>The Math of Runaway Agents</h2>
+
+    <p>A typical agent makes 50–200 API calls per task. At GPT-4o pricing (~$5/1M tokens), that's $0.05–$0.20 per task. Totally reasonable.</p>
+
+    <p>Now imagine that agent gets stuck in an error loop. It retries, fails, retries, fails. Each retry appends the previous context. The prompt grows. The tokens grow. The cost grows — quadratically.</p>
+
+    <p>Here's what that looks like:</p>
+
+    <ul>
+        <li><strong>Iteration 1:</strong> 1,000 tokens → $0.005</li>
+        <li><strong>Iteration 50:</strong> 50,000 tokens → $0.25</li>
+        <li><strong>Iteration 100:</strong> 200,000 tokens → $1.00</li>
+        <li><strong>Iteration 200:</strong> 800,000 tokens → $4.00</li>
+        <li><strong>Iteration 500:</strong> 5,000,000 tokens → $25.00</li>
+    </ul>
+
+    <p>That's one agent. If you have 10 agents running in parallel and one of them loops? That's $250 and counting — every few minutes.</p>
+
+    <h2>Why Monitoring Doesn't Help</h2>
+
+    <p>The standard approach is to monitor usage and set alerts. The problem: monitoring shows you the damage <em>after</em> it happens. By the time you get the Slack alert that your bill jumped 400%, the money is already gone.</p>
+
+    <p>Traditional monitoring is like a smoke detector. It tells you your house is on fire. What you need is a sprinkler system — something that <em>prevents</em> the fire from spreading.</p>
+
+    <h2>The Fix: Block Before the Call</h2>
+
+    <p>The solution is simple: enforce a budget limit <em>before</em> each API call. If the session has exceeded its budget, block the call with a 402 response. The agent stops. The money is saved.</p>
+
+    <p>This is what AgentWatch does. It sits between your application and the LLM provider, checking every request against a per-session budget ceiling. No SDK. No library. Just change your base URL:</p>
+
+    <pre><code>from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="aw_live_...:sk-proj-..."
+)</code></pre>
+
+    <p>Two lines. Budget enforced. Done.</p>
+
+    <h2>The Key Insight</h2>
+
+    <p>The most important thing about AgentWatch isn't the technology. It's the architecture: <strong>pre-call enforcement, not post-call tracking.</strong></p>
+
+    <p>Every competitor — Helicone, Langfuse, Portkey — tracks what happened. AgentWatch prevents it from happening. That's the difference between a dashboard and a spending limit.</p>
+
+    <p>If you're running agents in production, the question isn't "will one of them loop?" It's "when?" And when it happens, you want a spending limit, not a monitoring alert.</p>
+</BlogPost>

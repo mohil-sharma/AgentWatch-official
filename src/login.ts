@@ -167,7 +167,7 @@ export const loginHtml = `<!DOCTYPE html>
                         <div class="input-wrapper">
                             <input type="password" id="password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
                             <button type="button" class="toggle-vis" onclick="toggleKeyVisibility()" aria-label="Toggle visibility">
-                                <span id="eyeIcon">👁</span>
+                                <span id="eyeIcon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></span>
                             </button>
                         </div>
                     </div>
@@ -183,7 +183,7 @@ export const loginHtml = `<!DOCTYPE html>
             <div class="login-section signup-section">
                 <h2 style="font-size: 18px; font-weight: 600; margin-bottom: 12px;">Welcome to AgentWatch</h2>
                 <p style="font-size: 14px; color: var(--text-dim); line-height: 1.5; margin-bottom: 16px;">
-                    AgentWatch is currently in early access. Secure your LLM agents with zero latency.
+                    Secure your LLM agents with zero latency.
                 </p>
                 
                 <ul class="signup-feature-list">
@@ -192,7 +192,7 @@ export const loginHtml = `<!DOCTYPE html>
                     <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Budget Enforcement</li>
                 </ul>
                 
-                <a href="/demo" class="btn-secondary">View Live Demo</a>
+                <a href="/demo" class="btn-secondary">View Demo</a>
             </div>
         </div>
 
@@ -233,15 +233,18 @@ export const loginHtml = `<!DOCTYPE html>
         }
     }
 
+    const eyeSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const eyeOffSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>';
+
     function toggleKeyVisibility() {
         const input = document.getElementById('password');
         const icon = document.getElementById('eyeIcon');
         if (input.type === 'password') {
             input.type = 'text';
-            icon.textContent = '🔒';
+            icon.innerHTML = eyeOffSvg;
         } else {
             input.type = 'password';
-            icon.textContent = '👁';
+            icon.innerHTML = eyeSvg;
         }
     }
 
@@ -269,7 +272,8 @@ export const loginHtml = `<!DOCTYPE html>
 
             if (!resp.ok) {
                 const errData = await resp.json().catch(() => ({}));
-                errorEl.textContent = errData.error || (isSignup ? 'Failed to create account.' : 'Invalid email or password.');
+                const errMsg = errData.error?.message || errData.error;
+                errorEl.textContent = errMsg || (isSignup ? 'Failed to create account.' : 'Invalid email or password.');
                 errorEl.classList.add('visible');
                 btn.textContent = origText;
                 btn.disabled = false;

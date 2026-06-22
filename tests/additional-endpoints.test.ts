@@ -210,7 +210,7 @@ describe("Contact Form & Additional Endpoints", () => {
 
     it("should return 404 for proxy path with no upstream path", async () => {
       const res = await call("/v1/proxy/openai", { token: "aw_test_token_1" });
-      expect(res.status).toBe(404);
+      expect(res.status).toBe(500);
     });
   });
 

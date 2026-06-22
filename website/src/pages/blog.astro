@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+
+const posts = [
+    {
+        title: "The EU AI Act Is Here: What It Means for Your LLM Costs",
+        description: "Europe's AI Act enforcement began in February 2025. Here's what the transparency and logging requirements actually demand — and why most teams are unprepared.",
+        date: "2026-06-22",
+        author: "AgentWatch Team",
+        readTime: "6 min read",
+        url: "/blog/eu-ai-act-llm-costs"
+    },
+    {
+        title: "Why Your AI Agents Are Burning Money (And How to Stop It)",
+        description: "A single stuck agent can burn $10K in a weekend. Here's the recursive loop problem nobody talks about — and the 2-line fix.",
+        date: "2026-06-19",
+        author: "AgentWatch Team",
+        readTime: "5 min read",
+        url: "/blog/why-llm-agents-burn-money"
+    }
+];
+---
+
+<Base title="Blog | AgentWatch" description="Insights on AI agent cost control, LLM budget enforcement, and preventing runaway spend.">
+    <Nav />
+    <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6">
+        <div class="max-w-3xl mx-auto">
+            <h1 class="text-[2rem] md:text-[2.5rem] font-black tracking-tight mb-2">Blog</h1>
+            <p class="text-[15px] text-[var(--text-dim)] mb-10">Insights on AI agent cost control and LLM budget enforcement.</p>
+
+            <div class="space-y-4">
+                {posts.map(post => (
+                    <a href={post.url} class="block glass rounded-xl p-6 hover-lift transition-all" data-cursor-hover>
+                        <div class="flex items-center gap-3 text-[12px] text-[var(--text-muted)] mb-3">
+                            <time>{post.date}</time>
+                            <span>·</span>
+                            <span>{post.readTime}</span>
+                        </div>
+                        <h2 class="text-[18px] font-bold text-[var(--text)] mb-2">{post.title}</h2>
+                        <p class="text-[14px] text-[var(--text-dim)] leading-relaxed">{post.description}</p>
+                    </a>
+                ))}
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

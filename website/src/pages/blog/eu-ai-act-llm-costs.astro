@@ -1,0 +1,85 @@
+---
+import BlogPost from '../../layouts/BlogPost.astro';
+---
+
+<BlogPost
+  title="The EU AI Act Is Here: What It Means for Your LLM Costs"
+  description="Europe's AI Act enforcement began in February 2025. Here's what the transparency and logging requirements actually demand — and why most teams are unprepared."
+  date="2026-06-22"
+  author="AgentWatch Team"
+  readTime="6 min read"
+>
+    <p>On February 2, 2025, the first provisions of the EU AI Act (Regulation (EU) 2024/1689) became enforceable. The prohibited practices and AI literacy requirements are now active. By August 2, 2025, the full transparency obligations for general-purpose AI models — including LLMs — kick in.</p>
+
+    <p>If your product serves EU users and uses OpenAI, Anthropic, Google, or any other LLM provider, this regulation applies to you. Not might apply. <em>Does</em> apply.</p>
+
+    <h2>What the Act Actually Requires</h2>
+
+    <p>The EU AI Act isn't a vague guideline. It's a regulation with specific, auditable requirements. For teams using LLMs, the critical articles are:</p>
+
+    <ul>
+        <li><strong>Article 52 — Transparency:</strong> Providers of general-purpose AI models must provide downstream deployers with sufficient information to comply with their own transparency obligations. This includes technical documentation, training data summaries, and known limitations.</li>
+        <li><strong>Article 26 — Deployer Obligations:</strong> If you deploy an AI system in the EU, you must implement human oversight, ensure the system is used in accordance with its intended purpose, and <strong>keep detailed logs of system operation</strong>.</li>
+        <li><strong>Article 18 — Quality Management:</strong> Providers must establish a quality management system that includes data governance, design and development procedures, and <strong>post-market monitoring</strong>.</li>
+    </ul>
+
+    <p>The logging requirement in Article 26 is the one that catches most teams off guard. Deployers must keep logs of AI system operation for a period appropriate to the intended purpose — and make them available to authorities on request.</p>
+
+    <h2>The Cost Implications Nobody's Talking About</h2>
+
+    <p>Compliance isn't free. The logging, monitoring, and audit trail requirements mean more API calls, more storage, and more engineering time. Here's what that looks like in practice:</p>
+
+    <ul>
+        <li><strong>Request logging:</strong> Every LLM call needs to be recorded with input/output, model version, latency, token counts, and routing decisions. This adds 2-5% overhead to your API costs.</li>
+        <li><strong>PII detection:</strong> Article 26 requires that deployers "take appropriate technical and organizational measures to ensure that input data is relevant and sufficiently representative." In practice, this means scanning for and redacting personal data before it reaches the model.</li>
+        <li><strong>Audit trails:</strong> Regulators can request logs at any time. You need retention policies that balance compliance requirements against storage costs.</li>
+    </ul>
+
+    <p>A mid-size SaaS company processing 100K LLM requests per month can expect compliance overhead of $500–$2,000/month in additional infrastructure costs — assuming you build it yourself.</p>
+
+    <h2>Why Spreadsheets Won't Scale</h2>
+
+    <p>Some teams try to handle compliance manually: export logs to CSV, run PII scans in a script, store everything in S3. This works until it doesn't.</p>
+
+    <p>The EU AI Act requires <strong>proportional logging</strong> — the level of detail must match the risk level of the AI system. High-risk systems (which includes many LLM-powered products in healthcare, finance, and hiring) need far more detailed logs than low-risk ones. A spreadsheet can't tell you which requests are high-risk and which aren't.</p>
+
+    <p>More importantly, regulators expect logs within 72 hours of a request. If you're manually pulling data from multiple sources, you're already non-compliant.</p>
+
+    <h2>What "Compliance-Ready" Actually Looks Like</h2>
+
+    <p>A compliant LLM integration needs:</p>
+
+    <ol>
+        <li><strong>Automatic request logging</strong> — every API call captured with full context (model, tokens, latency, cost, routing decision)</li>
+        <li><strong>PII detection and redaction</strong> — real-time scanning of inputs and outputs for personal data (emails, SSNs, credit cards, API keys)</li>
+        <li><strong>Retention policies</strong> — automated data lifecycle management that respects both compliance requirements and cost constraints</li>
+        <li><strong>Audit-ready exports</strong> — on-demand reports that can be handed to regulators without engineering involvement</li>
+    </ol>
+
+    <p>Building this from scratch takes 2-4 weeks of engineering time. Maintaining it takes ongoing effort as regulations evolve and new PII patterns emerge.</p>
+
+    <h2>The Compliance Cost Equation</h2>
+
+    <p>Let's do the math for a typical deployment:</p>
+
+    <ul>
+        <li><strong>Without compliance tooling:</strong> 3 weeks engineering ($15K) + $500/month ongoing = $21K first year</li>
+        <li><strong>With AgentWatch:</strong> 15 minutes to configure + $49/month = $638 first year</li>
+    </ul>
+
+    <p>That's not a typo. The difference between building and buying is roughly $20K in the first year alone — and the gap widens as your request volume grows.</p>
+
+    <h2>What You Should Do Right Now</h2>
+
+    <p>Three things, in order of urgency:</p>
+
+    <ol>
+        <li><strong>Audit your current logging.</strong> Are you capturing model name, token counts, latency, and routing decisions for every LLM call? If not, you're already behind.</li>
+        <li><strong>Implement PII detection.</strong> At minimum, scan for emails, phone numbers, and API keys in both inputs and outputs. This is table stakes for compliance.</li>
+        <li><strong>Set retention policies.</strong> Define how long you keep logs based on your risk level and business requirements. The EU AI Act doesn't specify exact durations — it says "appropriate to the intended purpose."</li>
+    </ol>
+
+    <p>The EU AI Act isn't coming. It's here. The teams that treat compliance as an afterthought will face the same fate as teams that treated GDPR as an afterthought: scrambling to retrofit systems while regulators ask uncomfortable questions.</p>
+
+    <p>The smart move is to get ahead of it — and it's cheaper than you think.</p>
+</BlogPost>

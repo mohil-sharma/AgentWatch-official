@@ -38,21 +38,21 @@ describe("Budget Enforcement", () => {
     });
 
     it("should return blocked when session is at exactly budget limit", async () => {
-      await seedKV(env, { "t:tenant_a:s:session-1:tokens": "333334" });
+      await seedKV(env, { "t:tenant_a:s:session-1:usd": "1.0" });
       const res = await callBudgetCheck("session-1", 1.0);
       const body = await res.json();
       expect(body.exceeded).toBe(true);
     });
 
     it("should return allowed when 1 token under limit", async () => {
-      await seedKV(env, { "t:tenant_a:s:session-1:tokens": "333332" });
+      await seedKV(env, { "t:tenant_a:s:session-1:usd": "0.99" });
       const res = await callBudgetCheck("session-1", 1.0);
       const body = await res.json();
       expect(body.exceeded).toBe(false);
     });
 
     it("should return blocked when 1 token over limit", async () => {
-      await seedKV(env, { "t:tenant_a:s:session-1:tokens": "333334" });
+      await seedKV(env, { "t:tenant_a:s:session-1:usd": "1.01" });
       const res = await callBudgetCheck("session-1", 1.0);
       const body = await res.json();
       expect(body.exceeded).toBe(true);

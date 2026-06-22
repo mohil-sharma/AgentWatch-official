@@ -1,20 +1,5 @@
 # AgentWatch
 
-> [!NOTE]
-> **Intelligence Brief: Resolving Cline 404s and Dashboard Layout Issues**
-> 
-> **The Problem:** The user reported issues with their AgentWatch dashboard (newly created teams not appearing, UI sections out of order) and subsequently ran into a `404 status code (no body)` error in Cline when attempting to proxy requests to Google Gemini via AgentWatch.
-> 
-> **The Root Causes:** 
-> 1. **Dashboard UI Order:** The "Team Budgets" and "Registered Teams" sections were inverted relative to the user's workflow expectations.
-> 2. **Team Visibility:** The main dashboard stats table aggregates data from actual usage logs (`get_dashboard_team_stats`). A newly created team natively won't appear until its first proxy request.
-> 3. **Cline 404 Error (`[OPENAI] 404 status code (no body)`):** The user was using a valid Google Cloud API key (`AQ.Ab8RN...`) but requested the `gemini-1.5-flash` model. Google has deprecated and removed `gemini-1.5-flash` in their environment in favor of `gemini-2.0-flash` and `gemini-2.5-flash`. Google returned a `404 Model Not Found` array `[{ "error": ... }]` instead of an OpenAI-compatible JSON error object. Cline failed to parse this proprietary error shape, surfacing a vague `(no body)` 404.
-> 
-> **The Solution:** 
-> 1. **UI Layout Swap:** Reordered the DOM elements in `src/dashboard.ts` so "Registered Teams" sits logically above "Team Budgets".
-> 2. **Tenant Budget Hotfix:** Used a backend debug script to inject $100 in credits directly to the user's Durable Object wallet (`tenant_c790861e6d234559`) to unblock 402 Insufficient Credit errors.
-> 3. **Model Configuration Update:** Diagnosed the underlying 404 model rejection from Google and instructed the user to update their Cline config to `gemini-2.5-flash`, successfully completing the request pipeline.
-
 
 **Proactive LLM Governance Platform** — Prevent runaway agent loops from burning your budget.
 
