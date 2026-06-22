@@ -2905,7 +2905,6 @@ async function callRpc(env: Env, functionName: string, tenantId: string, ...args
     }
 
     const text = await response.text();
-    console.log(`callRpc ${functionName} params:`, JSON.stringify(params), `text:`, text);
     return JSON.parse(text);
   } catch (error) {
     console.error(`AgentWatch RPC ${functionName} error`, error);
