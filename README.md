@@ -165,8 +165,6 @@ AgentWatch acts as a unified proxy. We support two key management architectures:
 | Groq | Supported |
 | xAI (Grok) | Supported |
 | Gemini | Supported |
-| Azure OpenAI | Supported |
-| AWS Bedrock | Supported |
 
 ## Architecture & Privacy
 
