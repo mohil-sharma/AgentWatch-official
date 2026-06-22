@@ -712,15 +712,22 @@ const worker: ExportedHandler<Env> = {
         console.error("Failed to add credits to DO", err);
       }
 
-      // Upgrade plan to pro on successful payment
-      const currentPlan = await getTenantPlan(tenantId, env);
-      if (currentPlan === "free") {
-        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      try {
+        const currentPlan = await getTenantPlan(tenantId, env);
+        const currentData = await env.KV.get(`tenant:plan:${tenantId}`);
+        const existing = currentData ? JSON.parse(currentData) : {};
+        const baseDate = (existing.currentPeriodEnd && new Date(existing.currentPeriodEnd) > new Date())
+          ? new Date(existing.currentPeriodEnd)
+          : new Date();
+        const expiresAt = new Date(baseDate.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
         await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({
           plan: "pro",
           upgradedAt: new Date().toISOString(),
           currentPeriodEnd: expiresAt,
+          subscriptionId: existing.subscriptionId || null,
         }));
+      } catch (e) {
+        console.error("Failed to upgrade tenant plan:", e);
       }
 
       return Response.json({ success: true, message: `Payment verified successfully. Added $${amountUsd.toFixed(2)} to balance.` }, { status: 200, headers: corsHeaders(env) });
@@ -1496,7 +1503,7 @@ const worker: ExportedHandler<Env> = {
         plan,
         requestCount,
         requestLimit: limit,
-        requestsRemaining: Math.max(0, limit - requestCount),
+        requestsRemaining: limit === Infinity ? -1 : Math.max(0, limit - requestCount),
       }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1916,10 +1923,14 @@ async function incrementMonthlyRequests(tenantId: string, env: Env): Promise<num
   const now = new Date();
   const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const kvKey = `tenant:usage:${tenantId}:${monthKey}`;
-  const current = parseInt(await env.KV.get(kvKey) || "0", 10);
-  const next = current + 1;
-  await env.KV.put(kvKey, String(next), { expirationTtl: 5184000 });
-  return next;
+  try {
+    const current = parseInt(await env.KV.get(kvKey) || "0", 10);
+    const next = current + 1;
+    await env.KV.put(kvKey, String(next), { expirationTtl: 5184000 });
+    return next;
+  } catch {
+    return 0;
+  }
 }
 
 async function getMonthlyRequestCount(tenantId: string, env: Env): Promise<number> {
