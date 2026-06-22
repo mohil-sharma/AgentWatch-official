@@ -36,7 +36,7 @@ Every request is tagged with a `session_id` and `iteration_index`. The cumulativ
 
 ### Synchronous Pre-Call Budget Enforcement
 
-Developers define a budget ceiling (e.g., `$2.00`) per session. Before any upstream LLM call, the SDK performs a low-latency pre-flight check to the AgentWatch edge. If the session exceeds the limit, execution is blocked instantly and an `AgentBudgetExceeded` exception is raised.
+Developers define a budget ceiling (e.g., `$2.00`) per session. AgentWatch performs a synchronous low-latency budget check at the edge on every request. If the session exceeds the limit, execution is blocked instantly and a 402 Payment Required response is returned.
 
 **Fail-Open Resilience:** If AgentWatch infrastructure experiences downtime, budget checks silently fail open. Our infrastructure never causes a hard outage for your production traffic.
 
@@ -212,7 +212,7 @@ Backward compatible: Plain `aw_live_...` tokens without a colon continue to work
 
 Budget enforcement works for streaming calls, but with important caveats:
 
-1. **Pre-flight check:** Before the stream starts, the SDK checks the session budget via KV. If already exceeded, the request is blocked.
+1. **Pre-flight check:** Before the stream starts, the proxy checks the session budget via KV. If already exceeded, the request is blocked.
 2. **Mid-stream cutoff:** The Worker intercepts the SSE stream and monitors token usage. If the budget is exceeded mid-stream, the stream is terminated with an `agentwatch_budget_cutoff` error event.
 3. **Token estimation:** If the provider returns `usage` in the final SSE chunk (OpenAI does), actual counts are used. Otherwise, a ~4 chars/token heuristic is applied. This may slightly undercount for non-English or code content.
 
