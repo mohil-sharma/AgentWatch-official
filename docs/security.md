@@ -77,4 +77,4 @@ All endpoints validate:
 
 ## Security Contact
 
-For security vulnerabilities, contact: mohil.sharma@agent-watch.dev
+For security vulnerabilities, contact **hello@agent-watch.dev** with "SECURITY" in the subject line. We will respond within 24 hours.

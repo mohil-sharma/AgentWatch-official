@@ -19,9 +19,11 @@ description: "Common issues and their solutions."
 **Fix:**
 ```python
 # Correct format
-client = WatchedOpenAI(
-    agentwatch_api_key="aw_live_xxx",  # Must start with aw_
-    ...
+import openai
+
+client = openai.OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="aw_live_xxx:sk-proj-xxx",
 )
 ```
 
@@ -36,11 +38,11 @@ client = WatchedOpenAI(
 
 **Fix:**
 ```python
-client = WatchedOpenAI(
-    agentwatch_enforcement_mode=True,  # Must be True
-    agentwatch_session_budget_usd=2.00,  # Must be set
-    agentwatch_session_id="consistent-id",  # Must be consistent
-    ...
+# Budget enforcement happens automatically based on the API key and session
+client = openai.OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="aw_live_xxx:sk-proj-xxx",
+    default_headers={"aw-session-id": "consistent-id"}
 )
 ```
 
@@ -52,17 +54,10 @@ client = WatchedOpenAI(
 
 **Fix:**
 ```python
-# Option 1: Use SDK-only mode (recommended)
-client = WatchedOpenAI(
-    agentwatch_api_key="aw_live_xxx",
-    # No agentwatch_primary_provider — calls go directly to OpenAI
-)
-
-# Option 2: Enable failover
-client = WatchedOpenAI(
-    agentwatch_primary_provider="openai",
-    agentwatch_fallback_provider="anthropic",
-    ...
+# AgentWatch Proxy handles failover automatically if enabled on your dashboard
+client = openai.OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="aw_live_xxx:sk-proj-xxx"
 )
 ```
 
@@ -112,5 +107,5 @@ First requests may be slower due to Worker cold start (V8 compilation). Subseque
 
 ## Getting Help
 
-- **Email:** mohil.sharma@agent-watch.dev
+- **Email:** hello@agent-watch.dev
 - **Health Check:** `curl https://agent-watch.dev/healthz`

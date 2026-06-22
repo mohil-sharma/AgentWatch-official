@@ -258,7 +258,7 @@ AgentWatch Cloud adds enterprise features:
 - **Tenant isolation** — KV keys are namespaced by `t:{tenantId}:s:{sessionId}:*`.
 - **Timing-safe token validation** — Constant-time comparison via `crypto.subtle.timingSafeEqual`.
 - **Fail-open architecture** — AgentWatch downtime never causes customer outages.
-- **Stripe webhook verification** — HMAC-SHA256 signature verification on all webhook events.
+- **Razorpay webhook verification** — HMAC-SHA256 signature verification on all webhook events.
 - **Input validation** — All POST endpoints validate payload size (1MB max), numeric fields (finite, non-negative), and string lengths.
 - **90-day retention** — Telemetry logs are automatically purged after 90 days via pg_cron.
 - **1-year auth audit retention** — SSO/SAML authentication events retained for 1 year.

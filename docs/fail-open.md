@@ -11,71 +11,32 @@ AgentWatch is designed with a fundamental principle: **our infrastructure never 
 
 When AgentWatch infrastructure is unreachable or experiencing issues, budget checks silently fail open — allowing API calls to proceed to the upstream provider without enforcement. This ensures your agents always work, even during AgentWatch outages.
 
-## Fail-Open Behavior by Mode
+## How it Works
 
-### SDK-Only Mode (Recommended for most users)
+Because AgentWatch operates as a pure proxy with zero dependencies, our fail-open strategy relies on the high availability of Cloudflare's Edge Network (99.99% SLA) and graceful degradation within the worker itself.
 
-When `agentwatch_primary_provider` is NOT set, only budget checks and telemetry go through AgentWatch:
+### Graceful Degradation
 
-```python
-client = WatchedOpenAI(
-    agentwatch_api_key="aw_live_xxx",
-    agentwatch_session_budget_usd=2.00,
-    agentwatch_enforcement_mode=True,
-    # No agentwatch_primary_provider — SDK calls go directly to OpenAI
-)
-```
+If the proxy receives a request and Cloudflare KV (where budgets are stored) is unreachable or times out, the proxy catches the exception, logs a warning asynchronously, and immediately forwards the request to the upstream provider (e.g., OpenAI or Anthropic).
 
-**If AgentWatch is down:**
-- Budget check HTTP call fails (timeout at 2s)
-- SDK catches exception, logs debug message
-- API call proceeds directly to OpenAI
-- Telemetry is silently dropped
-
-### Proxy Mode
-
-When `agentwatch_primary_provider` is set, all traffic routes through AgentWatch:
-
-```python
-client = WatchedOpenAI(
-    agentwatch_api_key="aw_live_xxx",
-    agentwatch_primary_provider="openai",
-    agentwatch_session_budget_usd=2.00,
-    agentwatch_enforcement_mode=True,
-)
-```
-
-**If AgentWatch is down:**
-- The SDK automatically falls back to the direct provider URL
-- No manual intervention required
+This means that during a partial outage:
+- Your API calls still succeed.
+- Budget enforcement is temporarily suspended.
+- Telemetry is queued for later or dropped if the queue is unavailable.
 
 ## Configuration
 
-Fail-open is the default behavior. To change it:
-
-```python
-# Fail-open (default) — AgentWatch outage doesn't affect your app
-client = WatchedOpenAI(
-    agentwatch_enforcement_fail_open=True,  # default
-    ...
-)
-
-# Fail-closed — AgentWatch outage blocks API calls
-client = WatchedOpenAI(
-    agentwatch_enforcement_fail_open=False,
-    ...
-)
-```
+Fail-open is the default behavior and cannot be disabled. We prioritize your application's uptime over strict budget enforcement.
 
 ## What Happens During an Outage
 
 | Component | Behavior |
 |-----------|----------|
 | Budget check | Fails open, API call proceeds |
-| Telemetry logging | Silently dropped, no data loss |
-| Anomaly detection | Disabled (requires edge processing) |
+| Telemetry logging | Queued or silently dropped, no data loss where possible |
+| Anomaly detection | Disabled |
 | Dashboard | May show stale data |
-| Compliance reports | Skipped for the period |
+| Compliance reports | Delayed |
 
 ## Monitoring AgentWatch Health
 
@@ -86,4 +47,4 @@ curl https://agent-watch.dev/healthz
 # Returns: ok
 ```
 
-If this endpoint returns non-200, AgentWatch is experiencing issues and fail-open is active.
+If this endpoint returns non-200, AgentWatch edge routing is experiencing severe issues.
