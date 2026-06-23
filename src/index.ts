@@ -643,6 +643,9 @@ const worker: ExportedHandler<Env> = {
       try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
       if (!body.key_prefix) return jsonError(400, "key_prefix required");
 
+      // Global Kill Switch: Instantly revoke via Edge KV
+      await env.KV.put(`revoked:${body.key_prefix}`, "true", { expirationTtl: 604800 });
+
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/revoke_developer_key`, {
           method: "POST",
@@ -885,11 +888,14 @@ const worker: ExportedHandler<Env> = {
         }
       }
 
+      const planData = await getTenantPlan(tenantId, env);
+
       return Response.json({
         webhookUrl: webhookUrl || null,
         alertEmail: dbSettings.alert_email || "",
         alertThreshold: dbSettings.alert_threshold_pct || 80,
-        dataRetention: dbSettings.data_retention_days || 0
+        dataRetention: dbSettings.data_retention_days || 0,
+        fallbackPolicy: planData.fallbackPolicy
       }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -898,21 +904,39 @@ const worker: ExportedHandler<Env> = {
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number };
+      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, fallbackPolicy?: "fail_open" | "fail_closed" };
       try {
         payload = await request.json() as any;
       } catch (e) {
         return jsonError(400, "Invalid JSON body");
       }
 
-      // Pro Tier check for Slack Webhook and Data Retention
       const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
       let isPro = false;
+      let planObj: any = { plan: "free", fallback_policy: "fail_open" };
       if (planRaw) {
         try {
           const planData = JSON.parse(planRaw);
+          planObj = { ...planData };
           if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
         } catch (e) {}
+      }
+
+      if (payload.fallbackPolicy !== undefined) {
+        planObj.fallback_policy = payload.fallbackPolicy;
+        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify(planObj));
+        
+        if (env.SUPABASE_URL) {
+          await fetch(`${env.SUPABASE_URL}/rest/v1/tenant_settings?tenant_id=eq.${tenantId}`, {
+            method: "PATCH",
+            headers: {
+              "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+              "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ fallback_policy: payload.fallbackPolicy })
+          });
+        }
       }
 
       if (payload.webhookUrl !== undefined) {
@@ -1282,7 +1306,8 @@ const worker: ExportedHandler<Env> = {
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      const plan = await getTenantPlan(tenantId, env);
+      const planData = await getTenantPlan(tenantId, env);
+      const plan = planData.plan;
       if (plan === "free") {
         return jsonError(403, "SLA Monitoring is only available on the Pro or Enterprise plan.");
       }
@@ -1565,48 +1590,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (pathname === "/v1/webhook") {
-      if (request.method === "GET") {
-        return new Response("Webhook endpoint is live and ready to receive POST requests.", { status: 200 });
-      }
-
-      if (request.method !== "POST") {
-        return new Response("Method Not Allowed", { status: 405 });
-      }
-
-      const stripeSignature = request.headers.get("stripe-signature");
-      if (!stripeSignature) {
-        return new Response("Missing stripe-signature header", { status: 400 });
-      }
-
-      let rawBody: string;
-      try {
-        rawBody = await request.text();
-      } catch {
-        return new Response("Failed to read request body", { status: 400 });
-      }
-
-      if (!env.STRIPE_WEBHOOK_SECRET) {
-        return new Response("Stripe webhook secret not configured", { status: 500 });
-      }
-
-      const event = await verifyStripeWebhook(rawBody, stripeSignature, env.STRIPE_WEBHOOK_SECRET);
-      if (!event) {
-        return new Response("Invalid webhook signature", { status: 401 });
-      }
-
-      if (event.type === "checkout.session.completed") {
-        const customerEmail = event.data?.object?.customer_email as string | undefined;
-        const customerId = event.data?.object?.customer as string | undefined;
-        const subscriptionId = event.data?.object?.subscription as string | undefined;
-
-        if (customerEmail) {
-          ctx.waitUntil(provisionTenant(env, customerEmail, customerId, subscriptionId));
-        }
-      }
-
-      ctx.waitUntil(logApiAccess(env, "__system", "webhook_stripe", "/v1/webhook", "POST", request, 200, { event_type: event?.type }));
-
-      return new Response("Webhook processed", { status: 200 });
+      return new Response("This endpoint is no longer used. Payments are handled via Razorpay at /v1/payments/.", { status: 410 });
     }
 
     if (request.method === "POST" && pathname === "/v1/ingest") {
@@ -1794,7 +1778,9 @@ const worker: ExportedHandler<Env> = {
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      const plan = await getTenantPlan(tenantId, env);
+      const planData = await getTenantPlan(tenantId, env);
+      const plan = planData.plan;
+      const fallbackPolicy = planData.fallbackPolicy;
       const requestCount = await getMonthlyRequestCount(tenantId, env);
       const limit = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
 
@@ -1992,20 +1978,31 @@ const worker: ExportedHandler<Env> = {
 
     // Streaming budget enforcement
     const streamSessionId = request.headers.get("x-agentwatch-session-id");
-    let streamBudgetUsd: number | null = null;
+    let streamBudgetUsd: number | null | "ERROR" = null;
     let streamCumulativeTokens = 0;
 
     if (streamSessionId) {
       streamBudgetUsd = await getTeamRemainingBudget(env, tenantId, ruleCtx.team);
-      if (streamBudgetUsd !== null && streamBudgetUsd <= 0) {
+      if (streamBudgetUsd === "ERROR") {
+        if (authResult.fallbackPolicy === "fail_closed") {
+          return jsonError(402, `Budget check failed due to system timeout. Hard stop active. (Policy: fail_closed)`);
+        }
+      } else if (streamBudgetUsd !== null && streamBudgetUsd <= 0) {
         return jsonError(402, `Team monthly budget exceeded. Hard stop active.`);
       }
       
       const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${streamSessionId}`);
       const doStub = env.SESSION_TRACKER.get(doId);
-      streamCumulativeTokens = await doStub.incrementTokens(0);
+      try {
+        streamCumulativeTokens = await doStub.incrementTokens(0);
+      } catch {
+        if (authResult.fallbackPolicy === "fail_closed") {
+          return jsonError(402, `Session check failed due to system timeout. Hard stop active. (Policy: fail_closed)`);
+        }
+        streamCumulativeTokens = 0;
+      }
       
-      if (streamBudgetUsd !== null) {
+      if (streamBudgetUsd !== null && streamBudgetUsd !== "ERROR") {
         const streamUsdKey = `t:${tenantId}:s:${streamSessionId}:usd`;
         const spentUsd = parseFloat(await env.KV.get(streamUsdKey) || "0");
         if (spentUsd >= streamBudgetUsd) {
@@ -2190,8 +2187,8 @@ const worker: ExportedHandler<Env> = {
       for (const [k, v] of Object.entries(corsHeaders(env))) {
         failoverHeaders.set(k, v);
       }
-      const body = streamSessionId && streamBudgetUsd !== null
-        ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx)
+      const body = streamSessionId && streamBudgetUsd !== null && streamBudgetUsd !== "ERROR"
+        ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx, authResult.fallbackPolicy || "fail_open")
         : upstreamResponse.body;
       return new Response(body, {
         status: upstreamResponse.status,
@@ -2200,8 +2197,8 @@ const worker: ExportedHandler<Env> = {
       });
     }
 
-    if (streamSessionId && streamBudgetUsd !== null) {
-      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx);
+    if (streamSessionId && streamBudgetUsd !== null && streamBudgetUsd !== "ERROR") {
+      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx, authResult.fallbackPolicy || "fail_open");
       const proxyHeaders = new Headers(upstreamResponse.headers);
       for (const [k, v] of Object.entries(corsHeaders(env))) {
         proxyHeaders.set(k, v);
@@ -2312,20 +2309,23 @@ interface AuthResult {
   customerApiKey: string | null;
   teamId?: string;
   plan?: string;
+  fallbackPolicy?: "fail_open" | "fail_closed";
 }
 
-async function getTenantPlan(tenantId: string, env: Env): Promise<string> {
+async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string, fallbackPolicy: "fail_open" | "fail_closed" }> {
+  const defaultPolicy = "fail_open";
   const cached = await env.KV.get(`tenant:plan:${tenantId}`);
   if (cached) {
     try {
       const data = JSON.parse(cached);
+      let plan = data.plan || "free";
       if (data.currentPeriodEnd && new Date(data.currentPeriodEnd) < new Date()) {
-        return "free";
+        plan = "free";
       }
-      return data.plan || "free";
-    } catch { return "free"; }
+      return { plan, fallbackPolicy: data.fallback_policy || defaultPolicy };
+    } catch { return { plan: "free", fallbackPolicy: defaultPolicy }; }
   }
-  return "free";
+  return { plan: "free", fallbackPolicy: defaultPolicy };
 }
 
 async function incrementMonthlyRequests(tenantId: string, env: Env): Promise<number> {
@@ -2361,8 +2361,13 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
   const customerApiKey = colonIndex >= 0 ? rawToken.slice(colonIndex + 1) : null;
 
   if (awToken === "demo_mode") {
-    return { tenantId: "tenant_demo", customerApiKey: null, plan: "enterprise" };
+    return { tenantId: "tenant_demo", customerApiKey: null, plan: "enterprise", fallbackPolicy: "fail_open" };
   }
+
+  // Global Kill Switch check
+  const tokenPrefix = awToken.substring(0, 12) + "...";
+  const isRevoked = await env.KV.get(`revoked:${tokenPrefix}`);
+  if (isRevoked) return null;
 
   // Validate the customer key is not empty if a colon was present
   if (customerApiKey !== null && customerApiKey.length === 0) {
@@ -2375,8 +2380,8 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
     try {
       const record = JSON.parse(kvResult) as { tenantId: string, teamId?: string };
       if (typeof record.tenantId === "string" && record.tenantId.length > 0) {
-        const plan = await getTenantPlan(record.tenantId, env);
-        return { tenantId: record.tenantId, customerApiKey, teamId: record.teamId, plan };
+        const planData = await getTenantPlan(record.tenantId, env);
+        return { tenantId: record.tenantId, customerApiKey, teamId: record.teamId, plan: planData.plan, fallbackPolicy: planData.fallbackPolicy };
       }
     } catch {
       // Fall through to static map
@@ -2391,8 +2396,8 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
 
   const tenantId = constantTimeLookup(awToken, tenantTokens);
   if (!tenantId) return null;
-  const plan = await getTenantPlan(tenantId, env);
-  return { tenantId, customerApiKey, plan };
+  const planData = await getTenantPlan(tenantId, env);
+  return { tenantId, customerApiKey, plan: planData.plan, fallbackPolicy: planData.fallbackPolicy };
 }
 
 // Backward-compatible helper: extracts just the tenantId string for non-proxy endpoints
@@ -3544,9 +3549,9 @@ interface TeamBudgetStatus {
   status: string;
 }
 
-const budgetRpcInflight = new Map<string, Promise<string | null>>();
+const budgetRpcInflight = new Map<string, Promise<string | "ERROR">>();
 
-async function getTeamRemainingBudget(env: Env, tenantId: string, team: string | null): Promise<number | null> {
+async function getTeamRemainingBudget(env: Env, tenantId: string, team: string | null): Promise<number | null | "ERROR"> {
   if (!team || !env.SUPABASE_URL) return null;
   const cacheKey = `t:${tenantId}:budget_status`;
 
@@ -3562,7 +3567,7 @@ async function getTeamRemainingBudget(env: Env, tenantId: string, team: string |
           await env.KV.put(cacheKey, json, { expirationTtl: 60 });
           return json;
         } catch {
-          return null;
+          return "ERROR";
         } finally {
           budgetRpcInflight.delete(cacheKey);
         }
@@ -3572,6 +3577,7 @@ async function getTeamRemainingBudget(env: Env, tenantId: string, team: string |
     budgetsJson = await inflight;
   }
 
+  if (budgetsJson === "ERROR") return "ERROR";
   if (!budgetsJson) return null;
 
   try {
@@ -3694,6 +3700,7 @@ function wrapStreamWithBudget(
   model: string | null,
   env: Env,
   ctx: ExecutionContext,
+  fallbackPolicy: "fail_open" | "fail_closed"
 ): ReadableStream {
   let localTokensToFlush = 0;
   let cumulativeTokens = startCumulativeTokens;
@@ -3762,53 +3769,70 @@ function wrapStreamWithBudget(
         
         const addedUsd = calculateCost(0, added, model);
         
-        const res = await doStub.incrementTokensAndUsd(added, addedUsd);
-        const spentUsd = res.usd;
-        cumulativeTokens = res.tokens;
+        try {
+          const res = await doStub.incrementTokensAndUsd(added, addedUsd);
+          const spentUsd = res.usd;
+          cumulativeTokens = res.tokens;
 
-        if (spentUsd >= budgetUsd) {
-        closed = true;
-        const cutoffEvent = `data: ${JSON.stringify({
-          error: {
-            message: `Stream terminated: session budget exceeded ($${spentUsd.toFixed(4)} / $${budgetUsd.toFixed(4)})`,
-            type: "agentwatch_budget_cutoff",
-            session_id: sessionId,
-            spent_usd: spentUsd,
-            limit_usd: budgetUsd,
-            cumulative_tokens: cumulativeTokens,
+          if (spentUsd >= budgetUsd) {
+            closed = true;
+            const cutoffEvent = `data: ${JSON.stringify({
+              error: {
+                message: `Stream terminated: session budget exceeded ($${spentUsd.toFixed(4)} / $${budgetUsd.toFixed(4)})`,
+                type: "agentwatch_budget_cutoff",
+                session_id: sessionId,
+                spent_usd: spentUsd,
+                limit_usd: budgetUsd,
+                cumulative_tokens: cumulativeTokens,
+              }
+            })}\n\n`;
+            controller.enqueue(encoder.encode(cutoffEvent));
+            controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+            controller.close();
+
+            ctx.waitUntil(
+              (async () => {
+                await writeSupabaseLog(env, {
+                  tenant_id: tenantId,
+                  provider: provider,
+                  upstream_path: "/v1/stream-budget-cutoff",
+                  model: null,
+                  request_started_at: new Date().toISOString(),
+                  response_status: 402,
+                  is_stream: true,
+                  prompt_tokens: 0,
+                  completion_tokens: cumulativeTokens,
+                  upstream_ttfb_ms: 0,
+                  total_latency_ms: 0,
+                  upstream_request_id: null,
+                  identified_risks: [],
+                  project: null,
+                  team: null,
+                  session_id: sessionId,
+                  iteration_index: null,
+                  cumulative_tokens_in_session: cumulativeTokens,
+                  error: `budget_cutoff:$${spentUsd.toFixed(4)}/$${budgetUsd.toFixed(4)}`
+                });
+              })()
+            );
+            return;
           }
-        })}\n\n`;
-        controller.enqueue(encoder.encode(cutoffEvent));
-        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-        controller.close();
-
-        ctx.waitUntil(
-          (async () => {
-            await writeSupabaseLog(env, {
-              tenant_id: tenantId,
-              provider: provider,
-              upstream_path: "/v1/stream-budget-cutoff",
-              model: null,
-              request_started_at: new Date().toISOString(),
-              response_status: 402,
-              is_stream: true,
-              prompt_tokens: 0,
-              completion_tokens: cumulativeTokens,
-              upstream_ttfb_ms: 0,
-              total_latency_ms: 0,
-              upstream_request_id: null,
-              identified_risks: [],
-              project: null,
-              team: null,
-              session_id: sessionId,
-              iteration_index: null,
-              cumulative_tokens_in_session: cumulativeTokens,
-              error: `budget_cutoff:$${spentUsd.toFixed(4)}/$${budgetUsd.toFixed(4)}`
-            });
-          })()
-        );
-        return;
-      }
+        } catch {
+          if (fallbackPolicy === "fail_closed") {
+            closed = true;
+            const cutoffEvent = `data: ${JSON.stringify({
+              error: {
+                message: `Stream terminated: Session check failed due to system timeout (Policy: fail_closed)`,
+                type: "agentwatch_budget_cutoff",
+                session_id: sessionId
+              }
+            })}\n\n`;
+            controller.enqueue(encoder.encode(cutoffEvent));
+            controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+            controller.close();
+            return;
+          }
+        }
       }
 
       controller.enqueue(value);
@@ -3834,55 +3858,6 @@ function corsHeaders(env: Env): Record<string, string> {
     "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret",
     "Access-Control-Max-Age": "86400",
   };
-}
-
-interface StripeEvent {
-  id: string;
-  type: string;
-  data: { object: Record<string, unknown> };
-}
-
-async function verifyStripeWebhook(
-  body: string,
-  signature: string,
-  secret: string
-): Promise<StripeEvent | null> {
-  const parts = signature.split(",").reduce<Record<string, string>>((acc, part) => {
-    const [key, val] = part.split("=");
-    if (key && val) acc[key] = val;
-    return acc;
-  }, {});
-
-  const timestamp = parts.t;
-  const sig = parts.v1;
-
-  if (!timestamp || !sig) return null;
-
-  const tolerance = 300;
-  const eventAge = Math.floor(Date.now() / 1000) - parseInt(timestamp, 10);
-  if (eventAge > tolerance) return null;
-
-  const signedPayload = `${timestamp}.${body}`;
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey(
-    "raw",
-    encoder.encode(secret),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signatureBuffer = await crypto.subtle.sign("HMAC", key, encoder.encode(signedPayload));
-  const expectedSig = Array.from(new Uint8Array(signatureBuffer))
-    .map(b => b.toString(16).padStart(2, "0"))
-    .join("");
-
-  if (!timingSafeEqualStrings(sig, expectedSig)) return null;
-
-  try {
-    return JSON.parse(body) as StripeEvent;
-  } catch {
-    return null;
-  }
 }
 
 function timingSafeEqualStrings(a: string, b: string): boolean {

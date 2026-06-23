@@ -37,7 +37,14 @@ export const dashboardHtml = `<!DOCTYPE html>
         .data-table th:hover { color: var(--text-dim); }
         .data-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.03); }
         .data-table tr:hover td { background: rgba(255,255,255,0.02); }
-        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.05); color: var(--text-dim); border: 1px solid var(--border); }
+        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .provider-openai { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
+        .provider-anthropic { background: rgba(188,140,255,0.1); color: var(--purple); border: 1px solid rgba(188,140,255,0.2); }
+        .provider-groq { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
+        .provider-xai { background: rgba(210,153,34,0.1); color: var(--amber); border: 1px solid rgba(210,153,34,0.2); }
+        .provider-gemini { background: rgba(57,210,192,0.1); color: var(--cyan); border: 1px solid rgba(57,210,192,0.2); }
+        .provider-azure { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
+        .provider-bedrock { background: rgba(255,153,0,0.1); color: #FF9900; border: 1px solid rgba(255,153,0,0.2); }
         .anomaly-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
         .anomaly-runaway { border-left: 3px solid var(--red); }
         .anomaly-warning { border-left: 3px solid var(--amber); }
@@ -136,6 +143,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             <div>
                 <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Protect & Control</div>
                 <div class="space-y-0.5">
+                    <div class="sidebar-link" onclick="showTab('policies',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Policies ✦</div>
                     <div class="sidebar-link" onclick="showTab('anomalies',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>Anomalies ✦</div>
                     <div class="sidebar-link" onclick="showTab('budgets',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Teams & Budgets ✦</div>
                     <div class="sidebar-link" onclick="showTab('keys',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>Access Control ✦</div>
@@ -212,6 +220,70 @@ export const dashboardHtml = `<!DOCTYPE html>
                         <tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- Policies Tab -->
+        <div id="tab-policies" class="hidden fade-in relative" style="min-height: 400px;">
+            <div id="policiesPaywall" class="absolute inset-0 z-10 hidden flex flex-col items-center justify-center" style="background:rgba(8,10,18,0.7);backdrop-filter:blur(8px);">
+                <div class="text-center p-8 max-w-md">
+                    <h3 class="text-2xl font-bold mb-3" style="color:var(--accent);">Upgrade to Pro</h3>
+                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Enforce strict limits on specific models, teams, and endpoints with granular policies.</p>
+                    <a href="/#pricing" class="px-6 py-3 rounded-lg text-sm font-bold shadow-lg" style="background:var(--accent);color:#080A12;text-decoration:none;">View Plans</a>
+                </div>
+            </div>
+            
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-lg font-bold">Policy Enforcement</h2>
+                    <p class="text-[13px] text-[var(--text-dim)]">Create rules to block or alert on specific requests.</p>
+                </div>
+                <button onclick="document.getElementById('createPolicyModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-sm font-semibold flex items-center gap-2" style="background:var(--accent);color:#080A12;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Create Policy
+                </button>
+            </div>
+            
+            <div class="chart-container overflow-x-auto">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Policy Name</th>
+                            <th>Action</th>
+                            <th>Condition</th>
+                            <th>Created</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="policiesBody">
+                        <tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Create Policy Modal -->
+        <div id="createPolicyModal" class="hidden fixed inset-0 z-50 flex items-center justify-center" style="background:rgba(8,10,18,0.8);backdrop-filter:blur(4px);">
+            <div class="stat-card w-full max-w-md">
+                <h3 class="text-lg font-bold mb-4">Create New Policy</h3>
+                <div class="mb-4">
+                    <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Policy Name</label>
+                    <input type="text" id="newPolicyName" placeholder="e.g. Block expensive models" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Match Model (Optional)</label>
+                    <input type="text" id="newPolicyModel" placeholder="e.g. gpt-4-turbo" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
+                </div>
+                <div class="mb-6">
+                    <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Action</label>
+                    <select id="newPolicyAction" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
+                        <option value="block">Block Request</option>
+                        <option value="alert">Alert Only</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button onclick="document.getElementById('createPolicyModal').classList.add('hidden')" class="px-4 py-2 text-sm text-[var(--text-muted)] hover:text-white">Cancel</button>
+                    <button onclick="window.createPolicy()" class="px-4 py-2 text-sm font-semibold rounded" style="background:var(--accent);color:#080A12;">Save Policy</button>
+                </div>
             </div>
         </div>
 
@@ -570,6 +642,30 @@ export const dashboardHtml = `<!DOCTYPE html>
                     </div>
                 </div>
 
+                <!-- Security & Reliability -->
+                <div class="chart-container relative overflow-hidden">
+                    <h3 class="text-base font-bold mb-2">Security & Reliability</h3>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-4">Configure how AgentWatch handles infrastructure timeouts or outages.</p>
+                    
+                    <div class="mb-4">
+                        <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-2">Fallback Policy</label>
+                        <div class="flex gap-4 items-center">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="fallbackPolicy" id="policyFailOpen" value="fail_open" class="accent-[var(--accent)]" checked>
+                                <span class="text-sm">Fail Open <span class="text-xs text-[var(--text-dim)]">(Prioritize Uptime - Default)</span></span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="fallbackPolicy" id="policyFailClosed" value="fail_closed" class="accent-[var(--accent)]">
+                                <span class="text-sm">Fail Closed <span class="text-xs text-[var(--text-dim)]">(Strict Budget Enforcement)</span></span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 flex justify-end">
+                        <button onclick="saveSettings('security', this)" class="px-4 py-2 rounded text-sm font-semibold transition-all" style="background:var(--accent);color:#080A12;">Save Security Policy</button>
+                    </div>
+                </div>
+
                 <!-- Global Alert Preferences -->
                 <div class="chart-container relative overflow-hidden">
                     <h3 class="text-base font-bold mb-2">Global Alert Preferences</h3>
@@ -844,6 +940,78 @@ export const dashboardHtml = `<!DOCTYPE html>
             + '<td class="font-mono">' + (s.total_tokens || 0).toLocaleString() + '</td>'
             + '</tr>').join('');
     }
+
+    function loadPolicies() {
+        const paywall = document.getElementById('policiesPaywall');
+        if (!document.body.classList.contains('pro-theme')) {
+            paywall?.classList.remove('hidden');
+            document.getElementById('policiesBody').innerHTML = 
+                '<tr><td class="font-medium">Block gpt-4</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-4"</td><td class="text-xs" style="color:var(--text-muted);">2 days ago</td><td></td></tr>';
+            return Promise.resolve();
+        }
+        paywall?.classList.add('hidden');
+        return tryApi('/rules').then(data => {
+            const list = Array.isArray(data) ? data : [];
+            const tbody = document.getElementById('policiesBody');
+            if (!list.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">No policies configured</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(r => '<tr>'
+                + '<td><div class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg> <span class="font-semibold">' + esc(r.name) + '</span></div></td>'
+                + '<td><span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ' + (r.action === 'block' ? 'bg-red-900/30 text-red-400' : 'bg-amber-900/30 text-amber-400') + '">' + esc(r.action) + '</span></td>'
+                + '<td><span class="font-mono text-xs text-[var(--text-dim)]">' + (r.condition && r.condition.model ? 'model == "' + esc(r.condition.model) + '"' : 'All Requests') + '</span></td>'
+                + '<td><span class="text-xs text-[var(--text-muted)]">Active</span></td>'
+                + '<td><button onclick="window.deletePolicy(' + r.id + ')" class="text-xs text-[var(--red)] hover:underline">Delete</button></td>'
+                + '</tr>').join('');
+        });
+    }
+
+    window.createPolicy = async function() {
+        const name = document.getElementById('newPolicyName').value.trim();
+        const model = document.getElementById('newPolicyModel').value.trim();
+        const action = document.getElementById('newPolicyAction').value;
+        if (!name) return alert('Policy name is required');
+        
+        try {
+            const resp = await fetch('/v1/rules', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: name,
+                    enabled: true,
+                    priority: 100,
+                    condition: model ? { model: model } : {},
+                    action: action
+                })
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            
+            document.getElementById('createPolicyModal').classList.add('hidden');
+            document.getElementById('newPolicyName').value = '';
+            document.getElementById('newPolicyModel').value = '';
+            
+            loadPolicies();
+            loadAuditLogs();
+        } catch(err) {
+            alert('Failed to create policy: ' + err.message);
+        }
+    };
+
+    window.deletePolicy = async function(id) {
+        if (!confirm('Are you sure you want to delete this policy?')) return;
+        try {
+            const resp = await fetch('/v1/rules?id=' + id, {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            loadPolicies();
+            loadAuditLogs();
+        } catch(err) {
+            alert('Failed to delete policy: ' + err.message);
+        }
+    };
 
     function loadAnomalies() {
         const paywall = document.getElementById('anomaliesPaywall');
@@ -1403,7 +1571,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
         try {
             await loadPlan();
-            await Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(), loadEnterprise()]);
+            await Promise.all([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(), loadEnterprise()]);
             document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
         } catch (e) {
             document.getElementById('lastUpdated').textContent = 'Refresh failed';
@@ -1491,6 +1659,12 @@ export const dashboardHtml = `<!DOCTYPE html>
                 document.getElementById('alertEmail').value = data.alertEmail || '';
                 document.getElementById('alertThreshold').value = data.alertThreshold || 80;
                 document.getElementById('dataRetention').value = data.dataRetention || 0;
+                
+                if (data.fallbackPolicy === 'fail_closed') {
+                    document.getElementById('policyFailClosed').checked = true;
+                } else {
+                    document.getElementById('policyFailOpen').checked = true;
+                }
             }
         });
     }
@@ -1510,6 +1684,10 @@ export const dashboardHtml = `<!DOCTYPE html>
         } else if (type === 'privacy') {
             payload = {
                 dataRetention: parseInt(document.getElementById('dataRetention').value) || 0
+            };
+        } else if (type === 'security') {
+            payload = {
+                fallbackPolicy: document.getElementById('policyFailClosed').checked ? 'fail_closed' : 'fail_open'
             };
         }
 

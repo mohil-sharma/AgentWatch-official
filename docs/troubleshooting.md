@@ -29,20 +29,23 @@ client = openai.OpenAI(
 
 ### Budget Check Always Passes
 
-**Symptom:** AgentBudgetExceeded is never raised even when spending exceeds the limit.
+**Symptom:** Requests are not blocked even when spending exceeds the session budget.
 
 **Causes:**
-1. `agentwatch_enforcement_mode` is `False` (default)
-2. `agentwatch_session_budget_usd` is not set
-3. Session ID is not consistent across calls
+1. `X-AgentWatch-Session-Budget-Usd` header is not set
+2. Session ID is not consistent across calls
 
 **Fix:**
 ```python
-# Budget enforcement happens automatically based on the API key and session
+# Pass budget headers with your requests
 client = openai.OpenAI(
     base_url="https://api.agent-watch.dev/v1",
     api_key="aw_live_xxx:sk-proj-xxx",
-    default_headers={"aw-session-id": "consistent-id"}
+    default_headers={
+        "X-AgentWatch-Session-Id": "consistent-id",
+        "X-AgentWatch-Session-Budget-Usd": "2.00",
+        "X-AgentWatch-Enforcement-Mode": "true"
+    }
 )
 ```
 
@@ -50,16 +53,9 @@ client = openai.OpenAI(
 
 **Symptom:** API calls fail when AgentWatch is down.
 
-**Cause:** Using proxy mode (`agentwatch_primary_provider`) without failover.
+**Cause:** AgentWatch operates as a pure proxy. If the edge is unreachable, requests fail with a connection error.
 
-**Fix:**
-```python
-# AgentWatch Proxy handles failover automatically if enabled on your dashboard
-client = openai.OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
-    api_key="aw_live_xxx:sk-proj-xxx"
-)
-```
+**Fix:** AgentWatch uses fail-open architecture — if the edge proxy is unreachable, budget checks are silently bypassed and requests proceed directly to the provider.
 
 ### Streaming Calls Not Counting Toward Budget
 

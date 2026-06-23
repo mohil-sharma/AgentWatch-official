@@ -105,7 +105,7 @@ AgentWatch relies on **bottom-up developer adoption**. Because it requires zero 
 - **Monetization:** As their application scales to production, they organically hit the Free Tier limits and upgrade to the Pro Tier to unlock Edge Caching, Provider Failover, and higher rate limits.
 
 ### 7.3. Pricing Model
-1. **Free Tier:** Aimed at solo developers and hobbyists. Includes basic proxying, anomaly detection alerts, and a strict 50,000 requests/month limit.
+1. **Free Tier:** Aimed at solo developers and hobbyists. Includes basic proxying, anomaly detection alerts, and a strict 100,000 requests/month limit.
 2. **Pro Plan ($99/mo):** Aimed at startups in production. Includes 500,000 requests/month, Edge Prompt Caching, Provider Failover, and team-based cost attribution.
 3. **Enterprise (Custom Pricing):** Dedicated proxy infrastructure, strict Data Residency controls (EU/US), SOC2 compliance reporting, SAML/SSO integration, and unlimited requests.
 

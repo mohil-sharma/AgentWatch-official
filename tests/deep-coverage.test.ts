@@ -270,40 +270,32 @@ describe("Worker Configuration", () => {
 describe("Webhook Edge Cases", () => {
   it("should handle webhook with GET method", async () => {
     const res = await call("/v1/webhook");
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(410);
     const body = await res.text();
-    expect(body).toContain("Webhook endpoint is live");
+    expect(body).toContain("Razorpay");
   });
 
   it("should handle webhook with DELETE method", async () => {
     const res = await call("/v1/webhook", { method: "DELETE" });
-    expect(res.status).toBe(405);
+    expect(res.status).toBe(410);
   });
 
   it("should handle webhook with PUT method", async () => {
     const res = await call("/v1/webhook", { method: "PUT" });
-    expect(res.status).toBe(405);
+    expect(res.status).toBe(410);
   });
 
-  it("should return 400 when stripe-signature is missing", async () => {
+  it("should return 410 for webhook endpoint (Stripe removed)", async () => {
     const res = await call("/v1/webhook", {
       method: "POST",
       body: JSON.stringify({ type: "checkout.session.completed" }),
       headers: { "Content-Type": "application/json" },
     });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(410);
   });
 
-  it("should return 500 when STRIPE_WEBHOOK_SECRET is not configured", async () => {
-    const env2 = makeEnv({ STRIPE_WEBHOOK_SECRET: undefined });
-    const req = makeRequest("POST", "/v1/webhook", {
-      body: JSON.stringify({ type: "checkout.session.completed" }),
-      headers: {
-        "Content-Type": "application/json",
-        "stripe-signature": "t=123,v1=sig",
-      },
-    });
-    const res = await worker.fetch(req, env2, ctx);
-    expect(res.status).toBe(500);
+  it("should return 410 for webhook GET (Stripe removed)", async () => {
+    const res = await call("/v1/webhook", { method: "GET" });
+    expect(res.status).toBe(410);
   });
 });
