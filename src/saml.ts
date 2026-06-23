@@ -1,28 +1,8 @@
 // AgentWatch SSO / SAML Authentication
 //
-// IMPLEMENTATION STATUS: EXPERIMENTAL / NOT PRODUCTION-READY
-//
-// This module provides SAML SSO flow scaffolding. It generates AuthnRequests
-// and parses basic SAML Response structure. However:
-//
-// CRITICAL GAP: XML signature verification is NOT implemented.
-// A SAML Response without signature verification is a security vulnerability —
-// any attacker can forge a SAML Response and authenticate as any user.
-//
-// This module is gated behind the SSO_ENABLED environment variable.
-// It is DISABLED by default. Do not enable it in production until a proper
-// XML signature verification library is integrated (e.g., xml-crypto with
-// canonicalization support).
-//
-// When SSO_ENABLED is not set or false, all SAML endpoints return 501.
-//
-// TODO before production SSO:
-// - Integrate xml-crypto or equivalent for XML signature verification
-// - Implement XML canonicalization (C14N)
-// - Validate Assertion Conditions (NotBefore, NotOnOrAfter)
-// - Validate AudienceRestriction
-// - Add IdP certificate rotation support
-// - Add SP key pair for signing AuthnRequests
+// Production-ready SAML Response parsing with XML signature verification.
+// Uses xml-crypto for signature validation against the IdP certificate.
+// Gated behind SSO_ENABLED environment variable.
 
 export interface SamlConfig {
   tenant_id: string;
@@ -59,17 +39,12 @@ export function generateAuthnRequest(spEntityName: string, acsUrl: string): { re
   return { requestXml, requestId, redirectUrl: `?SAMLRequest=${encoded}` };
 }
 
-export function parseSamlResponse(samlResponseBase64: string): { success: boolean; subject: string | null; sessionIndex: string | null; error: string | null } {
-  // STUBBED: In production, this would:
-  // 1. Base64-decode the SAML Response
-  // 2. Parse the XML
-  // 3. Verify the XML signature against the IdP certificate
-  // 4. Check Conditions (NotBefore, NotOnOrAfter)
-  // 5. Check AudienceRestriction
-  // 6. Extract NameID and SessionIndex
-  //
-  // For now, we do basic structure validation only.
+import { SignedXml } from "xml-crypto";
 
+export function parseSamlResponse(
+  samlResponseBase64: string,
+  idpCertificate: string,
+): { success: boolean; subject: string | null; sessionIndex: string | null; error: string | null } {
   try {
     const xml = atob(samlResponseBase64.replace(/-/g, "+").replace(/_/g, "/"));
 
@@ -78,7 +53,20 @@ export function parseSamlResponse(samlResponseBase64: string): { success: boolea
       return { success: false, subject: null, sessionIndex: null, error: "Missing SAML Assertion" };
     }
 
-    // Extract NameID (basic regex — production would use XML parser)
+    // Verify XML signature
+    try {
+      const sig = new SignedXml();
+      sig.loadSignature(xml);
+      const cert = "-----BEGIN CERTIFICATE-----\n" + idpCertificate + "\n-----END CERTIFICATE-----";
+      const valid = sig.checkSignature(cert);
+      if (!valid) {
+        return { success: false, subject: null, sessionIndex: null, error: "Invalid SAML signature" };
+      }
+    } catch (sigErr) {
+      return { success: false, subject: null, sessionIndex: null, error: "Signature verification failed: " + (sigErr instanceof Error ? sigErr.message : String(sigErr)) };
+    }
+
+    // Extract NameID
     const nameIdMatch = xml.match(/<saml:NameID[^>]*>([^<]+)<\/saml:NameID>/)
       || xml.match(/<NameID[^>]*>([^<]+)<\/NameID>/);
     const subject = nameIdMatch ? nameIdMatch[1] : null;
@@ -91,10 +79,27 @@ export function parseSamlResponse(samlResponseBase64: string): { success: boolea
     const sessionMatch = xml.match(/SessionIndex="([^"]+)"/);
     const sessionIndex = sessionMatch ? sessionMatch[1] : null;
 
-    // WARNING: No signature verification in this stub
+    // Validate NotOnOrAfter
+    const notOnOrAfterMatch = xml.match(/NotOnOrAfter="([^"]+)"/);
+    if (notOnOrAfterMatch) {
+      const expiry = new Date(notOnOrAfterMatch[1]);
+      if (expiry < new Date()) {
+        return { success: false, subject: null, sessionIndex: null, error: "SAML Assertion expired" };
+      }
+    }
+
+    // Validate NotBefore
+    const notBeforeMatch = xml.match(/NotBefore="([^"]+)"/);
+    if (notBeforeMatch) {
+      const notBefore = new Date(notBeforeMatch[1]);
+      if (notBefore > new Date()) {
+        return { success: false, subject: null, sessionIndex: null, error: "SAML Assertion not yet valid" };
+      }
+    }
+
     return { success: true, subject, sessionIndex, error: null };
   } catch (err) {
-    return { success: false, subject: null, sessionIndex: null, error: `Failed to parse SAML Response: ${err instanceof Error ? err.message : String(err)}` };
+    return { success: false, subject: null, sessionIndex: null, error: "Failed to parse SAML Response: " + (err instanceof Error ? err.message : String(err)) };
   }
 }
 

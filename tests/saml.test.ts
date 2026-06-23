@@ -2,8 +2,7 @@
  * SSO / SAML tests.
  *
  * Tests the SAML module's AuthnRequest generation, Response parsing,
- * and tenant mapping. The SAML Response parsing is STUBBED — it does
- * NOT verify XML signatures. This is documented in the module.
+ * signature verification, and tenant mapping.
  *
  * SSO is gated behind SSO_ENABLED=true. The endpoints return 501 when
  * the flag is not set. This test suite verifies the gate behavior.
@@ -70,57 +69,101 @@ describe("AuthnRequest generation", () => {
 });
 
 describe("SAML Response parsing", () => {
-  it("parses valid SAML Response", () => {
+  const TEST_CERT = "MIIC...";
+
+  it("parses valid SAML Response with valid signature", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    const mockSig = { loadSignature: vi.fn(), checkSignature: vi.fn().mockReturnValue(true) };
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(mockSig.loadSignature);
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockImplementation(mockSig.checkSignature);
+
     const xml = `<samlp:Response><saml:Assertion><saml:Subject><saml:NameID>user@example.com</saml:NameID></saml:Subject></saml:Assertion></samlp:Response>`;
     const encoded = btoa(xml);
-    const result = parseSamlResponse(encoded);
+    const result = parseSamlResponse(encoded, TEST_CERT);
     expect(result.success).toBe(true);
     expect(result.subject).toBe("user@example.com");
+
+    vi.restoreAllMocks();
   });
 
-  it("extracts SessionIndex", () => {
+  it("extracts SessionIndex", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockReturnValue(true);
+
     const xml = `<saml:Assertion><saml:AuthnStatement SessionIndex="_session123"><saml:Subject><saml:NameID>user@example.com</saml:NameID></saml:Subject></saml:AuthnStatement></saml:Assertion>`;
     const encoded = btoa(xml);
-    const result = parseSamlResponse(encoded);
+    const result = parseSamlResponse(encoded, TEST_CERT);
     expect(result.sessionIndex).toBe("_session123");
+
+    vi.restoreAllMocks();
   });
 
-  it("rejects response without Assertion", () => {
+  it("rejects response without Assertion", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockReturnValue(true);
+
     const xml = `<samlp:Response><samlp:Status></samlp:Status></samlp:Response>`;
     const encoded = btoa(xml);
-    const result = parseSamlResponse(encoded);
+    const result = parseSamlResponse(encoded, TEST_CERT);
     expect(result.success).toBe(false);
     expect(result.error).toContain("Missing SAML Assertion");
+
+    vi.restoreAllMocks();
   });
 
-  it("rejects response without NameID", () => {
+  it("rejects response without NameID", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockReturnValue(true);
+
     const xml = `<saml:Assertion><saml:Subject></saml:Subject></saml:Assertion>`;
     const encoded = btoa(xml);
-    const result = parseSamlResponse(encoded);
+    const result = parseSamlResponse(encoded, TEST_CERT);
     expect(result.success).toBe(false);
     expect(result.error).toContain("Missing NameID");
+
+    vi.restoreAllMocks();
   });
 
-  it("handles malformed base64", () => {
-    const result = parseSamlResponse("not-valid-base64!!!");
+  it("handles malformed base64", async () => {
+    const result = parseSamlResponse("not-valid-base64!!!", TEST_CERT);
     expect(result.success).toBe(false);
     expect(result.error).toContain("Failed to parse");
   });
 
-  it("handles empty input", () => {
-    const result = parseSamlResponse("");
+  it("handles empty input", async () => {
+    const result = parseSamlResponse("", TEST_CERT);
     expect(result.success).toBe(false);
   });
 
-  it("WARNING: does not verify XML signatures (stubbed)", () => {
-    // This test explicitly documents that signature verification is NOT implemented.
-    // In production, this MUST be implemented before SSO is used with real IdPs.
+  it("rejects when signature verification fails", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockReturnValue(false);
+
     const xml = `<saml:Assertion><saml:Subject><saml:NameID>attacker@evil.com</saml:NameID></saml:Subject></saml:Assertion>`;
     const encoded = btoa(xml);
-    const result = parseSamlResponse(encoded);
-    // This succeeds even though there's no signature — this is the documented limitation
-    expect(result.success).toBe(true);
-    expect(result.subject).toBe("attacker@evil.com");
+    const result = parseSamlResponse(encoded, TEST_CERT);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Invalid SAML signature");
+
+    vi.restoreAllMocks();
+  });
+
+  it("rejects when signature check throws", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockImplementation(() => { throw new Error("bad sig"); });
+
+    const xml = `<saml:Assertion><saml:Subject><saml:NameID>user@example.com</saml:NameID></saml:Subject></saml:Assertion>`;
+    const encoded = btoa(xml);
+    const result = parseSamlResponse(encoded, TEST_CERT);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Signature verification failed");
+
+    vi.restoreAllMocks();
   });
 });
 
@@ -150,31 +193,37 @@ describe("SSO Response HTML", () => {
 
   it("escapes HTML in parameters", () => {
     const html = buildSamlResponseHtml("https://acs.example.com", "<script>alert(1)</script>", "relay");
-    // The input value should be escaped, but the form still has a legitimate <script> for auto-submit
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(html).not.toContain('value="<script>');
   });
 });
 
 describe("SSO gate behavior", () => {
-  it("parseSamlResponse works regardless of gate (module-level function)", () => {
-    // The gate is enforced at the Worker endpoint level, not in the module functions.
-    // Module functions are tested independently. The gate prevents the Worker from
-    // reaching these functions when SSO_ENABLED is not set.
+  const TEST_CERT = "MIIC...";
+
+  it("parseSamlResponse works regardless of gate (module-level function)", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockReturnValue(true);
+
     const xml = `<saml:Assertion><saml:Subject><saml:NameID>user@example.com</saml:NameID></saml:Subject></saml:Assertion>`;
-    const result = parseSamlResponse(btoa(xml));
+    const result = parseSamlResponse(btoa(xml), TEST_CERT);
     expect(result.success).toBe(true);
+
+    vi.restoreAllMocks();
   });
 
-  it("documented: SAML signature verification is NOT implemented", () => {
-    // This test exists to ensure we never accidentally remove the documentation
-    // about the missing signature verification. If someone implements it, they
-    // should update this test to verify it works.
+  it("rejects forged SAML Response without valid signature", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockReturnValue(false);
+
     const forgedXml = `<saml:Assertion><saml:Subject><saml:NameID>attacker@evil.com</saml:NameID></saml:Subject></saml:Assertion>`;
-    const result = parseSamlResponse(btoa(forgedXml));
-    // This SHOULD fail in a production implementation, but currently succeeds
-    // because signatures are not verified. This is the documented gap.
-    expect(result.success).toBe(true);
+    const result = parseSamlResponse(btoa(forgedXml), TEST_CERT);
+    expect(result.success).toBe(false);
+    expect(result.error).toContain("Invalid SAML signature");
+
+    vi.restoreAllMocks();
   });
 });
 
@@ -207,12 +256,17 @@ describe("SAML Worker Endpoints", () => {
   });
 
   it("POST /v1/sso/saml/acs returns HTML response and maps tenant", async () => {
+    const { SignedXml } = await import("xml-crypto");
+    vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
+    vi.spyOn(SignedXml.prototype, "checkSignature").mockReturnValue(true);
+
     vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
       const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
       if (urlStr.includes("supabase.co")) {
         if (urlStr.includes("get_tenant_saml_config")) {
           return new Response(JSON.stringify({
             tenant_id: "tenant_mapped",
+            idp_certificate: "MIIC...",
             mapping_rules: [{ attribute: "email", pattern: ".*@test.com", target_tenant: "tenant_mapped" }]
           }), { status: 200, headers: { "content-type": "application/json" } });
         }
@@ -223,7 +277,6 @@ describe("SAML Worker Endpoints", () => {
 
     const xml = `<saml:Assertion><saml:Subject><saml:NameID>user@test.com</saml:NameID></saml:Subject></saml:Assertion>`;
     
-    // We need to use FormData for the POST body
     const formData = new FormData();
     formData.append("SAMLResponse", btoa(xml));
     formData.append("RelayState", "aw_test_token_1");
@@ -237,5 +290,7 @@ describe("SAML Worker Endpoints", () => {
     expect(res.status).toBe(200);
     const text = await res.text();
     expect(text).toContain("SSO Login Successful");
+
+    vi.restoreAllMocks();
   });
 });

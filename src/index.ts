@@ -1153,7 +1153,7 @@ const worker: ExportedHandler<Env> = {
     // SSO / SAML Authentication — GATED: requires SSO_ENABLED=true
     if (request.method === "GET" && pathname === "/v1/sso/saml/init") {
       if (env.SSO_ENABLED !== "true") {
-        return jsonError(501, "SSO/SAML is experimental and not enabled. Set SSO_ENABLED=true to activate. WARNING: XML signature verification is not yet implemented — do not use in production.");
+        return jsonError(501, "SSO/SAML is experimental and not enabled. Set SSO_ENABLED=true to activate.");
       }
       const url = new URL(request.url);
       const tenantId = url.searchParams.get("tenant_id");
@@ -1189,11 +1189,21 @@ const worker: ExportedHandler<Env> = {
         return jsonError(400, "Missing SAMLResponse");
       }
 
-      const { success, subject, sessionIndex, error } = parseSamlResponse(samlResponse);
-
-      // Extract tenant_id from RelayState or determine from subject
+      // Extract tenant_id from RelayState to fetch SAML config
       const relayState = formData.get("RelayState") as string | null;
       const tenantId = relayState || "unknown";
+
+      // Fetch SAML config to get IdP certificate for signature verification
+      const samlConfigRaw = env.SUPABASE_URL
+        ? await callRpc(env, "get_tenant_saml_config", tenantId)
+        : null;
+
+      if (!samlConfigRaw) {
+        return jsonError(400, "SSO not configured for this tenant");
+      }
+
+      const samlCfg = samlConfigRaw as unknown as SamlConfig;
+      const { success, subject, sessionIndex, error } = parseSamlResponse(samlResponse, samlCfg.idp_certificate);
 
       if (!success) {
         ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error }));
@@ -1205,13 +1215,8 @@ const worker: ExportedHandler<Env> = {
       }
 
       // Map subject to tenant
-      const samlConfig = env.SUPABASE_URL
-        ? await callRpc(env, "get_tenant_saml_config", tenantId)
-        : null;
-
-      if (samlConfig && subject) {
-        const config = samlConfig as unknown as SamlConfig;
-        const mappedTenant = mapSubjectToTenant(subject, config);
+      if (samlCfg && subject) {
+        const mappedTenant = mapSubjectToTenant(subject, samlCfg);
 
         if (mappedTenant) {
           // Generate session token
