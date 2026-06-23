@@ -1264,6 +1264,11 @@ export const dashboardHtml = `<!DOCTYPE html>
                     planEl.textContent = planData.plan === 'free' ? 'Free Tier' : planData.plan === 'pro' ? 'Pro Plan' : 'Enterprise';
                 }
 
+                if (planData.plan === 'enterprise') {
+                    var entTab = document.getElementById('enterpriseTab');
+                    if (entTab) entTab.style.display = '';
+                }
+
                 const upgradeContainer = document.getElementById('billingUpgradeContainer');
                 if (upgradeContainer) {
                     if (planData.plan === 'pro') {
@@ -1322,12 +1327,39 @@ export const dashboardHtml = `<!DOCTYPE html>
         } catch {}
     }
 
+    async function loadEnterprise() {
+        try {
+            const slaData = await tryApi('/dashboard/sla');
+            if (slaData) {
+                const slaEl = document.getElementById('slaStatus');
+                if (slaEl) {
+                    var uptimePct = (slaData.actualUptime * 100).toFixed(3);
+                    slaEl.innerHTML = '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Uptime</span><span class="text-white">' + uptimePct + '%</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Target</span><span class="text-white">' + (slaData.targetUptime * 100).toFixed(1) + '%</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Avg Latency</span><span class="text-white">' + slaData.avgLatencyMs + 'ms</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">P99 Latency</span><span class="text-white">' + slaData.p99LatencyMs + 'ms</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Downtime</span><span style="color:' + (slaData.breachDetected ? 'var(--red)' : 'var(--green)') + ';">' + slaData.breachMinutes + ' min</span></div>';
+                }
+            }
+        } catch {}
+        try {
+            var residencyData = await tryApi('/residency');
+            if (residencyData) {
+                var resEl = document.getElementById('residencyStatus');
+                if (resEl) {
+                    resEl.innerHTML = '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Region</span><span class="text-white">' + residencyData.region.toUpperCase() + '</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Enforced</span><span style="color:' + (residencyData.data_residency_enforced ? 'var(--green)' : 'var(--text-muted)') + ';">' + (residencyData.data_residency_enforced ? 'Yes' : 'No') + '</span></div>';
+                }
+            }
+        } catch {}
+    }
+
     async function refreshAll() {
         if (!AUTH_KEY) return;
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
         try {
             await loadPlan();
-            await Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics()]);
+            await Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(), loadEnterprise()]);
             document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
         } catch (e) {
             document.getElementById('lastUpdated').textContent = 'Refresh failed';
