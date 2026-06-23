@@ -27,19 +27,20 @@ export interface ResidencyConfig {
 
 // EU-specific provider endpoint mappings (where available)
 const EU_ENDPOINTS: Record<string, string> = {
-  // Azure OpenAI has EU regions; direct OpenAI does not have separate EU endpoints
-  // These would be configured per-tenant in production
+  azure: "https://eastus2.openai.azure.com",
 };
 
 export function getResidencyForProvider(
   config: ResidencyConfig,
   provider: string,
+  customEndpoints?: Record<string, string>,
 ): { baseUrl: string; regionTag: string; fallbackAllowed: boolean } | null {
   if (config.region === "global" || !config.data_residency_enforced) {
     return null; // No residency routing needed
   }
 
-  const euEndpoint = EU_ENDPOINTS[provider];
+  const endpoints = { ...EU_ENDPOINTS, ...customEndpoints };
+  const euEndpoint = endpoints[provider];
   if (config.region === "eu" && euEndpoint) {
     return {
       baseUrl: euEndpoint,
