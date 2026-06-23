@@ -1271,6 +1271,40 @@ const worker: ExportedHandler<Env> = {
       return Response.json(reportData, { status: 200, headers: corsHeaders(env) });
     }
 
+    // SLA Monitoring Report
+    if (request.method === "GET" && pathname === "/v1/dashboard/sla") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const plan = await getTenantPlan(tenantId, env);
+      if (plan === "free") {
+        return jsonError(403, "SLA Monitoring is only available on the Pro or Enterprise plan.");
+      }
+
+      const url = new URL(request.url);
+      const days = safeParseInt(url.searchParams.get("days"), 30);
+      const format = url.searchParams.get("format") || "json";
+
+      const slaRecords = env.SUPABASE_URL
+        ? await callRpc(env, "get_sla_records", tenantId, days)
+        : [];
+
+      const { getSlaConfig, generateSlaReport, generateSlaReportHtml } = await import("./sla");
+      const config = getSlaConfig(plan);
+      const report = generateSlaReport(tenantId, slaRecords as any[] || [], config);
+
+      if (format === "html") {
+        const html = generateSlaReportHtml(report);
+        return new Response(html, {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+        });
+      }
+
+      return Response.json(report, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "POST" && pathname === "/v1/contact") {
       // Rate limit contact form (5 requests per minute per IP)
       const contactIp = request.headers.get("cf-connecting-ip") || "unknown";
