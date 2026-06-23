@@ -20,6 +20,9 @@
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Budget Enforcement</li>
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Sessions</li>
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Basic Dashboard</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-muted)] opacity-50"><svg class="flex-shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg> <del>Edge Prompt Caching</del></li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-muted)] opacity-50"><svg class="flex-shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg> <del>Provider Failover</del></li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-muted)] opacity-50"><svg class="flex-shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg> <del>Slack Webhook Alerts</del></li>
                 </ul>
                 <a href="/login" class="btn-ghost w-full text-center" data-cursor-hover>Start Free</a>
             </div>
@@ -32,12 +35,14 @@
                 <div class="pricing-divider"></div>
                 <ul class="space-y-3 mb-6 flex-grow text-[13px]">
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> 500,000 Requests / mo</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Advanced Dashboard Analytics</li>
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Provider Failover</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Loop Detection Alerts</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Slack Webhook Integration</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Provider Failover Routing</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Quadratic Loop Detection</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Real-time Slack Webhooks</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Rules</li>
                 </ul>
-                <a href="/login" class="btn-primary w-full text-center" data-cursor-hover>Upgrade to Pro</a>
+                <button id="homeUpgradeBtn" class="btn-primary w-full text-center cursor-pointer" data-cursor-hover>Upgrade to Pro</button>
             </div>
 
             <div class="reveal reveal-d2 glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent pricing-card" style="--accent-color:var(--purple);" data-cursor-hover>
@@ -46,11 +51,14 @@
                 <div class="pricing-divider"></div>
                 <ul class="space-y-3 mb-6 flex-grow text-[13px]">
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Everything in Pro</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Unlimited Monthly Requests</li>
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> 99.9% SLA Guarantee</li>
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> SOC 2 Compliance Exports</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> SSO (SAML)</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Custom Data Residency</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> SSO (SAML / Okta)</li>
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Azure OpenAI & AWS Bedrock</li>
-                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Priority Slack Support</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Dedicated Account Manager</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Priority Shared Slack Channel</li>
                 </ul>
                 <a href="mailto:hello@agent-watch.dev?subject=Enterprise%20Inquiry" class="btn-ghost w-full text-center" data-cursor-hover>Contact Sales</a>
             </div>
@@ -63,6 +71,54 @@
         </div>
     </div>
 </section>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const btn = document.getElementById("homeUpgradeBtn");
+        if (btn) {
+            btn.addEventListener("click", async (e) => {
+                e.preventDefault();
+                
+                // Fetch the real, live Razorpay Key from the backend securely
+                try {
+                    btn.textContent = "Loading...";
+                    btn.classList.add("opacity-50", "pointer-events-none");
+                    
+                    // We must fetch the actual key you set in your Cloudflare secrets
+                    const resp = await fetch("/v1/payments/public-key");
+                    const data = await resp.json();
+                    
+                    if (!data.key_id) {
+                        alert("Razorpay is not yet configured on the backend.");
+                        return;
+                    }
+
+                    const options = {
+                        "key": data.key_id, // REAL key injected here
+                        "amount": "9900",
+                        "currency": "USD",
+                        "name": "AgentWatch Pro",
+                        "description": "Pro Subscription ($99/mo)",
+                        "handler": function (response){
+                            window.location.href = "/login?checkout=success";
+                        },
+                        "theme": {
+                            "color": "#58A6FF"
+                        }
+                    };
+                    const rzp = new window.Razorpay(options);
+                    rzp.open();
+                } catch (err) {
+                    alert("Failed to initialize secure checkout. Please try again.");
+                } finally {
+                    btn.textContent = "Upgrade to Pro";
+                    btn.classList.remove("opacity-50", "pointer-events-none");
+                }
+            });
+        }
+    });
+</script>
 <style>
     .pricing-card:hover .check-icon { color: var(--blue); transition: color 0.3s ease; }
     .check-icon { color: var(--text-muted); transition: color 0.3s ease; flex-shrink: 0; }

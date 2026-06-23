@@ -19,6 +19,28 @@ import { type Provider, type Env } from "./types";
 export { SessionTracker } from "./session_do";
 export { TenantBalance } from "./balance_do";
 
+async function dispatchTenantWebhook(env: Env, tenantId: string, slackPayload: string) {
+  const tenantWebhook = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
+  if (!tenantWebhook) return;
+  
+  const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+  let isPro = false;
+  if (planRaw) {
+    try {
+      const planData = JSON.parse(planRaw);
+      if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
+    } catch (e) {}
+  }
+  
+  if (isPro) {
+    await fetch(tenantWebhook, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: slackPayload
+    }).catch(() => {});
+  }
+}
+
 interface RouteMatch {
   provider: Provider;
   upstreamPath: string;
@@ -114,12 +136,14 @@ const worker: ExportedHandler<Env> = {
     }
 
     try {
-    // Normalize pathname — strip trailing slashes (but not root "/")
     const url = new URL(request.url);
-    const rawPathname = url.pathname;
-    const pathname = rawPathname === "/" ? "/" : rawPathname.replace(/\/+$/, "");
+    const pathname = url.pathname;
 
-    if (pathname === "/healthz") {
+    // Normalize pathname — strip trailing slashes (but not root "/")
+    const rawPathname = url.pathname;
+    const normalizedPathname = rawPathname === "/" ? "/" : rawPathname.replace(/\/+$/, "");
+
+    if (normalizedPathname === "/healthz") {
       return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } });
     }
 
@@ -386,6 +410,34 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
     }
 
+    if (request.method === "GET" && pathname === "/v1/dashboard/analytics/advanced") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+      let isPro = false;
+      if (planRaw) {
+        try {
+          const planData = JSON.parse(planRaw);
+          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
+        } catch (e) {}
+      }
+
+      if (!isPro) {
+        return jsonError(403, "Upgrade Required: Advanced Analytics are only available on the Pro or Enterprise plan.");
+      }
+
+      const url = new URL(request.url);
+      const days = safeParseInt(url.searchParams.get("days"), 14);
+      
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_dashboard_analytics_advanced", tenantId, days)
+        : { costByModel: [], latencyByProvider: [], tokens: {promptTokens: 0, completionTokens: 0}, traffic: [] };
+
+      return Response.json(result, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "GET" && pathname === "/v1/dashboard/sessions") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
@@ -616,6 +668,11 @@ const worker: ExportedHandler<Env> = {
       return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
     }
 
+    if (request.method === "GET" && pathname === "/v1/payments/public-key") {
+      // Expose the public key for the marketing website frontend checkout
+      return Response.json({ key_id: env.RAZORPAY_KEY_ID || "" }, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "POST" && pathname === "/v1/payments/create-order") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
@@ -766,6 +823,162 @@ const worker: ExportedHandler<Env> = {
       return jsonError(500, "Supabase not configured");
     }
 
+    if (request.method === "GET" && pathname === "/v1/dashboard/settings/slack") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const webhookUrl = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
+      return Response.json({ webhookUrl: webhookUrl || null }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/dashboard/settings/slack") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let payload: { webhookUrl: string };
+      try {
+        payload = await request.json() as { webhookUrl: string };
+      } catch (e) {
+        return jsonError(400, "Invalid JSON body");
+      }
+
+      // Pro Tier check
+      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+      let isPro = false;
+      if (planRaw) {
+        try {
+          const planData = JSON.parse(planRaw);
+          if (planData.plan === "pro" || planData.plan === "enterprise") {
+            isPro = true;
+          }
+        } catch (e) {}
+      }
+      if (!isPro) {
+        return jsonError(403, "Slack Webhook integration requires a Pro or Enterprise plan.");
+      }
+
+      if (payload.webhookUrl) {
+        if (!payload.webhookUrl.startsWith("https://hooks.slack.com/")) {
+          return jsonError(400, "Invalid Slack webhook URL. Must start with https://hooks.slack.com/");
+        }
+        await env.KV.put(`tenant:slack_webhook:${tenantId}`, payload.webhookUrl);
+      } else {
+        await env.KV.delete(`tenant:slack_webhook:${tenantId}`);
+      }
+
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/settings") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const webhookUrl = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
+      let dbSettings: any = { alert_email: "", alert_threshold_pct: 80, data_retention_days: 30 };
+      if (env.SUPABASE_URL) {
+        const res: any = await callRpc(env, "get_tenant_settings", tenantId);
+        if (res && !res.error) {
+          dbSettings = res;
+        }
+      }
+
+      return Response.json({
+        webhookUrl: webhookUrl || null,
+        alertEmail: dbSettings.alert_email || "",
+        alertThreshold: dbSettings.alert_threshold_pct || 80,
+        dataRetention: dbSettings.data_retention_days || 0
+      }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/dashboard/settings") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number };
+      try {
+        payload = await request.json() as any;
+      } catch (e) {
+        return jsonError(400, "Invalid JSON body");
+      }
+
+      // Pro Tier check for Slack Webhook and Data Retention
+      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+      let isPro = false;
+      if (planRaw) {
+        try {
+          const planData = JSON.parse(planRaw);
+          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
+        } catch (e) {}
+      }
+
+      if (payload.webhookUrl !== undefined) {
+        if (!isPro && payload.webhookUrl !== "") return jsonError(403, "Slack Webhook requires Pro plan.");
+        if (payload.webhookUrl) {
+          if (!payload.webhookUrl.startsWith("https://hooks.slack.com/")) return jsonError(400, "Invalid webhook.");
+          await env.KV.put(`tenant:slack_webhook:${tenantId}`, payload.webhookUrl);
+        } else {
+          await env.KV.delete(`tenant:slack_webhook:${tenantId}`);
+        }
+      }
+
+      if (env.SUPABASE_URL) {
+        const email = payload.alertEmail || "";
+        const threshold = payload.alertThreshold || 80;
+        const retention = payload.dataRetention !== undefined ? payload.dataRetention : 30;
+        if (!isPro && retention > 0) return jsonError(403, "Data Retention policy requires Pro plan.");
+        await callRpc(env, "upsert_tenant_settings", tenantId, email, threshold, retention);
+      }
+
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/dashboard/settings/export") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
+
+      if (!env.SUPABASE_URL) return jsonError(500, "Database not configured");
+      const res = await fetch(`${env.SUPABASE_URL}/rest/v1/llm_request_logs?tenant_id=eq.${tenantId}`, {
+        headers: {
+          "apikey": env.SUPABASE_SERVICE_ROLE_KEY || "",
+          "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          "Accept": "text/csv"
+        }
+      });
+      if (!res.ok) return jsonError(500, "Export failed");
+      const csvData = await res.text();
+      return new Response(csvData, {
+        status: 200,
+        headers: {
+          ...corsHeaders(env),
+          "Content-Type": "text/csv",
+          "Content-Disposition": `attachment; filename="agentwatch_logs_${tenantId}.csv"`
+        }
+      });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/dashboard/settings/reset") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
+      if (env.SUPABASE_URL) await callRpc(env, "reset_workspace", tenantId);
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/dashboard/settings/delete") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
+      if (env.SUPABASE_URL) await callRpc(env, "delete_workspace", tenantId);
+      // Also delete from KV
+      const keys = await env.KV.list({ prefix: `tenant:` });
+      for (const k of keys.keys) {
+        if (k.name.includes(tenantId)) await env.KV.delete(k.name);
+      }
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "GET" && pathname === "/v1/teams/budgets") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
@@ -818,6 +1031,18 @@ const worker: ExportedHandler<Env> = {
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
+      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+      let isPro = false;
+      if (planRaw) {
+        try {
+          const planData = JSON.parse(planRaw);
+          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
+        } catch (e) {}
+      }
+      if (!isPro) {
+        return Response.json([], { status: 200, headers: corsHeaders(env) });
+      }
+
       const rules = await getTenantRules(env, tenantId);
       return Response.json(rules, { status: 200, headers: corsHeaders(env) });
     }
@@ -829,6 +1054,16 @@ const worker: ExportedHandler<Env> = {
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+      let isPro = false;
+      if (planRaw) {
+        try {
+          const planData = JSON.parse(planRaw);
+          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
+        } catch (e) {}
+      }
+      if (!isPro) return jsonError(403, "Upgrade Required: Custom Anomaly Rules are only available on the Pro or Enterprise plan.");
 
       const name = typeof body.name === "string" ? body.name.trim() : null;
       const condition = body.condition;
@@ -855,6 +1090,16 @@ const worker: ExportedHandler<Env> = {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+      let isPro = false;
+      if (planRaw) {
+        try {
+          const planData = JSON.parse(planRaw);
+          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
+        } catch (e) {}
+      }
+      if (!isPro) return jsonError(403, "Upgrade Required: Custom Anomaly Rules are only available on the Pro or Enterprise plan.");
 
       const url = new URL(request.url);
       const ruleId = url.searchParams.get("id");
@@ -1403,26 +1648,41 @@ const worker: ExportedHandler<Env> = {
               return prev > 0 ? tokens / prev : 0;
             });
 
-          const quadraticSignature = growthRatios
-            .slice(-3)
-            .every(ratio => ratio > 1.4);
+          const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+          let isPro = false;
+          if (planRaw) {
+            try {
+              const planData = JSON.parse(planRaw);
+              if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
+            } catch (e) {}
+          }
 
-          if (quadraticSignature && env.SLACK_WEBHOOK_URL) {
-            const alertKey = `t:${tenantId}:s:${sessionId}:alerted`;
-            if (!(await env.KV.get(alertKey))) {
-              await env.KV.put(alertKey, "1", { expirationTtl: 86400 });
+          if (isPro) {
+            const quadraticSignature = growthRatios
+              .slice(-3)
+              .every((ratio, i, arr) => ratio > 1.2 && (i === 0 || ratio > arr[i - 1]));
 
-              const slackPayload = JSON.stringify({
-                text: `🚨 *Runaway Agent Detected* 🚨\nSession \`${sessionId}\` showed quadratic growth signature.\nRecent prompt tokens: ${JSON.stringify(recentIterations)}`
-              });
+            if (quadraticSignature) {
+              const alertKey = `t:${tenantId}:s:${sessionId}:alerted`;
+              if (!(await env.KV.get(alertKey))) {
+                await env.KV.put(alertKey, "1", { expirationTtl: 86400 });
 
-              ctx.waitUntil(
-                fetch(env.SLACK_WEBHOOK_URL, {
-                  method: "POST",
-                  headers: { "Content-Type": "application/json" },
-                  body: slackPayload
-                }).catch(() => {})
-              );
+                const slackPayload = JSON.stringify({
+                  text: `🚨 *Runaway Agent Detected* 🚨\nSession \`${sessionId}\` showed quadratic growth signature.\nRecent prompt tokens: ${JSON.stringify(recentIterations)}`
+                });
+
+                if (env.SLACK_WEBHOOK_URL) {
+                  // Background telemetry queue doesn't have ctx, but fetch is fire-and-forget
+                  fetch(env.SLACK_WEBHOOK_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: slackPayload
+                  }).catch(() => {});
+                }
+                
+                // Dispatch to Tenant Webhook
+                dispatchTenantWebhook(env, tenantId, slackPayload).catch(() => {});
+              }
             }
           }
         }
@@ -1581,10 +1841,12 @@ const worker: ExportedHandler<Env> = {
       hour_utc: requestStartedAt.getUTCHours(),
       day_of_week: requestStartedAt.getUTCDay(),
     };
-    const tenantRules = await getTenantRules(env, tenantId);
-    const ruleResult = evaluateRules(tenantRules, ruleCtx);
-    const ruleBlockResponse = applyRuleResult(ruleResult);
-    if (ruleBlockResponse) return ruleBlockResponse;
+    if (plan === "pro" || plan === "enterprise") {
+      const tenantRules = await getTenantRules(env, tenantId);
+      const ruleResult = evaluateRules(tenantRules, ruleCtx);
+      const ruleBlockResponse = applyRuleResult(ruleResult);
+      if (ruleBlockResponse) return ruleBlockResponse;
+    }
 
     // Re-capture payload since we consumed it for rule evaluation
     const requestForProxy = request.clone();
@@ -1680,17 +1942,21 @@ const worker: ExportedHandler<Env> = {
 
           ctx.waitUntil(logFailoverEvent(env, tenantId, route.provider, fallbackRoute.provider, failoverReason, requestStartedAt));
 
+          const failoverPayload = JSON.stringify({
+            text: `⚠️ *Provider Failover*\nPrimary \`${route.provider}\` returned ${failoverReason}.\nRouted to \`${fallbackRoute.provider}\`.`
+          });
+
           if (env.SLACK_WEBHOOK_URL) {
             ctx.waitUntil(
               fetch(env.SLACK_WEBHOOK_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  text: `⚠️ *Provider Failover*\nPrimary \`${route.provider}\` returned ${failoverReason}.\nRouted to \`${fallbackRoute.provider}\`.`
-                })
+                body: failoverPayload
               }).catch(() => {})
             );
           }
+          
+          ctx.waitUntil(dispatchTenantWebhook(env, tenantId, failoverPayload));
         }
       }
     } catch (error) {
@@ -1710,17 +1976,21 @@ const worker: ExportedHandler<Env> = {
 
           ctx.waitUntil(logFailoverEvent(env, tenantId, route.provider, fallbackRoute.provider, failoverReason, requestStartedAt));
 
+          const failoverPayload = JSON.stringify({
+            text: `⚠️ *Provider Failover*\nPrimary \`${route.provider}\` failed: ${failoverReason}.\nRouted to \`${fallbackRoute.provider}\`.`
+          });
+
           if (env.SLACK_WEBHOOK_URL) {
             ctx.waitUntil(
               fetch(env.SLACK_WEBHOOK_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  text: `⚠️ *Provider Failover*\nPrimary \`${route.provider}\` failed: ${failoverReason}.\nRouted to \`${fallbackRoute.provider}\`.`
-                })
+                body: failoverPayload
               }).catch(() => {})
             );
           }
+          
+          ctx.waitUntil(dispatchTenantWebhook(env, tenantId, failoverPayload));
         } catch (fallbackError) {
           ctx.waitUntil(
             logFailedExchange({
@@ -2030,7 +2300,7 @@ function parseBearerToken(header: string | null): string | null {
 }
 
 function getTenantTokens(env: Env): Map<string, string> | null {
-  if (tenantCache?.raw === env.TENANT_TOKEN_MAP) {
+  if (tenantCache && tenantCache.raw === env.TENANT_TOKEN_MAP) {
     return tenantCache.tokens;
   }
 

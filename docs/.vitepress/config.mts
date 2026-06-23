@@ -3,7 +3,7 @@ import { defineConfig } from 'vitepress'
 export default defineConfig({
   title: "AgentWatch",
   description: "Enterprise AI Gateway & zero-trust budgeting.",
-  head: [['link', { rel: 'icon', href: '/favicon-v2.svg', type: 'image/svg+xml' }]],
+  head: [['link', { rel: 'icon', href: 'https://agent-watch.dev/favicon.svg', type: 'image/svg+xml' }]],
   themeConfig: {
     nav: [
       { text: 'Get API Key', link: 'https://agent-watch.dev' }

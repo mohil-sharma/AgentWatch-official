@@ -109,7 +109,7 @@ export function mapSubjectToTenant(subject: string, config: SamlConfig): string 
 export function buildSamlResponseHtml(acsUrl: string, samlResponse: string, relayState: string): string {
   return `<!DOCTYPE html>
 <html>
-<head><title>Completing SSO Login...</title></head>
+<head><title>Completing SSO Login...</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head>
 <body>
 <form method="POST" action="${escapeHtml(acsUrl)}" id="samlForm">
   <input type="hidden" name="SAMLResponse" value="${escapeHtml(samlResponse)}">

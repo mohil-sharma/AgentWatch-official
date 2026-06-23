@@ -1,0 +1,108 @@
+{
+    "wallTime": 15,
+    "cpuTime": 2,
+    "truncated": false,
+    "executionModel": "stateless",
+    "outcome": "ok",
+    "scriptVersion": {
+        "id": "4e03c2ff-90e9-4398-9d1e-b7a776d5d885"
+    },
+    "scriptName": "agentwatch-edge-proxy",
+    "diagnosticsChannelEvents": [],
+    "exceptions": [],
+    "logs": [
+        {
+            "message": [
+                "AgentWatch fetch error:",
+                "TypeError: Cannot read properties of undefined (reading 'tokens')"
+            ],
+            "level": "error",
+            "timestamp": 1782160277431
+        }
+    ],
+    "eventTimestamp": 1782160277427,
+    "event": {
+        "request": {
+            "url": "https://agentwatch-edge-proxy.agentwatch-proxy.workers.dev/v1/teams/budgets",
+            "method": "GET",
+            "headers": {
+                "accept": "*/*",
+                "accept-encoding": "gzip, br",
+                "authorization": "REDACTED",
+                "cf-connecting-ip": "122.161.72.73",
+                "cf-ipcountry": "IN",
+                "cf-ray": "a0fe0405de338bc7",
+                "cf-visitor": "{\"scheme\":\"https\"}",
+                "connection": "Keep-Alive",
+                "host": "agentwatch-edge-proxy.agentwatch-proxy.workers.dev",
+                "user-agent": "curl/8.7.1",
+                "x-forwarded-proto": "https",
+                "x-real-ip": "122.161.72.73"
+            },
+            "cf": {
+                "httpProtocol": "HTTP/2",
+                "requestPriority": "weight=16;exclusive=0;group=0;group-weight=0",
+                "edgeRequestKeepAliveStatus": 1,
+                "requestHeaderNames": {},
+                "clientTcpRtt": 74,
+                "clientQuicRtt": 0,
+                "colo": "SIN",
+                "asn": 24560,
+                "asOrganization": "Bharti Airtel Ltd.,224, Okhla industrial Area Phase III New Delhi",
+                "country": "IN",
+                "isEUCountry": false,
+                "city": "Dādri",
+                "continent": "AS",
+                "region": "Uttar Pradesh",
+                "regionCode": "UP",
+                "timezone": "Asia/Kolkata",
+                "longitude": "77.55403",
+                "latitude": "28.55257",
+                "postalCode": "203207",
+                "tlsVersion": "TLSv1.3",
+                "tlsCipher": "AEAD-CHACHA20-POLY1305-SHA256",
+                "tlsClientRandom": "Q6ka9hEBLNe0h9I7t8o1y+fmJoIM9pxMLDQd/75BSD8=",
+                "tlsClientCiphersSha1": "eDGmD1H99AwNYzOR+7eoGLo6eLU=",
+                "tlsClientExtensionsSha1": "Ub+nUmIm1U57hdNSUph0R+kx9Gc=",
+                "tlsClientExtensionsSha1Le": "NMNf2YIpLBhtroOEBooGFi+jtJ8=",
+                "tlsExportedAuthenticator": {
+                    "clientHandshake": "54cd8139b854ae87c8f778a5e694b13aef30a96c7b93317089c4eb72e1b0403d",
+                    "serverHandshake": "a793cc9a623a2f45f972a182aa170441a10fbc1de28e2130725c20ee9b8d72c5",
+                    "clientFinished": "eb40e9567abc2036331f22131638e41f0d4762c5fbae03b5eacd4103bca7a279",
+                    "serverFinished": "1072816408147dc29acdd455096cb298350deb57513d8c0d58c9e873920487da"
+                },
+                "tlsClientHelloLength": "351",
+                "tlsClientAuth": {
+                    "certPresented": "0",
+                    "certVerified": "NONE",
+                    "certRevoked": "0",
+                    "certIssuerDN": "",
+                    "certSubjectDN": "",
+                    "certIssuerDNRFC2253": "",
+                    "certSubjectDNRFC2253": "",
+                    "certIssuerDNLegacy": "",
+                    "certSubjectDNLegacy": "",
+                    "certSerial": "",
+                    "certIssuerSerial": "",
+                    "certSKI": "",
+                    "certIssuerSKI": "",
+                    "certFingerprintSHA1": "",
+                    "certFingerprintSHA256": "",
+                    "certNotBefore": "",
+                    "certNotAfter": "",
+                    "certRFC9440": "",
+                    "certRFC9440TooLarge": false,
+                    "certChainRFC9440": "",
+                    "certChainRFC9440TooLarge": false
+                },
+                "verifiedBotCategory": "",
+                "edgeL4": {
+                    "deliveryRate": 50678
+                }
+            }
+        },
+        "response": {
+            "status": 500
+        }
+    }
+}

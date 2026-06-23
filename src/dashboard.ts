@@ -4,7 +4,9 @@ export const dashboardHtml = `<!DOCTYPE html>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AgentWatch Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
         tailwind.config = {
@@ -42,27 +44,120 @@ export const dashboardHtml = `<!DOCTYPE html>
         .chart-container { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
         .bar-chart-bar { transition: height 0.6s cubic-bezier(0.16,1,0.3,1); }
         .loading { opacity: 0.5; pointer-events: none; }
-        .tab { padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; transition: all 0.2s; }
-        .tab:hover { color: var(--text); background: rgba(255,255,255,0.05); }
-        .tab.active { color: var(--text); background: rgba(255,255,255,0.08); }
+        .sidebar-link { display: flex; align-items: center; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; transition: all 0.2s; }
+        .sidebar-link:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+        .sidebar-link.active { color: var(--text); background: rgba(255,255,255,0.08); font-weight: 600; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         .fade-in { animation: fadeIn 0.4s ease-out; }
+        
+        body.pro-theme {
+            --accent: #D29922; /* Premium Gold */
+        }
+        body.pro-theme .stat-card {
+            background: linear-gradient(180deg, rgba(210,153,34,0.03) 0%, rgba(13,17,23,0) 100%);
+            border-color: rgba(210,153,34,0.15);
+        }
+        body.pro-theme .stat-card:hover {
+            border-color: rgba(210,153,34,0.4);
+            box-shadow: 0 4px 24px rgba(210,153,34,0.08);
+            transform: translateY(-2px);
+        }
+        body.pro-theme header {
+            border-bottom: 1px solid rgba(210,153,34,0.2) !important;
+            box-shadow: 0 4px 30px rgba(210,153,34,0.05);
+        }
+        body.pro-theme .logo-icon {
+            background: rgba(210,153,34,0.1) !important;
+            border: 1px solid rgba(210,153,34,0.3) !important;
+        }
+        body.pro-theme .pro-badge {
+            display: inline-flex !important;
+        }
+        body.enterprise-theme {
+            --accent: #A855F7; /* Premium Purple */
+        }
+        body.enterprise-theme .stat-card {
+            background: linear-gradient(180deg, rgba(168,85,247,0.03) 0%, rgba(13,17,23,0) 100%);
+            border-color: rgba(168,85,247,0.2);
+        }
+        body.enterprise-theme .stat-card:hover {
+            border-color: rgba(168,85,247,0.5);
+            box-shadow: 0 4px 24px rgba(168,85,247,0.15);
+            transform: translateY(-2px);
+        }
+        body.enterprise-theme header {
+            border-bottom: 1px solid rgba(168,85,247,0.3) !important;
+            box-shadow: 0 4px 30px rgba(168,85,247,0.1);
+        }
+        body.enterprise-theme .logo-icon {
+            background: rgba(168,85,247,0.15) !important;
+            border: 1px solid rgba(168,85,247,0.4) !important;
+        }
+        body.enterprise-theme .pro-badge {
+            display: inline-flex !important;
+            background: rgba(168,85,247,0.15) !important;
+            border: 1px solid rgba(168,85,247,0.4) !important;
+            color: #A855F7 !important;
+        }
+        .pro-badge { display: none; }
+        body:not(.pro-theme) .pro-feature { display: none !important; }
     </style>
 </head>
-<body class="min-h-screen">
-    <nav style="background:rgba(8,10,18,0.95);border-bottom:1px solid var(--border);backdrop-filter:blur(12px);position:sticky;top:0;z-index:50;">
-        <div class="max-w-7xl mx-auto px-5 h-14 flex items-center justify-between">
+<body class="min-h-screen flex text-[13px] bg-[var(--bg)]">
+    <!-- Sidebar -->
+    <aside class="w-64 shrink-0 flex flex-col border-r border-[var(--border)] sticky top-0 h-screen" style="background:var(--surface);">
+        <div class="h-14 flex items-center px-4 border-b border-[var(--border)]">
+            <a href="/" class="flex items-center gap-2 hover:opacity-80 transition-opacity" style="text-decoration:none;">
+                <div class="logo-icon flex items-center justify-center rounded-lg" style="width:28px;height:28px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
+                    <svg width="18" height="18" viewBox="0 0 100 100" fill="white">
+                        <path d="M50 12 L64 40 L36 40 Z"/>
+                        <path d="M15 48 L48 48 L50 52 L52 48 L85 48 L85 60 L74 60 L86 84 L70 84 L58 60 L42 60 L30 84 L14 84 L26 60 L15 60 Z"/>
+                    </svg>
+                </div>
+                <span class="font-bold tracking-tight text-white flex items-center text-sm">
+                    Agent<span style="color:var(--accent);">Watch</span>
+                    <span class="pro-badge text-[9px] font-bold px-1 py-0.5 rounded ml-1" style="background:rgba(210,153,34,0.15);color:var(--accent);border:1px solid rgba(210,153,34,0.3);">PRO</span>
+                </span>
+            </a>
+        </div>
+
+        <div class="flex-1 overflow-y-auto px-3 pb-4 space-y-6">
+            <div>
+                <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Observe</div>
+                <div class="space-y-0.5">
+                    <div class="sidebar-link active" onclick="showTab('sessions',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>Sessions</div>
+                    <div class="sidebar-link" onclick="showTab('trend',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>Spend Trend</div>
+                    <div class="sidebar-link" onclick="showTab('providers',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>Providers</div>
+                    <div class="sidebar-link" onclick="showTab('teams',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Spend by Team</div>
+                    <div class="sidebar-link" onclick="showTab('advancedAnalytics',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Advanced Analytics ✦</div>
+                </div>
+            </div>
+
+            <div>
+                <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Protect & Control</div>
+                <div class="space-y-0.5">
+                    <div class="sidebar-link" onclick="showTab('anomalies',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>Anomalies ✦</div>
+                    <div class="sidebar-link" onclick="showTab('budgets',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Teams & Budgets ✦</div>
+                    <div class="sidebar-link" onclick="showTab('keys',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>Access Control ✦</div>
+                    <div class="sidebar-link" onclick="showTab('audit',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Audit Logs ✦</div>
+                </div>
+            </div>
+            
+            <div>
+                <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Account</div>
+                <div class="space-y-0.5">
+                    <div class="sidebar-link" onclick="showTab('billing',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>Billing</div>
+                    <div class="sidebar-link" onclick="showTab('settings',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>Settings</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0">
+        <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--border)] sticky top-0 z-50" style="background:rgba(8,10,18,0.95);backdrop-filter:blur(12px);">
             <div class="flex items-center gap-3">
-                <a href="/" class="flex items-center gap-3 hover:opacity-80 transition-opacity" style="text-decoration:none;">
-                    <div style="width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
-                        <svg width="26" height="26" viewBox="0 0 100 100" fill="white">
-                            <path d="M50 12 L64 40 L36 40 Z"/>
-                            <path d="M15 48 L48 48 L50 52 L52 48 L85 48 L85 60 L74 60 L86 84 L70 84 L58 60 L42 60 L30 84 L14 84 L26 60 L15 60 Z"/>
-                        </svg>
-                    </div>
-                    <span class="text-[17px] font-bold tracking-tight text-white">Agent<span style="color:var(--accent);">Watch</span></span>
-                </a>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD</span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD / <span id="currentSectionTitle">SESSIONS</span></span>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
                 <span id="lastUpdated" class="hidden sm:inline text-[11px] font-mono" style="color:var(--text-muted);"></span>
@@ -70,43 +165,28 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <button id="logoutBtn" onclick="logout()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.2);color:var(--red);cursor:pointer;">Sign Out</button>
                 <button onclick="refreshAll()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Refresh</button>
             </div>
-        </div>
-    </nav>
+        </header>
 
-    <main class="max-w-7xl mx-auto px-5 py-8">
-        <!-- Summary Stats -->
-        <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 fade-in">
-            <div class="stat-card">
-                <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Spend</div>
-                <div class="text-2xl font-bold" style="color:var(--text);" id="statCost">--</div>
+        <div class="p-6 max-w-7xl mx-auto w-full">
+            <!-- Summary Stats -->
+            <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 fade-in">
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Spend</div>
+                    <div class="text-2xl font-bold" style="color:var(--text);" id="statCost">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests</div>
+                    <div class="text-2xl font-bold" style="color:var(--text);" id="statRequests">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Sessions</div>
+                    <div class="text-2xl font-bold" style="color:var(--text);" id="statSessions">--</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Error Rate</div>
+                    <div class="text-2xl font-bold" style="color:var(--text);" id="statErrors">--</div>
+                </div>
             </div>
-            <div class="stat-card">
-                <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests</div>
-                <div class="text-2xl font-bold" style="color:var(--text);" id="statRequests">--</div>
-            </div>
-            <div class="stat-card">
-                <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Sessions</div>
-                <div class="text-2xl font-bold" style="color:var(--text);" id="statSessions">--</div>
-            </div>
-            <div class="stat-card">
-                <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Error Rate</div>
-                <div class="text-2xl font-bold" style="color:var(--text);" id="statErrors">--</div>
-            </div>
-        </div>
-
-        <!-- Tabs -->
-        <div class="flex gap-2 mb-6 overflow-x-auto pb-1" style="scrollbar-width:none;-ms-overflow-style:none;">
-            <style>.flex::-webkit-scrollbar { display: none; }</style>
-            <div class="tab active whitespace-nowrap" onclick="showTab('sessions',this)">Sessions</div>
-            <div class="tab whitespace-nowrap" onclick="showTab('anomalies',this)">Anomalies</div>
-            <div class="tab whitespace-nowrap" onclick="showTab('trend',this)">Spend Trend</div>
-            <div class="tab whitespace-nowrap" onclick="showTab('providers',this)">Providers</div>
-            <div class="tab whitespace-nowrap" onclick="showTab('teams',this)">Spend by Team</div>
-            <div class="tab whitespace-nowrap" onclick="showTab('budgets',this)">Teams & Budgets</div>
-            <div class="tab whitespace-nowrap" onclick="showTab('keys',this)">Access Control</div>
-            <div class="tab whitespace-nowrap" onclick="showTab('audit',this)">Audit Logs</div>
-            <div class="tab whitespace-nowrap" onclick="showTab('billing',this)">Billing</div>
-        </div>
 
         <!-- Sessions Tab -->
         <div id="tab-sessions" class="fade-in">
@@ -135,7 +215,14 @@ export const dashboardHtml = `<!DOCTYPE html>
         </div>
 
         <!-- Anomalies Tab -->
-        <div id="tab-anomalies" class="hidden fade-in">
+        <div id="tab-anomalies" class="hidden fade-in relative" style="min-height: 400px;">
+            <div id="anomaliesPaywall" class="absolute inset-0 z-10 hidden flex flex-col items-center justify-center" style="background:rgba(8,10,18,0.7);backdrop-filter:blur(8px);">
+                <div class="text-center p-8 max-w-md">
+                    <h3 class="text-2xl font-bold mb-3" style="color:var(--accent);">Upgrade to Pro</h3>
+                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Detect runaway agents and quadratic loops automatically with custom anomaly rules.</p>
+                    <a href="/#pricing" class="px-6 py-3 rounded-lg text-sm font-bold shadow-lg" style="background:var(--accent);color:#080A12;text-decoration:none;">View Plans</a>
+                </div>
+            </div>
             <div class="space-y-3" id="anomaliesList">
                 <div class="text-center py-8" style="color:var(--text-muted);">Loading...</div>
             </div>
@@ -208,7 +295,14 @@ export const dashboardHtml = `<!DOCTYPE html>
         </div>
 
         <!-- Team Budgets Tab -->
-        <div id="tab-budgets" class="hidden fade-in">
+        <div id="tab-budgets" class="hidden fade-in relative">
+            <div id="budgetsPaywall" class="absolute inset-0 z-10 hidden flex flex-col items-center justify-center" style="background:rgba(8,10,18,0.7);backdrop-filter:blur(8px);">
+                <div class="text-center p-8 max-w-md">
+                    <h3 class="text-2xl font-bold mb-3" style="color:var(--accent);">Upgrade to Pro</h3>
+                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Set hard spending limits for specific teams to prevent budget overruns.</p>
+                    <a href="/#pricing" class="px-6 py-3 rounded-lg text-sm font-bold shadow-lg" style="background:var(--accent);color:#080A12;text-decoration:none;">View Plans</a>
+                </div>
+            </div>
             <div class="flex justify-between items-center mb-4">
                 <div class="text-sm font-semibold">Registered Teams</div>
                 <button onclick="document.getElementById('createTeamModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold border border-[var(--border)] hover:bg-[var(--surface-2)]">+ Create Team</button>
@@ -229,7 +323,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             </div>
 
             <div class="flex justify-between items-center mb-4 mt-8">
-                <div class="text-sm font-semibold">Team Budgets</div>
+                <div class="text-sm font-semibold">Team Budgets ✦</div>
                 <button onclick="document.getElementById('budgetModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">+ Set Budget</button>
             </div>
             <div class="chart-container overflow-x-auto">
@@ -252,9 +346,16 @@ export const dashboardHtml = `<!DOCTYPE html>
 
 
         <!-- Access Control Tab -->
-        <div id="tab-keys" class="hidden fade-in">
+        <div id="tab-keys" class="hidden fade-in relative">
+            <div id="keysPaywall" class="absolute inset-0 z-10 hidden flex flex-col items-center justify-center" style="background:rgba(8,10,18,0.7);backdrop-filter:blur(8px);">
+                <div class="text-center p-8 max-w-md">
+                    <h3 class="text-2xl font-bold mb-3" style="color:var(--accent);">Upgrade to Pro</h3>
+                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Create multiple API keys with fine-grained access control and provider routing.</p>
+                    <a href="/#pricing" class="px-6 py-3 rounded-lg text-sm font-bold shadow-lg" style="background:var(--accent);color:#080A12;text-decoration:none;">View Plans</a>
+                </div>
+            </div>
             <div class="flex justify-between items-center mb-4">
-                <div class="text-sm font-semibold">Developer Keys</div>
+                <div class="text-sm font-semibold">Developer Keys ✦</div>
                 <button onclick="document.getElementById('keyModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">+ Generate Key</button>
             </div>
             <div class="chart-container overflow-x-auto">
@@ -278,10 +379,17 @@ export const dashboardHtml = `<!DOCTYPE html>
         </div>
 
         <!-- Audit Logs Tab -->
-        <div id="tab-audit" class="hidden fade-in mt-8">
+        <div id="tab-audit" class="hidden fade-in mt-8 relative">
+            <div id="auditPaywall" class="absolute inset-0 z-10 hidden flex flex-col items-center justify-center" style="background:rgba(8,10,18,0.7);backdrop-filter:blur(8px);">
+                <div class="text-center p-8 max-w-md">
+                    <h3 class="text-2xl font-bold mb-3" style="color:var(--accent);">Upgrade to Pro</h3>
+                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Access comprehensive audit logs of all configuration changes and security events.</p>
+                    <a href="/#pricing" class="px-6 py-3 rounded-lg text-sm font-bold shadow-lg" style="background:var(--accent);color:#080A12;text-decoration:none;">View Plans</a>
+                </div>
+            </div>
             <div class="chart-container overflow-x-auto">
                 <div class="flex items-center justify-between mb-4">
-                    <div class="text-sm font-semibold">Audit Logs</div>
+                    <div class="text-sm font-semibold">Audit Logs ✦</div>
                 </div>
                 <table class="data-table">
                     <thead>
@@ -306,9 +414,9 @@ export const dashboardHtml = `<!DOCTYPE html>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="chart-container relative overflow-hidden">
+                <div class="chart-container relative overflow-hidden" id="billingUpgradeContainer">
                     <h3 class="text-lg font-bold mb-2">Upgrade Plan</h3>
-                    <p class="text-[13px] text-[var(--text-dim)] mb-6">Upgrade to the Pro tier for 500,000 requests/mo, caching, and provider failover.</p>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-6">Upgrade to the Pro tier for Advanced Analytics, 500,000 requests/mo, caching, and failover routing.</p>
                     
                     <div class="border border-[var(--border)] rounded-xl p-5 mb-6 relative overflow-hidden bg-[rgba(255,255,255,0.02)]">
                         <div class="flex justify-between items-center mb-4">
@@ -322,8 +430,13 @@ export const dashboardHtml = `<!DOCTYPE html>
                             </div>
                         </div>
                         <ul class="space-y-2 text-[13px] text-[var(--text-dim)]">
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Up to 500,000 Requests / mo</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching & Failover</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> 500,000 Requests / mo</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Advanced Dashboard Analytics</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Provider Failover Routing</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Quadratic Loop Detection</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Real-time Slack Webhooks</li>
+                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Rules</li>
                         </ul>
                     </div>
 
@@ -362,6 +475,140 @@ export const dashboardHtml = `<!DOCTYPE html>
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Advanced Analytics Tab -->
+        <div id="tab-advancedAnalytics" class="hidden fade-in relative">
+            <div id="advancedPaywall" class="absolute inset-0 z-10 hidden flex flex-col items-center justify-center" style="background:rgba(8,10,18,0.7);backdrop-filter:blur(8px);">
+                <div class="text-center p-8 max-w-md">
+                    <h3 class="text-2xl font-bold mb-3" style="color:var(--accent);">Upgrade to Pro</h3>
+                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Unlock deep insights into your agent's cost by model, latency tracking, and prompt vs completion token efficiency.</p>
+                    <a href="/#pricing" class="px-6 py-3 rounded-lg text-sm font-bold shadow-lg" style="background:var(--accent);color:#080A12;text-decoration:none;">View Plans</a>
+                </div>
+            </div>
+            
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-sm font-semibold">Advanced Analytics ✦</div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Daily Request Traffic</h3>
+                    <div style="height:200px;"><canvas id="chartTraffic"></canvas></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Cost by Model (USD)</h3>
+                    <div style="height:200px;"><canvas id="chartCostByModel"></canvas></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Avg Latency by Provider (ms)</h3>
+                    <div style="height:200px;"><canvas id="chartLatency"></canvas></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Token Efficiency</h3>
+                    <div style="height:200px;"><canvas id="chartTokens"></canvas></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="tab-settings" class="hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-sm font-semibold">Workspace Settings</div>
+            </div>
+            
+            <div class="space-y-6">
+                <!-- Developer Setup -->
+                <div class="chart-container relative overflow-hidden">
+                    <h3 class="text-base font-bold mb-2" style="color:var(--blue);">Developer Setup</h3>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-4">Integrate AgentWatch into your existing workflow by pointing your SDKs to the proxy endpoint.</p>
+                    
+                    <div class="mb-4">
+                        <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Proxy Base URL</label>
+                        <div class="flex gap-2">
+                            <input type="text" readonly value="https://agent-watch.dev/v1" class="flex-1 bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-[13px] font-mono focus:outline-none" style="color:var(--text-bright);">
+                            <button onclick="navigator.clipboard.writeText('https://agent-watch.dev/v1'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy', 2000)" class="px-3 py-2 rounded text-sm text-[var(--text-dim)] hover:text-[var(--text)] border border-[var(--border)] bg-[rgba(255,255,255,0.02)] transition-all">Copy</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Global Alert Preferences -->
+                <div class="chart-container relative overflow-hidden">
+                    <h3 class="text-base font-bold mb-2">Global Alert Preferences</h3>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-4">Configure default thresholds and where you want to receive notifications.</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Alert Email Address</label>
+                            <input type="email" id="alertEmail" placeholder="team@company.com" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                        </div>
+                        <div>
+                            <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Default Warning Threshold (%)</label>
+                            <input type="number" id="alertThreshold" placeholder="80" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Slack Webhook URL <span class="pro-badge text-[9px] font-bold px-1 py-0.5 rounded ml-1" style="background:rgba(210,153,34,0.15);color:var(--accent);border:1px solid rgba(210,153,34,0.3);">PRO</span></label>
+                        <input type="text" id="slackWebhookUrl" placeholder="https://hooks.slack.com/services/..." class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="saveSettings('alerts', this)" class="px-4 py-2 rounded text-sm font-semibold transition-all" style="background:var(--accent);color:#080A12;">Save Alert Settings</button>
+                    </div>
+                </div>
+
+                <!-- Data & Privacy -->
+                <div class="chart-container relative overflow-hidden">
+                    <h3 class="text-base font-bold mb-2">Data & Privacy</h3>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-4">Manage how long your session logs and metadata are retained.</p>
+                    
+                    <div class="mb-6">
+                        <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-2">Data Retention Policy <span class="pro-badge text-[9px] font-bold px-1 py-0.5 rounded ml-1" style="background:rgba(210,153,34,0.15);color:var(--accent);border:1px solid rgba(210,153,34,0.3);">PRO</span></label>
+                        <select id="dataRetention" class="w-full md:w-1/2 bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                            <option value="0">Zero Data Retention (Log metadata only)</option>
+                            <option value="7">7 Days</option>
+                            <option value="30">30 Days</option>
+                        </select>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="saveSettings('privacy', this)" class="px-4 py-2 rounded text-sm font-semibold transition-all" style="background:var(--accent);color:#080A12;">Save Privacy Policy</button>
+                        <button onclick="exportData(this)" class="px-4 py-2 rounded text-sm text-[var(--text-dim)] hover:text-[var(--text)] border border-[var(--border)] bg-[rgba(255,255,255,0.02)] transition-all flex items-center gap-2">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            Export Session Logs
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="chart-container relative overflow-hidden border-red-900/30">
+                    <h3 class="text-base font-bold mb-2" style="color:var(--red);">Danger Zone</h3>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-6">Destructive actions for your workspace.</p>
+                    
+                    <div class="flex flex-col gap-4">
+                        <div class="flex items-center justify-between p-4 rounded-lg border border-red-900/20 bg-red-900/5">
+                            <div>
+                                <div class="font-semibold text-sm" style="color:var(--red);">Reset Workspace Data</div>
+                                <div class="text-xs mt-1" style="color:var(--text-muted);">Permanently delete all session logs, analytics, and spending history. API Keys and Teams will remain.</div>
+                            </div>
+                            <button onclick="dangerAction(this, 'Data reset')" class="px-4 py-2 rounded text-sm font-semibold border border-red-500/30 text-red-500 hover:bg-red-500/10 transition-all whitespace-nowrap">Reset Data</button>
+                        </div>
+
+                        <div class="flex items-center justify-between p-4 rounded-lg border border-red-900/20 bg-red-900/5">
+                            <div>
+                                <div class="font-semibold text-sm" style="color:var(--red);">Delete Workspace</div>
+                                <div class="text-xs mt-1" style="color:var(--text-muted);">Permanently delete this workspace and all associated data. This action cannot be undone.</div>
+                            </div>
+                            <button onclick="dangerAction(this, 'Workspace deleted')" class="px-4 py-2 rounded text-sm font-semibold border border-red-500/30 text-red-500 hover:bg-red-500/10 transition-all whitespace-nowrap">Delete Workspace</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <div id="settingsStatus" class="mt-4 text-xs font-mono h-4 text-center"></div>
         </div>
     </main>
 
@@ -563,7 +810,16 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     function loadAnomalies() {
-        tryApi('/dashboard/anomalies?days=7').then(data => {
+        const paywall = document.getElementById('anomaliesPaywall');
+        if (!document.body.classList.contains('pro-theme')) {
+            paywall?.classList.remove('hidden');
+            document.getElementById('anomaliesList').innerHTML = 
+                '<div class="anomaly-card anomaly-warning"><div class="flex items-center justify-between"><div class="flex items-center gap-3"><span class="text-xs font-mono font-semibold" style="color:var(--amber);">WARNING</span><span class="font-mono text-xs">sess_abc123def456</span><span class="text-xs" style="color:var(--text-muted);">marketing-team</span></div><div class="text-right"><div class="text-xs font-mono" style="color:var(--text-muted);">iter 45 · 2.5x growth</div><div class="text-[10px] font-mono" style="color:var(--text-muted);">Just now</div></div></div></div>' +
+                '<div class="anomaly-card anomaly-runaway"><div class="flex items-center justify-between"><div class="flex items-center gap-3"><span class="text-xs font-mono font-semibold" style="color:var(--red);">RUNAWAY</span><span class="font-mono text-xs">sess_xyz987qwe654</span><span class="text-xs" style="color:var(--text-muted);">eng-team</span></div><div class="text-right"><div class="text-xs font-mono" style="color:var(--text-muted);">iter 112 · 15.0x growth</div><div class="text-[10px] font-mono" style="color:var(--text-muted);">2 hours ago</div></div></div></div>';
+            return Promise.resolve();
+        }
+        paywall?.classList.add('hidden');
+        return tryApi('/dashboard/anomalies?days=7').then(data => {
             const list = Array.isArray(data) ? data : [];
             const el = document.getElementById('anomaliesList');
             if (!list.length) {
@@ -673,6 +929,15 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     function loadBudgets() {
+        const paywall = document.getElementById('budgetsPaywall');
+        if (!document.body.classList.contains('pro-theme')) {
+            paywall?.classList.remove('hidden');
+            document.getElementById('budgetsBody').innerHTML = 
+                '<tr><td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">engineering</span></td><td><span class="font-mono text-sm">$500.00</span> <span class="text-[10px] text-[var(--red)] border border-[var(--red)] px-1 rounded ml-1">HARD STOP</span></td><td><span class="font-mono text-sm">$450.00</span></td><td><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-[var(--surface-2)] rounded-full overflow-hidden"><div class="h-full bg-[var(--amber)]" style="width:90%"></div></div><span class="font-mono text-[11px]">90%</span></div></td><td><span class="text-xs font-bold text-[var(--amber)] px-2 py-0.5 rounded bg-[rgba(251,191,36,0.1)]">WARNING</span></td></tr>' +
+                '<tr><td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">marketing</span></td><td><span class="font-mono text-sm">$100.00</span></td><td><span class="font-mono text-sm">$25.50</span></td><td><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-[var(--surface-2)] rounded-full overflow-hidden"><div class="h-full bg-[var(--green)]" style="width:25%"></div></div><span class="font-mono text-[11px]">25%</span></div></td><td><span class="text-xs font-bold text-[var(--green)] px-2 py-0.5 rounded bg-[rgba(52,211,153,0.1)]">OK</span></td></tr>';
+            return Promise.resolve();
+        }
+        paywall?.classList.add('hidden');
         return fetch('/v1/teams/budgets', {
             headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
         }).then(async r => {
@@ -803,6 +1068,15 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     function loadKeys() {
+        const paywall = document.getElementById('keysPaywall');
+        if (!document.body.classList.contains('pro-theme')) {
+            paywall?.classList.remove('hidden');
+            document.getElementById('keysBody').innerHTML = 
+                '<tr><td class="font-medium">production-api</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold" style="background:var(--surface-2);color:var(--text-dim);">admin</span></td><td><span class="text-xs font-mono" style="color:var(--text-muted);">engineering</span></td><td class="font-mono text-xs" style="color:var(--accent);">sk_live_***</td><td><span class="text-xs font-bold text-[var(--green)] px-2 py-0.5 rounded bg-[rgba(52,211,153,0.1)]">active</span></td><td class="text-xs" style="color:var(--text-muted);">Oct 12, 2023</td><td><button disabled class="text-xs px-2 py-1 rounded border border-[var(--border)] opacity-50">Revoke</button></td></tr>' +
+                '<tr><td class="font-medium">ci-runner</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold" style="background:var(--surface-2);color:var(--text-dim);">viewer</span></td><td><span class="text-xs font-mono" style="color:var(--text-muted);">qa-team</span></td><td class="font-mono text-xs" style="color:var(--accent);">sk_test_***</td><td><span class="text-xs font-bold text-[var(--green)] px-2 py-0.5 rounded bg-[rgba(52,211,153,0.1)]">active</span></td><td class="text-xs" style="color:var(--text-muted);">Nov 05, 2023</td><td><button disabled class="text-xs px-2 py-1 rounded border border-[var(--border)] opacity-50">Revoke</button></td></tr>';
+            return Promise.resolve();
+        }
+        paywall?.classList.add('hidden');
         return tryApi('/dashboard/keys').then(data => {
             const keys = Array.isArray(data) ? data : [];
             keys.forEach(k => { if (k.team_id) window.availableTeams.add(k.team_id); });
@@ -873,7 +1147,17 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     function loadAuditLogs() {
-        tryApi('/dashboard/audit_logs').then(data => {
+        const paywall = document.getElementById('auditPaywall');
+        if (!document.body.classList.contains('pro-theme')) {
+            paywall?.classList.remove('hidden');
+            document.getElementById('auditBody').innerHTML = 
+                '<tr><td class="text-xs font-mono" style="color:var(--text-muted);">2 mins ago</td><td><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--surface-2)]">budget.updated</span></td><td class="text-xs font-mono">admin@company.com</td><td class="text-xs font-mono">team: engineering</td><td class="text-xs" style="color:var(--text-muted);">Changed monthly_budget_usd from 1000 to 1500</td></tr>' +
+                '<tr><td class="text-xs font-mono" style="color:var(--text-muted);">1 hour ago</td><td><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--surface-2)]">key.created</span></td><td class="text-xs font-mono">system_api</td><td class="text-xs font-mono">key: sk_live_***</td><td class="text-xs" style="color:var(--text-muted);">Created new admin key for deployment</td></tr>' +
+                '<tr><td class="text-xs font-mono" style="color:var(--text-muted);">Yesterday</td><td><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--surface-2)]">team.created</span></td><td class="text-xs font-mono">admin@company.com</td><td class="text-xs font-mono">team: marketing</td><td class="text-xs" style="color:var(--text-muted);">Created team with default policies</td></tr>';
+            return Promise.resolve();
+        }
+        paywall?.classList.add('hidden');
+        return tryApi('/dashboard/audit_logs').then(data => {
             const logs = Array.isArray(data) ? data : [];
             const tbody = document.getElementById('auditBody');
             if (logs.length === 0) {
@@ -890,10 +1174,14 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function showTab(tab, el) {
         document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.sidebar-link').forEach(t => t.classList.remove('active'));
         document.getElementById('tab-' + tab).classList.remove('hidden');
-        el.classList.add('active');
+        if (el) el.classList.add('active');
         currentTab = tab;
+        const titleEl = document.getElementById('currentSectionTitle');
+        if (titleEl && el) {
+            titleEl.textContent = el.textContent.trim().toUpperCase().replace(' ✦', '');
+        }
     }
 
     function sortTable(tableId, colIdx, type) {
@@ -921,9 +1209,69 @@ export const dashboardHtml = `<!DOCTYPE html>
         try {
             const planData = await tryApi('/dashboard/plan');
             if (planData) {
+                if (planData.plan === 'pro' || planData.plan === 'enterprise') {
+                    document.body.classList.add('pro-theme');
+                    if (planData.plan === 'enterprise') {
+                        document.body.classList.add('enterprise-theme');
+                        document.querySelectorAll('.pro-badge').forEach(b => b.textContent = 'ENT');
+                    } else {
+                        document.body.classList.remove('enterprise-theme');
+                        document.querySelectorAll('.pro-badge').forEach(b => b.textContent = 'PRO');
+                    }
+                } else {
+                    document.body.classList.remove('pro-theme');
+                    document.body.classList.remove('enterprise-theme');
+                }
+
                 const planEl = document.getElementById('currentPlan');
                 if (planEl) {
                     planEl.textContent = planData.plan === 'free' ? 'Free Tier' : planData.plan === 'pro' ? 'Pro Plan' : 'Enterprise';
+                }
+
+                const upgradeContainer = document.getElementById('billingUpgradeContainer');
+                if (upgradeContainer) {
+                    if (planData.plan === 'pro') {
+                        upgradeContainer.innerHTML = \`
+                            <h3 class="text-lg font-bold mb-2">Upgrade to Enterprise</h3>
+                            <p class="text-[13px] text-[var(--text-dim)] mb-6">Get unlimited requests, custom SSO, dedicated support, and on-premise deployment options.</p>
+                            
+                            <div class="border border-[var(--border)] rounded-xl p-5 mb-6 relative overflow-hidden bg-[rgba(255,255,255,0.02)]">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div>
+                                        <h4 class="text-lg font-bold text-[var(--text)]">Enterprise Plan</h4>
+                                        <p class="text-xs text-[var(--text-muted)]">Custom billing</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-2xl font-bold text-[var(--accent)]">Custom</span>
+                                    </div>
+                                </div>
+                                <ul class="space-y-2 text-[13px] text-[var(--text-dim)]">
+                                    <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Unlimited Requests</li>
+                                    <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Single Sign-On (SSO)</li>
+                                    <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Custom Data Retention</li>
+                                    <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Dedicated Support Channel</li>
+                                    <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> On-Premise Deployment</li>
+                                </ul>
+                            </div>
+
+                            <div class="flex flex-col gap-3">
+                                <button onclick="window.location.href='https://agent-watch.dev/contact'" class="w-full py-3 rounded-lg text-sm font-bold transition-all" style="background:var(--accent);color:#080A12;">
+                                    Contact Sales
+                                </button>
+                            </div>
+                        \`;
+                    } else if (planData.plan === 'enterprise') {
+                        upgradeContainer.innerHTML = \`
+                            <h3 class="text-lg font-bold mb-2">Enterprise Plan Active</h3>
+                            <p class="text-[13px] text-[var(--text-dim)] mb-6">You are on the highest tier. For support or custom configuration, contact your account manager.</p>
+                            
+                            <div class="flex flex-col gap-3">
+                                <button onclick="window.location.href='mailto:support@agent-watch.dev'" class="w-full py-3 rounded-lg text-sm font-bold transition-all" style="background:var(--surface-2);color:var(--text);">
+                                    Contact Support
+                                </button>
+                            </div>
+                        \`;
+                    }
                 }
                 const usageEl = document.getElementById('usageCount');
                 if (usageEl) {
@@ -938,12 +1286,16 @@ export const dashboardHtml = `<!DOCTYPE html>
         } catch {}
     }
 
-    function refreshAll() {
+    async function refreshAll() {
         if (!AUTH_KEY) return;
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
-        Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadPlan()])
-            .then(() => { document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString(); })
-            .catch(() => { document.getElementById('lastUpdated').textContent = 'Refresh failed'; });
+        try {
+            await loadPlan();
+            await Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics()]);
+            document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+        } catch (e) {
+            document.getElementById('lastUpdated').textContent = 'Refresh failed';
+        }
     }
 
     async function payWithRazorpay() {
@@ -1018,6 +1370,172 @@ export const dashboardHtml = `<!DOCTYPE html>
             statusEl.textContent = 'Failed to create order: ' + err.message;
             statusEl.style.color = 'var(--red)';
         }
+    }
+
+    function loadSettings() {
+        tryApi('/dashboard/settings').then(data => {
+            if (data) {
+                document.getElementById('slackWebhookUrl').value = data.webhookUrl || '';
+                document.getElementById('alertEmail').value = data.alertEmail || '';
+                document.getElementById('alertThreshold').value = data.alertThreshold || 80;
+                document.getElementById('dataRetention').value = data.dataRetention || 0;
+            }
+        });
+    }
+
+    async function saveSettings(type, btn) {
+        const originalText = btn.textContent;
+        btn.textContent = 'Saving...';
+        const statusEl = document.getElementById('settingsStatus');
+        
+        let payload = {};
+        if (type === 'alerts') {
+            payload = {
+                alertEmail: document.getElementById('alertEmail').value,
+                alertThreshold: parseInt(document.getElementById('alertThreshold').value) || 80,
+                webhookUrl: document.getElementById('slackWebhookUrl').value.trim()
+            };
+        } else if (type === 'privacy') {
+            payload = {
+                dataRetention: parseInt(document.getElementById('dataRetention').value) || 0
+            };
+        }
+
+        try {
+            const resp = await fetch('/v1/dashboard/settings', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                const err = await resp.json();
+                throw new Error(err.error || err.message || 'Failed to save');
+            }
+            btn.textContent = 'Saved!';
+            statusEl.textContent = 'Settings updated successfully.';
+            statusEl.style.color = 'var(--green)';
+            setTimeout(() => { btn.textContent = originalText; statusEl.textContent = ''; }, 2000);
+        } catch (e) {
+            btn.textContent = originalText;
+            statusEl.textContent = e.message;
+            statusEl.style.color = 'var(--red)';
+        }
+    }
+
+    async function exportData(btn) {
+        const originalText = btn.innerHTML;
+        btn.innerHTML = 'Exporting...';
+        const statusEl = document.getElementById('settingsStatus');
+        
+        try {
+            const resp = await fetch('/v1/dashboard/settings/export', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) {
+                const err = await resp.json();
+                throw new Error(err.error || err.message || 'Export failed');
+            }
+            
+            const blob = await resp.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'agentwatch_logs.csv';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            a.remove();
+            
+            btn.innerHTML = originalText;
+            statusEl.textContent = 'Export complete.';
+            statusEl.style.color = 'var(--green)';
+            setTimeout(() => statusEl.textContent = '', 3000);
+        } catch (e) {
+            btn.innerHTML = originalText;
+            statusEl.textContent = e.message;
+            statusEl.style.color = 'var(--red)';
+        }
+    }
+
+    async function dangerAction(btn, action) {
+        if (!confirm('Are you absolutely sure? This action cannot be undone.')) return;
+        const originalText = btn.textContent;
+        btn.textContent = 'Processing...';
+        const statusEl = document.getElementById('settingsStatus');
+        
+        const endpoint = action === 'Data reset' ? '/v1/dashboard/settings/reset' : '/v1/dashboard/settings/delete';
+        
+        try {
+            const resp = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) {
+                const err = await resp.json();
+                throw new Error(err.error || err.message || 'Action failed');
+            }
+            if (action === 'Workspace deleted') {
+                localStorage.removeItem('agentwatch_key');
+                window.location.reload();
+                return;
+            }
+            btn.textContent = originalText;
+            statusEl.textContent = action + ' successfully.';
+            statusEl.style.color = 'var(--red)';
+            setTimeout(() => statusEl.textContent = '', 3000);
+        } catch (e) {
+            btn.textContent = originalText;
+            statusEl.textContent = e.message;
+            statusEl.style.color = 'var(--red)';
+        }
+    }
+
+    let chartsInstance = {};
+    Chart.defaults.color = '#7D8590';
+    Chart.defaults.font.family = 'Inter';
+
+    function initOrUpdateChart(id, type, data, options) {
+        if (chartsInstance[id]) chartsInstance[id].destroy();
+        const ctx = document.getElementById(id).getContext('2d');
+        chartsInstance[id] = new Chart(ctx, { type, data, options });
+    }
+
+    function loadAdvancedAnalytics() {
+        tryApi('/dashboard/analytics/advanced').then(data => {
+            const paywall = document.getElementById('advancedPaywall');
+            if (!data || data.error) {
+                paywall.classList.remove('hidden');
+                // Mock chart data for background
+                initOrUpdateChart('chartTraffic', 'line', { labels:['','','','',''], datasets:[{data:[10,20,15,30,25],borderColor:'#484F58'}] }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
+                initOrUpdateChart('chartCostByModel', 'bar', { labels:['A','B','C'], datasets:[{data:[10,20,15],backgroundColor:'#484F58'}] }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
+                initOrUpdateChart('chartLatency', 'bar', { labels:['X','Y'], datasets:[{data:[100,200],backgroundColor:'#484F58'}] }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
+                initOrUpdateChart('chartTokens', 'doughnut', { labels:['P','C'], datasets:[{data:[70,30],backgroundColor:['#484F58','#2a2f35'],borderWidth:0}] }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}});
+                return;
+            }
+            
+            paywall.classList.add('hidden');
+            
+            initOrUpdateChart('chartTraffic', 'line', {
+                labels: data.traffic.map(d => d.date),
+                datasets: [{ label: 'Requests', data: data.traffic.map(d => d.requests), borderColor: '#58A6FF', tension: 0.4, fill: true, backgroundColor: 'rgba(88, 166, 255, 0.1)' }]
+            }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } } });
+
+            initOrUpdateChart('chartCostByModel', 'bar', {
+                labels: data.costByModel.map(d => d.model),
+                datasets: [{ label: 'Cost ($)', data: data.costByModel.map(d => d.cost), backgroundColor: ['#D29922', '#3FB950', '#8957E5', '#58A6FF'], borderRadius: 4 }]
+            }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } } });
+
+            initOrUpdateChart('chartLatency', 'bar', {
+                labels: data.latencyByProvider.map(d => d.provider),
+                datasets: [{ label: 'Latency (ms)', data: data.latencyByProvider.map(d => d.avgLatency), backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 4 }]
+            }, { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { grid: { display: false } } } });
+
+            initOrUpdateChart('chartTokens', 'doughnut', {
+                labels: ['Prompt Tokens', 'Completion Tokens'],
+                datasets: [{ data: [data.tokens.promptTokens, data.tokens.completionTokens], backgroundColor: ['#58A6FF', '#8957E5'], borderWidth: 0 }]
+            }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, cutout: '75%' });
+        });
     }
 
     if (AUTH_KEY) {
