@@ -140,6 +140,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                     <div class="sidebar-link" onclick="showTab('budgets',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Teams & Budgets ✦</div>
                     <div class="sidebar-link" onclick="showTab('keys',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>Access Control ✦</div>
                     <div class="sidebar-link" onclick="showTab('audit',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Audit Logs ✦</div>
+                    <div class="sidebar-link" onclick="showTab('enterprise',this)" style="display:none" id="enterpriseTab"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Enterprise Hub ✦</div>
                 </div>
             </div>
             
@@ -147,7 +148,6 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Account</div>
                 <div class="space-y-0.5">
                     <div class="sidebar-link" onclick="showTab('billing',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>Billing</div>
-                    <div class="sidebar-link" onclick="showTab('enterprise',this)" style="display:none" id="enterpriseTab"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Enterprise</div>
                     <div class="sidebar-link" onclick="showTab('settings',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>Settings</div>
                 </div>
             </div>
@@ -493,7 +493,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <div class="chart-container">
                     <h3 class="text-sm font-semibold mb-4">SOC 2 Compliance</h3>
                     <div class="space-y-3">
-                        <a href="/v1/dashboard/compliance/soc2" target="_blank" class="block px-4 py-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors text-[13px]" style="color:var(--text);">Download SOC 2 Evidence Export</a>
+                        <a href="#" onclick="downloadSoc2(event)" class="block px-4 py-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors text-[13px]" style="color:var(--text);">Download SOC 2 Evidence Export</a>
                         <div class="text-[11px] text-[var(--text-muted)]">Generates a compliance evidence pack with access logs, auth events, and control status.</div>
                     </div>
                 </div>
@@ -1266,7 +1266,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
                 if (planData.plan === 'enterprise') {
                     var entTab = document.getElementById('enterpriseTab');
-                    if (entTab) entTab.style.display = '';
+                    if (entTab) entTab.style.display = 'flex';
                 }
 
                 const upgradeContainer = document.getElementById('billingUpgradeContainer');
@@ -1315,13 +1315,16 @@ export const dashboardHtml = `<!DOCTYPE html>
                     }
                 }
                 const usageEl = document.getElementById('usageCount');
+                const isUnlimited = planData.requestLimit === null || planData.requestLimit === undefined || planData.requestLimit === Infinity;
                 if (usageEl) {
-                    usageEl.textContent = planData.requestCount.toLocaleString() + ' / ' + (planData.requestLimit === Infinity ? '\u221E' : planData.requestLimit.toLocaleString());
+                    usageEl.textContent = planData.requestCount.toLocaleString() + ' / ' + (isUnlimited ? '∞' : planData.requestLimit.toLocaleString());
                 }
                 const barEl = document.getElementById('usageBar');
-                if (barEl && planData.requestLimit !== Infinity) {
+                if (barEl && !isUnlimited) {
                     const pct = Math.min(100, (planData.requestCount / planData.requestLimit) * 100);
                     barEl.style.width = pct + '%';
+                } else if (barEl && isUnlimited) {
+                    barEl.style.width = '100%';
                 }
             }
         } catch {}
@@ -1333,12 +1336,18 @@ export const dashboardHtml = `<!DOCTYPE html>
             if (slaData) {
                 const slaEl = document.getElementById('slaStatus');
                 if (slaEl) {
-                    var uptimePct = (slaData.actualUptime * 100).toFixed(3);
+                    var uptimePct = (slaData.actualUptime).toFixed(3);
+                    var targetPct = (slaData.targetUptime).toFixed(1);
+                    var avgLatency = slaData.latency ? slaData.latency.avgMs.toFixed(0) : 0;
+                    var p99Latency = slaData.latency ? slaData.latency.p99Ms.toFixed(0) : 0;
+                    var downtime = (slaData.actualDowntimeMinutes || 0).toFixed(1);
+                    var isBreached = !slaData.downtimeWithinBudget;
+
                     slaEl.innerHTML = '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Uptime</span><span class="text-white">' + uptimePct + '%</span></div>' +
-                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Target</span><span class="text-white">' + (slaData.targetUptime * 100).toFixed(1) + '%</span></div>' +
-                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Avg Latency</span><span class="text-white">' + slaData.avgLatencyMs + 'ms</span></div>' +
-                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">P99 Latency</span><span class="text-white">' + slaData.p99LatencyMs + 'ms</span></div>' +
-                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Downtime</span><span style="color:' + (slaData.breachDetected ? 'var(--red)' : 'var(--green)') + ';">' + slaData.breachMinutes + ' min</span></div>';
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Target</span><span class="text-white">' + targetPct + '%</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Avg Latency</span><span class="text-white">' + avgLatency + 'ms</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">P99 Latency</span><span class="text-white">' + p99Latency + 'ms</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Downtime</span><span style="color:' + (isBreached ? 'var(--red)' : 'var(--green)') + ';">' + downtime + ' min</span></div>';
                 }
             }
         } catch {}
@@ -1352,6 +1361,41 @@ export const dashboardHtml = `<!DOCTYPE html>
                 }
             }
         } catch {}
+    }
+
+    async function downloadSoc2(event) {
+        event.preventDefault();
+        const btn = event.currentTarget;
+        const originalText = btn.textContent;
+        btn.textContent = 'Generating Export...';
+        btn.style.pointerEvents = 'none';
+        btn.style.opacity = '0.7';
+
+        try {
+            const response = await fetch(API_BASE + '/dashboard/compliance/soc2', {
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            
+            if (!response.ok) throw new Error('Failed to download');
+            
+            const htmlText = await response.text();
+            const blob = new Blob([htmlText], { type: 'text/html' });
+            const url = window.URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'AgentWatch_SOC2_Export_' + new Date().toISOString().split('T')[0] + '.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } catch (e) {
+            alert('Error generating SOC 2 export. Please try again.');
+        } finally {
+            btn.textContent = originalText;
+            btn.style.pointerEvents = 'auto';
+            btn.style.opacity = '1';
+        }
     }
 
     async function refreshAll() {
