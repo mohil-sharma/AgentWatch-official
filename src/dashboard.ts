@@ -147,6 +147,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Account</div>
                 <div class="space-y-0.5">
                     <div class="sidebar-link" onclick="showTab('billing',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>Billing</div>
+                    <div class="sidebar-link" onclick="showTab('enterprise',this)" style="display:none" id="enterpriseTab"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Enterprise</div>
                     <div class="sidebar-link" onclick="showTab('settings',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>Settings</div>
                 </div>
             </div>
@@ -472,6 +473,41 @@ export const dashboardHtml = `<!DOCTYPE html>
                         </svg>
                         <p class="text-[12px] text-[var(--text-dim)]">No recent payments found.</p>
                         <p class="text-[11px] text-[var(--text-muted)] mt-1">Your transaction history will appear here.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enterprise Tab -->
+        <div id="tab-enterprise" class="hidden fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-sm font-semibold">Enterprise Features</div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">SLA Status</h3>
+                    <div id="slaStatus" class="space-y-3">
+                        <div class="text-[12px] text-[var(--text-muted)]">Loading SLA data...</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">SOC 2 Compliance</h3>
+                    <div class="space-y-3">
+                        <a href="/v1/dashboard/compliance/soc2" target="_blank" class="block px-4 py-3 rounded-lg border border-[var(--border)] hover:border-[var(--accent)] transition-colors text-[13px]" style="color:var(--text);">Download SOC 2 Evidence Export</a>
+                        <div class="text-[11px] text-[var(--text-muted)]">Generates a compliance evidence pack with access logs, auth events, and control status.</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">SSO Configuration</h3>
+                    <div class="space-y-3">
+                        <div class="text-[12px] text-[var(--text-dim)]">SAML SSO with XML signature verification is enabled.</div>
+                        <div class="text-[11px] text-[var(--text-muted)]">Configure your Identity Provider (Okta, Azure AD, etc.) with the SP metadata URL.</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">Data Residency</h3>
+                    <div id="residencyStatus" class="space-y-3">
+                        <div class="text-[12px] text-[var(--text-muted)]">Loading residency config...</div>
                     </div>
                 </div>
             </div>
