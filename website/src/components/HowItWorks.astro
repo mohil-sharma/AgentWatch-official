@@ -47,30 +47,69 @@
         </div>
 
         <!-- Architecture Diagram -->
-        <div class="reveal glass rounded-xl p-6 md:p-8" style="border-color:rgba(255,255,255,0.04);">
-            <div style="display:flex;flex-direction:column;align-items:center;gap:20px;">
-                <div class="flex flex-col md:flex-row items-center gap-4 md:gap-6 justify-center">
-                    <div style="display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                        <span style="font-size:13px;font-weight:500;color:var(--text-dim);">Your App</span>
+        <!-- Premium Architecture Diagram -->
+        <div class="reveal glass rounded-xl p-10 md:p-14 relative overflow-hidden mt-8" style="border-color:rgba(255,255,255,0.06); box-shadow: 0 20px 40px -20px rgba(0,0,0,0.5);">
+            <!-- Subtle background glow -->
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(88,166,255,0.1) 0%, transparent 70%); filter: blur(40px);"></div>
+
+            <div class="relative z-10 flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12">
+                
+                <!-- Client / App -->
+                <div class="flex flex-col items-center gap-3 group cursor-default">
+                    <div class="w-16 h-16 flex items-center justify-center rounded-2xl relative transition-transform duration-500 group-hover:scale-105" style="background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-bright)" stroke-width="1.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     </div>
-                    <div class="hidden md:block flow-line" style="width:50px;height:2px;background:linear-gradient(90deg,#58A6FF,#39D2C0,#BC8CFF);border-radius:1px;flex-shrink:0;"></div>
-                    <div class="block md:hidden" style="width:2px;height:30px;background:linear-gradient(180deg,#58A6FF,#39D2C0,#BC8CFF);border-radius:1px;flex-shrink:0;"></div>
-                    <div style="display:flex;align-items:center;gap:8px;padding:14px 24px;border-radius:10px;background:rgba(88,166,255,0.1);border:1px solid rgba(88,166,255,0.3);">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                        <span style="font-size:13px;font-weight:600;color:#E6EDF3;">AgentWatch Edge</span>
-                    </div>
-                    <div class="hidden md:block flow-line flow-line-d1" style="width:50px;height:2px;background:linear-gradient(90deg,#39D2C0,#BC8CFF,#58A6FF);border-radius:1px;flex-shrink:0;"></div>
-                    <div class="block md:hidden" style="width:2px;height:30px;background:linear-gradient(180deg,#39D2C0,#BC8CFF,#58A6FF);border-radius:1px;flex-shrink:0;"></div>
-                    <div style="display:flex;align-items:center;gap:8px;padding:12px 20px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-                        <span style="font-size:13px;font-weight:500;color:var(--text-dim);">OpenAI / Anthropic</span>
+                    <span class="text-[12px] font-semibold text-[var(--text-dim)] group-hover:text-white transition-colors duration-300">Your App</span>
+                </div>
+
+                <!-- Animated Connector 1 -->
+                <div class="relative hidden md:block w-24 h-[2px] rounded-full" style="background: rgba(255,255,255,0.05);">
+                    <div class="absolute top-0 left-0 h-full w-full rounded-full overflow-hidden">
+                        <div class="h-full w-1/2 absolute left-0" style="background: linear-gradient(90deg, transparent, var(--blue), transparent); animation: travelRight 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;"></div>
                     </div>
                 </div>
-                <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;font-size:11px;font-family:'JetBrains Mono',monospace;background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.2);color:#58A6FF;">
-                    <span style="width:6px;height:6px;border-radius:50%;background:#58A6FF;animation:livePulse 2s ease-in-out infinite;"></span>
-                    Budget check happens here
-                </span>
+                <div class="relative block md:hidden h-16 w-[2px] rounded-full" style="background: rgba(255,255,255,0.05);">
+                    <div class="absolute top-0 left-0 w-full h-full rounded-full overflow-hidden">
+                        <div class="w-full h-1/2 absolute top-0" style="background: linear-gradient(180deg, transparent, var(--blue), transparent); animation: travelDown 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;"></div>
+                    </div>
+                </div>
+
+                <!-- AgentWatch Edge (The Core) -->
+                <div class="relative flex flex-col items-center group cursor-default">
+                    <!-- Radar/Pulse effect behind the node -->
+                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140px] h-[140px] rounded-full pointer-events-none" style="border: 1px solid var(--blue); opacity: 0; animation: radarPulse 3s cubic-bezier(0.16, 1, 0.3, 1) infinite;"></div>
+                    
+                    <div class="px-6 py-4 flex items-center gap-3 rounded-2xl relative transition-all duration-500 group-hover:scale-[1.02]" style="background: rgba(8, 14, 26, 0.8); border: 1px solid rgba(88,166,255,0.4); box-shadow: 0 0 30px -5px rgba(88,166,255,0.2), inset 0 1px 0 rgba(255,255,255,0.1); backdrop-filter: blur(12px);">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5" style="animation: spinPulse 6s linear infinite;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                        <span class="text-[15px] font-bold text-white tracking-wide">AgentWatch Edge</span>
+                        
+                        <!-- Mini budget badge attached below -->
+                        <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-mono font-semibold" style="background: #080a12; border: 1px solid rgba(88,166,255,0.4); color: var(--blue); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                            <span class="inline-block w-1.5 h-1.5 rounded-full mr-1.5 relative top-[1px]" style="background: var(--blue); animation: livePulse 2s infinite;"></span>Budget Enforced
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Animated Connector 2 -->
+                <div class="relative hidden md:block w-24 h-[2px] rounded-full" style="background: rgba(255,255,255,0.05);">
+                    <div class="absolute top-0 left-0 h-full w-full rounded-full overflow-hidden">
+                        <div class="h-full w-1/2 absolute left-0" style="background: linear-gradient(90deg, transparent, var(--green), transparent); animation: travelRight 2s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.5s;"></div>
+                    </div>
+                </div>
+                <div class="relative block md:hidden h-16 w-[2px] rounded-full mt-6" style="background: rgba(255,255,255,0.05);">
+                    <div class="absolute top-0 left-0 w-full h-full rounded-full overflow-hidden">
+                        <div class="w-full h-1/2 absolute top-0" style="background: linear-gradient(180deg, transparent, var(--green), transparent); animation: travelDown 2s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.5s;"></div>
+                    </div>
+                </div>
+
+                <!-- Provider -->
+                <div class="flex flex-col items-center gap-3 group cursor-default">
+                    <div class="w-16 h-16 flex items-center justify-center rounded-2xl relative transition-transform duration-500 group-hover:scale-105" style="background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text-bright)" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+                    </div>
+                    <span class="text-[12px] font-semibold text-[var(--text-dim)] group-hover:text-white transition-colors duration-300">OpenAI / Anthropic</span>
+                </div>
+
             </div>
         </div>
     </div>
@@ -80,4 +119,26 @@
     .step-number-glow { position: relative; }
     .step-number-glow::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; border: 1px solid currentColor; opacity: 0; animation: stepGlow 3s ease-in-out infinite; }
     @keyframes stepGlow { 0%,100% { opacity: 0; transform: scale(1); } 50% { opacity: 0.3; transform: scale(1.15); } }
+    
+    @keyframes travelRight {
+        0% { left: -50%; opacity: 0; }
+        20% { opacity: 1; }
+        80% { opacity: 1; }
+        100% { left: 100%; opacity: 0; }
+    }
+    @keyframes travelDown {
+        0% { top: -50%; opacity: 0; }
+        20% { opacity: 1; }
+        80% { opacity: 1; }
+        100% { top: 100%; opacity: 0; }
+    }
+    @keyframes radarPulse {
+        0% { transform: scale(0.6); opacity: 0.6; border-width: 2px; }
+        100% { transform: scale(1.3); opacity: 0; border-width: 1px; }
+    }
+    @keyframes spinPulse {
+        0% { transform: rotate(0deg); opacity: 1; }
+        50% { transform: rotate(180deg); opacity: 0.7; }
+        100% { transform: rotate(360deg); opacity: 1; }
+    }
 </style>
