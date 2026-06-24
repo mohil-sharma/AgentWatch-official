@@ -6,6 +6,7 @@
   "scripts": {
     "generate:pricing": "node scripts/generate-pricing.cjs",
     "dev": "wrangler dev",
+    "predeploy": "rm -rf assets/* && cd website && npm run build && cd .. && cp -r website/dist/* assets/",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
