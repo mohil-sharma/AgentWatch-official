@@ -23,12 +23,19 @@ export const PRICING_MAP: Record<string, ModelPricing> = {
   "claude-3-sonnet-20240229": { prompt: 3.00, completion: 15.00 },
   "claude-3-haiku-20240307": { prompt: 0.25, completion: 1.25 },
 
-  // Google Gemini Models
+  // Google Gemini Models (1.x Series - Legacy)
   "gemini-1.5-pro": { prompt: 1.25, completion: 5.00 }, // Under 128k context, approx rate
   "gemini-1.5-pro-latest": { prompt: 1.25, completion: 5.00 },
   "gemini-1.5-flash": { prompt: 0.075, completion: 0.30 }, // Under 128k context, approx rate
   "gemini-1.5-flash-latest": { prompt: 0.075, completion: 0.30 },
   "gemini-1.0-pro": { prompt: 0.50, completion: 1.50 },
+
+  // Google Gemini Models (2.x / 3.x Series)
+  "gemini-2.0-flash": { prompt: 0.10, completion: 0.40 },
+  "gemini-2.5-flash": { prompt: 0.30, completion: 2.50 },
+  "gemini-2.5-pro": { prompt: 1.25, completion: 10.00 },
+  "gemini-3.1-pro": { prompt: 2.00, completion: 12.00 },
+
   // Xiaomi / Mimo Models
   "mimo-v2-flash": { prompt: 0.14, completion: 0.28 }, // Routed to v2.5
   "mimo-v2-omni": { prompt: 0.14, completion: 0.28 },
