@@ -18,43 +18,51 @@ export const demoHtml = `<!DOCTYPE html>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #080A12; --surface: #0D1117; --surface-2: #111820;
-            --border: rgba(255,255,255,0.06); --border-hover: rgba(255,255,255,0.12);
-            --text: #E6EDF3; --text-dim: #7D8590; --text-muted: #484F58;
+            --bg: #05070a; --surface: rgba(13, 17, 23, 0.7); --surface-2: rgba(17, 24, 32, 0.8);
+            --border: rgba(255, 255, 255, 0.08); --border-hover: rgba(255, 255, 255, 0.2);
+            --text: #F0F6FC; --text-dim: #8B949E; --text-muted: #484F58;
             --accent: #58A6FF;
-            --green: #3FB950; --red: #F85149; --amber: #D29922;
-            --cyan: #39D2C0; --purple: #BC8CFF; --blue: #58A6FF;
+            --green: #3FB950; --red: #F85149; --amber: #D29922; --cyan: #39D2C0; --purple: #BC8CFF;
         }
-        body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; position: relative; }
+        body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(88,166,255,0.03), transparent 60%); z-index: -1; pointer-events: none; }
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: var(--bg); }
         ::-webkit-scrollbar-thumb { background: #1C2128; border-radius: 2px; }
-        .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; transition: border-color 0.2s; }
-        .stat-card:hover { border-color: var(--border-hover); }
-        .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .data-table th { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; user-select: none; }
+        .stat-card { background: var(--surface); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), border-color 0.3s ease, box-shadow 0.3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .stat-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(88,166,255,0.05); }
+        .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+        .data-table th { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; user-select: none; transition: color 0.2s; }
         .data-table th:hover { color: var(--text-dim); }
-        .data-table td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.03); }
-        .data-table tr:hover td { background: rgba(255,255,255,0.02); }
-        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .data-table td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.2s; }
+        .data-table tr { transition: transform 0.2s ease, background 0.2s ease; }
+        .data-table tbody tr:hover { transform: scale(1.005); }
+        .data-table tbody tr:hover td { background: rgba(255,255,255,0.04); }
+        .data-table tbody tr:hover td:first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+        .data-table tbody tr:hover td:last-child { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
         .provider-openai { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
         .provider-anthropic { background: rgba(188,140,255,0.1); color: var(--purple); border: 1px solid rgba(188,140,255,0.2); }
-        .provider-groq { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
+        .provider-groq { background: rgba(88,166,255,0.1); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
         .provider-xai { background: rgba(210,153,34,0.1); color: var(--amber); border: 1px solid rgba(210,153,34,0.2); }
         .provider-gemini { background: rgba(57,210,192,0.1); color: var(--cyan); border: 1px solid rgba(57,210,192,0.2); }
-        .provider-azure { background: rgba(88,166,255,0.1); color: var(--blue); border: 1px solid rgba(88,166,255,0.2); }
+        .provider-azure { background: rgba(88,166,255,0.1); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
         .provider-bedrock { background: rgba(255,153,0,0.1); color: #FF9900; border: 1px solid rgba(255,153,0,0.2); }
-        .anomaly-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
-        .anomaly-runaway { border-left: 3px solid var(--red); }
-        .anomaly-warning { border-left: 3px solid var(--amber); }
-        .chart-container { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
-        .bar-chart-bar { transition: height 0.6s cubic-bezier(0.16,1,0.3,1); }
-        .loading { opacity: 0.5; pointer-events: none; }
-        .sidebar-link { display: flex; align-items: center; padding: 6px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; transition: all 0.2s; }
-        .sidebar-link:hover { color: var(--text); background: rgba(255,255,255,0.05); }
-        .sidebar-link.active { color: var(--text); background: rgba(255,255,255,0.08); font-weight: 600; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-        .fade-in { animation: fadeIn 0.4s ease-out; }
+        .anomaly-card { background: var(--surface); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; transition: transform 0.2s, box-shadow 0.2s; }
+        .anomaly-card:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .anomaly-runaway { border-left: 3px solid var(--red); box-shadow: -4px 0 15px rgba(248,81,73,0.1); }
+        .anomaly-warning { border-left: 3px solid var(--amber); box-shadow: -4px 0 15px rgba(210,153,34,0.1); }
+        .chart-container { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; backdrop-filter: blur(12px); box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .bar-chart-bar { transition: height 0.8s cubic-bezier(0.16,1,0.3,1), opacity 0.3s; }
+        .bar-chart-bar:hover { opacity: 0.8; }
+        .loading { opacity: 0.5; pointer-events: none; transition: opacity 0.3s; }
+        .sidebar-link { display: flex; align-items: center; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; transition: all 0.2s ease; margin-bottom: 2px; }
+        .sidebar-link:hover { color: var(--text); background: rgba(255,255,255,0.06); transform: translateX(2px); }
+        .sidebar-link.active { color: var(--text); background: rgba(88,166,255,0.1); font-weight: 600; border-left: 2px solid var(--accent); padding-left: 10px; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(63, 185, 80, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0); } }
+        .fade-in { animation: fadeInUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
+        .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulseGlow 2s infinite; }
     </style>
 </head>
 <body class="min-h-screen flex text-[13px] bg-[var(--bg)]">
@@ -107,14 +115,14 @@ export const demoHtml = `<!DOCTYPE html>
 
     <!-- Main Content -->
     <main class="flex-1 flex flex-col min-w-0">
-        <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--border)] sticky top-0 z-50" style="background:rgba(8,10,18,0.95);backdrop-filter:blur(12px);">
+        <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--border)] sticky top-0 z-50" style="background:rgba(5,7,10,0.85);backdrop-filter:blur(12px);">
             <div class="flex items-center gap-3">
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DEMO / <span id="currentSectionTitle">SESSIONS</span></span>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
                 <span id="lastUpdated" class="hidden sm:inline text-[11px] font-mono" style="color:var(--text-muted);"></span>
                 <span id="keyDisplay" class="hidden sm:inline text-[11px] font-mono px-2 py-1 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-muted);"></span>
-                <button onclick="refreshAll()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Refresh</button>
+                <button onclick="refreshAll()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;transition:background 0.2s;">Refresh</button>
             </div>
         </header>
 
