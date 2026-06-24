@@ -77,6 +77,8 @@ AS $$
       model,
       count(*) AS requests,
       sum(prompt_tokens + completion_tokens) AS tokens,
+      sum(prompt_tokens) AS prompt_tokens,
+      sum(completion_tokens) AS completion_tokens,
       avg(total_latency_ms) AS avg_latency_ms,
       sum(case when error IS NOT NULL then 1 else 0 end) AS errors
     FROM logs
@@ -130,6 +132,8 @@ AS $$
         'model', pb.model,
         'requests', pb.requests,
         'tokens', pb.tokens,
+        'prompt_tokens', pb.prompt_tokens,
+        'completion_tokens', pb.completion_tokens,
         'avg_latency_ms', round(pb.avg_latency_ms, 1),
         'errors', pb.errors
       )), '[]'::jsonb)

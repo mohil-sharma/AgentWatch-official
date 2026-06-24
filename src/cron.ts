@@ -1,4 +1,5 @@
 import type { Env } from "./types";
+import { calculateCost } from "./pricing";
 
 export async function handleScheduled(
   event: ScheduledController,
@@ -83,11 +84,17 @@ export async function handleScheduled(
       const report = await resp.json() as Record<string, unknown>;
       const summary = report.summary as Record<string, unknown> | undefined;
 
-            const errRate = Number(summary?.error_rate ?? 0);
+      const errRate = Number(summary?.error_rate ?? 0);
       const flagged = Number(summary?.flagged_count ?? 0);
-      const cost = Number(summary?.cost_estimate ?? 0).toFixed(2);
       const totalTokens = Number(summary?.total_tokens ?? 0).toLocaleString();
       const isClean = errRate < 5 && flagged === 0;
+
+      const providerBreakdown = (report.provider_breakdown || []) as { model: string; prompt_tokens: number; completion_tokens: number; }[];
+      let totalCostUsd = 0;
+      for (const pb of providerBreakdown) {
+        totalCostUsd += calculateCost(pb.prompt_tokens, pb.completion_tokens, pb.model);
+      }
+      const cost = totalCostUsd.toFixed(2);
 
       const topModels = (report.top_models || []) as { model: string; usage_count: number }[];
       const securityBreakdown = (report.security_breakdown || []) as { risk_type: string; occurrences: number }[];
