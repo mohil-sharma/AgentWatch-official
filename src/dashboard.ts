@@ -683,8 +683,8 @@ export const dashboardHtml = `<!DOCTYPE html>
                     <div class="mb-4">
                         <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Proxy Base URL</label>
                         <div class="flex gap-2">
-                            <input type="text" readonly value="https://agent-watch.dev/v1" class="flex-1 bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-[13px] font-mono focus:outline-none" style="color:var(--text-bright);">
-                            <button onclick="navigator.clipboard.writeText('https://agent-watch.dev/v1'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy', 2000)" class="px-3 py-2 rounded text-sm text-[var(--text-dim)] hover:text-[var(--text)] border border-[var(--border)] bg-[rgba(255,255,255,0.02)] transition-all">Copy</button>
+                            <input type="text" readonly value="https://api.agent-watch.dev/v1/proxy/openai" class="flex-1 bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-[13px] font-mono focus:outline-none" style="color:var(--text-bright);">
+                            <button onclick="navigator.clipboard.writeText('https://api.agent-watch.dev/v1/proxy/openai'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy', 2000)" class="px-3 py-2 rounded text-sm text-[var(--text-dim)] hover:text-[var(--text)] border border-[var(--border)] bg-[rgba(255,255,255,0.02)] transition-all">Copy</button>
                         </div>
                     </div>
                 </div>
