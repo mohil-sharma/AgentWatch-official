@@ -124,10 +124,10 @@ export const dashboardHtml = `<!DOCTYPE html>
         body:not(.pro-theme) .pro-feature { display: none !important; }
     </style>
 </head>
-<body class="min-h-screen flex text-[13px] bg-[var(--bg)]">
+<body class="min-h-screen flex flex-col md:flex-row text-[13px] bg-[var(--bg)]">
     <!-- Sidebar -->
-    <aside class="w-64 shrink-0 flex flex-col border-r border-[var(--border)] sticky top-0 h-screen" style="background:var(--surface);">
-        <div class="h-14 flex items-center px-4 border-b border-[var(--border)]">
+    <aside class="w-full md:w-64 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-[var(--border)] relative md:sticky top-0 md:h-screen h-auto z-40" style="background:var(--surface);">
+        <div class="h-14 flex items-center justify-between px-4 border-b border-[var(--border)]">
             <a href="/" class="flex items-center gap-2 hover:opacity-80 transition-opacity" style="text-decoration:none;">
                 <div class="logo-icon flex items-center justify-center rounded-lg" style="width:28px;height:28px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
                     <svg width="18" height="18" viewBox="0 0 100 100" fill="white">
@@ -140,9 +140,12 @@ export const dashboardHtml = `<!DOCTYPE html>
                     <span class="pro-badge text-[9px] font-bold px-1 py-0.5 rounded ml-1" style="background:rgba(210,153,34,0.15);color:var(--accent);border:1px solid rgba(210,153,34,0.3);">PRO</span>
                 </span>
             </a>
+            <button onclick="document.getElementById('sidebarMenu').classList.toggle('hidden')" class="md:hidden p-2 text-[var(--text-muted)] hover:text-white transition-colors">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
         </div>
 
-        <div class="flex-1 overflow-y-auto px-3 pb-4 space-y-6">
+        <div id="sidebarMenu" class="hidden md:block flex-1 overflow-y-auto px-3 py-4 md:py-0 md:pb-4 space-y-6">
             <div>
                 <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Observe</div>
                 <div class="space-y-0.5">
