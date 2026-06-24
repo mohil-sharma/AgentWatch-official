@@ -644,6 +644,9 @@
   .stagger-reveal.visible > *:nth-child(5) { opacity: 1; transform: translateY(0); transition-delay: 320ms !important; }
   .stagger-reveal.visible > *:nth-child(6) { opacity: 1; transform: translateY(0); transition-delay: 400ms !important; }
   .stagger-reveal.visible > *:nth-child(7) { opacity: 1; transform: translateY(0); transition-delay: 480ms !important; }
+  .stagger-reveal.visible > *:nth-child(8) { opacity: 1; transform: translateY(0); transition-delay: 560ms !important; }
+  .stagger-reveal.visible > *:nth-child(9) { opacity: 1; transform: translateY(0); transition-delay: 640ms !important; }
+  .stagger-reveal.visible > *:nth-child(10) { opacity: 1; transform: translateY(0); transition-delay: 720ms !important; }
 
   /* Section depth parallax */
   .parallax-section { transition: transform 0.1s linear; will-change: transform; }
