@@ -4,7 +4,15 @@ export interface ModelPricing {
 }
 
 export const PRICING_MAP: Record<string, ModelPricing> = {
-  // OpenAI Models
+  // OpenAI Models (Modern 5.x Series)
+  "gpt-5.5": { prompt: 5.00, completion: 30.00 },
+  "gpt-5.5-pro": { prompt: 30.00, completion: 180.00 },
+  "gpt-5.4": { prompt: 2.50, completion: 15.00 },
+  "gpt-5.4-mini": { prompt: 0.75, completion: 4.50 },
+  "gpt-5.4-nano": { prompt: 0.20, completion: 1.25 },
+  "gpt-5.4-pro": { prompt: 30.00, completion: 180.00 },
+
+  // OpenAI Models (Legacy 4.x/3.x Series)
   "gpt-4o": { prompt: 5.00, completion: 15.00 },
   "gpt-4o-2024-05-13": { prompt: 5.00, completion: 15.00 },
   "gpt-4o-2024-08-06": { prompt: 2.50, completion: 10.00 },
@@ -16,7 +24,14 @@ export const PRICING_MAP: Record<string, ModelPricing> = {
   "gpt-3.5-turbo": { prompt: 0.50, completion: 1.50 },
   "gpt-3.5-turbo-0125": { prompt: 0.50, completion: 1.50 },
 
-  // Anthropic Models
+  // Anthropic Models (Modern 4/5 Series)
+  "claude-fable-5": { prompt: 10.00, completion: 50.00 },
+  "claude-mythos-5": { prompt: 10.00, completion: 50.00 },
+  "claude-opus-4.8": { prompt: 5.00, completion: 25.00 },
+  "claude-sonnet-4.6": { prompt: 3.00, completion: 15.00 },
+  "claude-haiku-4.5": { prompt: 1.00, completion: 5.00 },
+
+  // Anthropic Models (Legacy 3 Series)
   "claude-3-5-sonnet-20240620": { prompt: 3.00, completion: 15.00 },
   "claude-3-5-sonnet-latest": { prompt: 3.00, completion: 15.00 },
   "claude-3-opus-20240229": { prompt: 15.00, completion: 75.00 },
