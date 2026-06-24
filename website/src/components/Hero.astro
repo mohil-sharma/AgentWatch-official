@@ -78,7 +78,7 @@ client = <span class="fn">OpenAI</span>(
 
 <span class="cmt"># Budget enforced at the edge, billed to your own OpenAI account</span>
 response = client.chat.completions.<span class="fn">create</span>(
-    model=<span class="str">"gpt-4o"</span>,
+    model=<span class="str">"gpt-5.5"</span>,
     messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
 )</pre>`} />
                 <div class="terminal-body hidden" id="code-ts-byok" set:html={`
@@ -92,7 +92,7 @@ response = client.chat.completions.<span class="fn">create</span>(
 
 <span class="cmt">// Budget enforced at the edge, billed to your own OpenAI account</span>
 <span class="kw">const</span> response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
-    model: <span class="str">"gpt-4o"</span>,
+    model: <span class="str">"gpt-5.5"</span>,
     messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
 });</pre>`} />
             </div>
@@ -105,7 +105,7 @@ response = client.chat.completions.<span class="fn">create</span>(
                 </div>
                 <div class="terminal-body ticker-feed" id="heroFeed" style="padding:10px 14px;max-height:80px;overflow:hidden;">
                     <div><span class="ts">14:32:01</span> <span class="ev-budget">✓ budget check passed</span> <span style="color:var(--text-muted);">— $1.42 / $2.00</span></div>
-                    <div><span class="ts">14:32:00</span> <span class="ev-session">→ routed to openai/gpt-4o</span></div>
+                    <div><span class="ts">14:32:00</span> <span class="ev-session">→ routed to openai/gpt-5.5</span></div>
                     <div><span class="ts">14:31:58</span> <span class="ev-session">↻ session ses_8f2k9x3m</span> iter <span style="color:var(--text);">147</span></div>
                 </div>
             </div>

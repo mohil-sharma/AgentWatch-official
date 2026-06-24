@@ -54,7 +54,7 @@ client = <span class="fn">OpenAI</span>(
 
 <span class="cmt"># Budget enforced at the edge, billed to your own OpenAI account</span>
 response = client.chat.completions.<span class="fn">create</span>(
-    model=<span class="str">"gpt-4o"</span>,
+    model=<span class="str">"gpt-5.5"</span>,
     messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
 )</pre></div> <div class="terminal-body hidden" id="code-ts-byok" data-astro-cid-bbe6dxrz>
 <pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt">// Zero dependencies. Just change your base URL and combine your keys.</span>
@@ -67,9 +67,9 @@ response = client.chat.completions.<span class="fn">create</span>(
 
 <span class="cmt">// Budget enforced at the edge, billed to your own OpenAI account</span>
 <span class="kw">const</span> response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
-    model: <span class="str">"gpt-4o"</span>,
+    model: <span class="str">"gpt-5.5"</span>,
     messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
-});</pre></div> </div> <!-- Live feed --> <div class="terminal-block mt-2" style="border-color:rgba(255,255,255,0.08);" data-astro-cid-bbe6dxrz> <div class="terminal-header" data-astro-cid-bbe6dxrz> <span class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--green);animation:livePulse 2s ease-in-out infinite;" data-astro-cid-bbe6dxrz></span> <span class="text-[11px] text-[var(--text-muted)]" data-astro-cid-bbe6dxrz>live session feed</span> </div> <div class="terminal-body ticker-feed" id="heroFeed" style="padding:10px 14px;max-height:80px;overflow:hidden;" data-astro-cid-bbe6dxrz> <div data-astro-cid-bbe6dxrz><span class="ts" data-astro-cid-bbe6dxrz>14:32:01</span> <span class="ev-budget" data-astro-cid-bbe6dxrz>✓ budget check passed</span> <span style="color:var(--text-muted);" data-astro-cid-bbe6dxrz>— $1.42 / $2.00</span></div> <div data-astro-cid-bbe6dxrz><span class="ts" data-astro-cid-bbe6dxrz>14:32:00</span> <span class="ev-session" data-astro-cid-bbe6dxrz>→ routed to openai/gpt-4o</span></div> <div data-astro-cid-bbe6dxrz><span class="ts" data-astro-cid-bbe6dxrz>14:31:58</span> <span class="ev-session" data-astro-cid-bbe6dxrz>↻ session ses_8f2k9x3m</span> iter <span style="color:var(--text);" data-astro-cid-bbe6dxrz>147</span></div> </div> </div> </div> </div> <!-- Scroll indicator --> <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 text-[var(--text-muted)] z-10 scroll-indicator" data-astro-cid-bbe6dxrz> <span class="text-[10px] font-medium tracking-widest uppercase" data-astro-cid-bbe6dxrz>Scroll</span> <div class="w-4 h-7 rounded-full border border-[var(--text-muted)] flex items-start justify-center pt-1.5" data-astro-cid-bbe6dxrz> <div class="w-[3px] h-[6px] rounded-full bg-[var(--text-dim)]" style="animation:livePulse 2s ease-in-out infinite;" data-astro-cid-bbe6dxrz></div> </div> </div> </section>  <script>
+});</pre></div> </div> <!-- Live feed --> <div class="terminal-block mt-2" style="border-color:rgba(255,255,255,0.08);" data-astro-cid-bbe6dxrz> <div class="terminal-header" data-astro-cid-bbe6dxrz> <span class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--green);animation:livePulse 2s ease-in-out infinite;" data-astro-cid-bbe6dxrz></span> <span class="text-[11px] text-[var(--text-muted)]" data-astro-cid-bbe6dxrz>live session feed</span> </div> <div class="terminal-body ticker-feed" id="heroFeed" style="padding:10px 14px;max-height:80px;overflow:hidden;" data-astro-cid-bbe6dxrz> <div data-astro-cid-bbe6dxrz><span class="ts" data-astro-cid-bbe6dxrz>14:32:01</span> <span class="ev-budget" data-astro-cid-bbe6dxrz>✓ budget check passed</span> <span style="color:var(--text-muted);" data-astro-cid-bbe6dxrz>— $1.42 / $2.00</span></div> <div data-astro-cid-bbe6dxrz><span class="ts" data-astro-cid-bbe6dxrz>14:32:00</span> <span class="ev-session" data-astro-cid-bbe6dxrz>→ routed to openai/gpt-5.5</span></div> <div data-astro-cid-bbe6dxrz><span class="ts" data-astro-cid-bbe6dxrz>14:31:58</span> <span class="ev-session" data-astro-cid-bbe6dxrz>↻ session ses_8f2k9x3m</span> iter <span style="color:var(--text);" data-astro-cid-bbe6dxrz>147</span></div> </div> </div> </div> </div> <!-- Scroll indicator --> <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 text-[var(--text-muted)] z-10 scroll-indicator" data-astro-cid-bbe6dxrz> <span class="text-[10px] font-medium tracking-widest uppercase" data-astro-cid-bbe6dxrz>Scroll</span> <div class="w-4 h-7 rounded-full border border-[var(--text-muted)] flex items-start justify-center pt-1.5" data-astro-cid-bbe6dxrz> <div class="w-[3px] h-[6px] rounded-full bg-[var(--text-dim)]" style="animation:livePulse 2s ease-in-out infinite;" data-astro-cid-bbe6dxrz></div> </div> </div> </section>  <script>
 let currentLang = 'py';
 
 function updateView() {
@@ -506,17 +506,17 @@ client = <span style="color:var(--blue);" data-astro-cid-4xty6sx2>OpenAI</span>(
         if (feed) {
             const events = [
                 { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.87 / $2.00' },
-                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-4o', detail: '' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-5.5', detail: '' },
                 { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 148' },
                 { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.44 / $2.00' },
                 { cls: 'ev-anomaly', icon: '⚠', text: 'growth ratio 1.38×', detail: 'near threshold' },
-                { cls: 'ev-session', icon: '→', text: 'routed to anthropic/claude-3-5-sonnet', detail: '' },
+                { cls: 'ev-session', icon: '→', text: 'routed to anthropic/claude-sonnet-4.6', detail: '' },
                 { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.46 / $2.00' },
                 { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 149' },
                 { cls: 'ev-block', icon: '✗', text: 'budget exceeded', detail: '$2.01 / $2.00 — BLOCKED' },
                 { cls: 'ev-session', icon: '↻', text: 'new session ses_a3b7k2m9', detail: 'iter 1' },
                 { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.00 / $5.00' },
-                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-4o-mini', detail: '' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-5.4-mini', detail: '' },
             ];
             let idx = 0;
             function addEvent() {
