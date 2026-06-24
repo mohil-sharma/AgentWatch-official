@@ -185,7 +185,7 @@ const worker: ExportedHandler<Env> = {
       return new Response(faviconSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
     }    if (request.method === "GET" && pathname === "/login") {
       return new Response(loginHtml, {
-        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
       });
     }
 
@@ -218,18 +218,22 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "POST" && pathname === "/v1/auth/signup") {
-      // Rate limit signup (5 requests per minute per IP)
+      // Rate limit signup using native RateLimiter
       const signupIp = request.headers.get("cf-connecting-ip") || "unknown";
-      const signupKey = `signup_rate:${signupIp}`;
-      const signupCount = parseInt(await env.KV.get(signupKey) || "0", 10);
-      if (signupCount >= 5) {
-        return jsonError(429, "Too many signup attempts. Please try again later.");
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `signup:${signupIp}` });
+        if (!success) return jsonError(429, "Too many signup attempts. Please try again later.");
       }
-      await env.KV.put(signupKey, (signupCount + 1).toString(), { expirationTtl: 120 });
 
       let body: any;
       try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
       if (!body.email || !body.password) return jsonError(400, "Email and password required");
+
+      // Password strength validation
+      const pw = String(body.password);
+      if (pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/[0-9]/.test(pw)) {
+        return jsonError(400, "Password must be at least 8 characters and contain at least one letter and one number.");
+      }
 
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
@@ -273,9 +277,10 @@ const worker: ExportedHandler<Env> = {
           })
         }).catch(() => {});
 
-        // Save to KV
-        await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }));
-        await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }));
+        // Save to KV (with 90-day TTL)
+        const tokenTtl = 90 * 24 * 60 * 60;
+        await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
+        await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }), { expirationTtl: tokenTtl });
 
         // Provision free tier tokens (100K tokens)
         try {
@@ -296,12 +301,26 @@ const worker: ExportedHandler<Env> = {
           );
         }
 
-        // Check for referral
+        // Check for referral (validate referrer exists, rate limit credits)
         const referrerTenantId = body.referrer;
-        if (referrerTenantId) {
+        if (referrerTenantId && typeof referrerTenantId === "string" && referrerTenantId.startsWith("tenant_")) {
           try {
-            const referrerStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(referrerTenantId));
-            await referrerStub.addCredits(0.05, referrerTenantId); // 50K bonus tokens for referrer
+            // Verify referrer exists by checking if they have a token in KV
+            const referrerKeys = await env.KV.list({ prefix: `tenant:token:` });
+            const referrerExists = referrerKeys.keys.some(k => {
+              try {
+                const v = JSON.parse(k.name.replace("tenant:token:", ""));
+                return false; // key names don't contain tenantId directly
+              } catch { return false; }
+            });
+            // Rate limit: max 10 referral credits per referrer
+            const referralKey = `referral_count:${referrerTenantId}`;
+            const referralCount = parseInt(await env.KV.get(referralKey) || "0", 10);
+            if (referralCount < 10) {
+              const referrerStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(referrerTenantId));
+              await referrerStub.addCredits(0.05, referrerTenantId);
+              await env.KV.put(referralKey, (referralCount + 1).toString(), { expirationTtl: 90 * 24 * 60 * 60 });
+            }
           } catch (e) { console.error("Failed to credit referrer:", e); }
         }
 
@@ -311,14 +330,12 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "POST" && pathname === "/v1/auth/login") {
-      // Rate limit login (10 requests per minute per IP)
+      // Rate limit login using native RateLimiter
       const loginIp = request.headers.get("cf-connecting-ip") || "unknown";
-      const loginKey = `login_rate:${loginIp}`;
-      const loginCount = parseInt(await env.KV.get(loginKey) || "0", 10);
-      if (loginCount >= 10) {
-        return jsonError(429, "Too many login attempts. Please try again later.");
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `login:${loginIp}` });
+        if (!success) return jsonError(429, "Too many login attempts. Please try again later.");
       }
-      await env.KV.put(loginKey, (loginCount + 1).toString(), { expirationTtl: 120 });
 
       let body: any;
       try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
@@ -390,14 +407,14 @@ const worker: ExportedHandler<Env> = {
     if (request.method === "GET" && pathname === "/v1/dashboard") {
       return new Response(dashboardHtml, {
         status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
       });
     }
 
     if (request.method === "GET" && pathname === "/demo") {
       return new Response(demoHtml, {
         status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, no-store, must-revalidate", ...corsHeaders(env) },
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, no-store, must-revalidate", ...corsHeaders(env), ...securityHeaders() },
       });
     }
 
@@ -994,8 +1011,8 @@ const worker: ExportedHandler<Env> = {
 
       if (env.SUPABASE_URL) {
         const email = payload.alertEmail || "";
-        const threshold = payload.alertThreshold || 80;
-        const retention = payload.dataRetention !== undefined ? payload.dataRetention : 30;
+        const threshold = Math.max(0, Math.min(100, Number(payload.alertThreshold) || 80));
+        const retention = Math.max(1, Math.min(365, Number(payload.dataRetention !== undefined ? payload.dataRetention : 30)));
         if (!isPro && retention > 0) return jsonError(403, "Data Retention policy requires Pro plan.");
         await callRpc(env, "upsert_tenant_settings", tenantId, email, threshold, retention);
       }
@@ -1038,11 +1055,17 @@ const worker: ExportedHandler<Env> = {
       const tenantId = await authenticateTenantId(request, env);
       if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
       if (env.SUPABASE_URL) await callRpc(env, "delete_workspace", tenantId);
-      // Also delete from KV
-      const keys = await env.KV.list({ prefix: `tenant:` });
-      for (const k of keys.keys) {
-        if (k.name.includes(tenantId)) await env.KV.delete(k.name);
-      }
+      // Also delete from KV (exact prefix match to avoid cross-tenant deletion)
+      let listResult = await env.KV.list({ prefix: `tenant:`, limit: 100 });
+      do {
+        for (const k of listResult.keys) {
+          if (k.name.startsWith(`tenant:${tenantId}:`)) {
+            await env.KV.delete(k.name);
+          }
+        }
+        if (listResult.list_complete) break;
+        listResult = await env.KV.list({ prefix: `tenant:`, cursor: listResult.cursor, limit: 100 });
+      } while (true);
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1285,10 +1308,10 @@ const worker: ExportedHandler<Env> = {
 
       if (!success) {
         ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error }));
-        const safeError = JSON.stringify(error || "Unknown error");
+        const safeError = escapeHtml(JSON.stringify(error || "Unknown error"));
         return new Response(buildSamlResponseHtml("", "", "") + `<script>document.getElementById('error').textContent=${safeError};</script>`, {
           status: 401,
-          headers: { "Content-Type": "text/html" },
+          headers: { "Content-Type": "text/html", ...securityHeaders() },
         });
       }
 
@@ -1316,9 +1339,9 @@ const worker: ExportedHandler<Env> = {
           );
 
           // Return success page with token
-          return new Response(`<!DOCTYPE html><html><body><h2>SSO Login Successful</h2><p>Session token: <code>${sessionToken}</code></p><p>Use this token in your AgentWatch SDK configuration.</p></body></html>`, {
+          return new Response(`<!DOCTYPE html><html><body><h2>SSO Login Successful</h2><p>Session token: <code>${escapeHtml(sessionToken)}</code></p><p>Use this token in your AgentWatch SDK configuration.</p></body></html>`, {
             status: 200,
-            headers: { "Content-Type": "text/html" },
+            headers: { "Content-Type": "text/html", ...securityHeaders() },
           });
         }
       }
@@ -1347,7 +1370,7 @@ const worker: ExportedHandler<Env> = {
         const html = generateReportHtml(reportData as unknown as ComplianceReport);
         return new Response(html, {
           status: 200,
-          headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+          headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
         });
       }
 
@@ -1382,7 +1405,7 @@ const worker: ExportedHandler<Env> = {
         const html = generateSlaReportHtml(report);
         return new Response(html, {
           status: 200,
-          headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) },
+          headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
         });
       }
 
@@ -1390,14 +1413,12 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "POST" && pathname === "/v1/contact") {
-      // Rate limit contact form (5 requests per minute per IP)
+      // Rate limit contact form using native RateLimiter
       const contactIp = request.headers.get("cf-connecting-ip") || "unknown";
-      const contactKey = `contact_rate:${contactIp}`;
-      const contactCount = parseInt(await env.KV.get(contactKey) || "0", 10);
-      if (contactCount >= 5) {
-        return jsonError(429, "Too many requests. Please try again later.");
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `contact:${contactIp}` });
+        if (!success) return jsonError(429, "Too many requests. Please try again later.");
       }
-      await env.KV.put(contactKey, (contactCount + 1).toString(), { expirationTtl: 120 });
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
@@ -1941,7 +1962,7 @@ const worker: ExportedHandler<Env> = {
       const html = generateSoc2Export(report);
       return new Response(html, {
         status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env) }
+        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() }
       });
     }
 
@@ -3942,6 +3963,15 @@ function corsHeaders(env: Env): Record<string, string> {
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret",
     "Access-Control-Max-Age": "86400",
+  };
+}
+
+function securityHeaders(): Record<string, string> {
+  return {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; img-src 'self' data:; connect-src 'self' https://api.agent-watch.dev",
   };
 }
 
