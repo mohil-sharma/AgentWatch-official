@@ -1,5 +1,6 @@
 import type { Env } from "./types";
 import { calculateCost } from "./pricing";
+import { escapeHtml } from "./utils";
 
 export async function handleScheduled(
   event: ScheduledController,
@@ -99,12 +100,10 @@ export async function handleScheduled(
       const topModels = (report.top_models || []) as { model: string; usage_count: number }[];
       const securityBreakdown = (report.security_breakdown || []) as { risk_type: string; occurrences: number }[];
 
-      const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
       const modelsHtml = topModels.length > 0 
         ? topModels.map(m => `
           <tr>
-            <td style="padding: 12px 16px; border-bottom: 1px solid #27272a; color: #f4f4f5; font-size: 14px;">${esc(m.model)}</td>
+            <td style="padding: 12px 16px; border-bottom: 1px solid #27272a; color: #f4f4f5; font-size: 14px;">${escapeHtml(m.model)}</td>
             <td style="padding: 12px 16px; border-bottom: 1px solid #27272a; color: #a1a1aa; font-size: 14px; text-align: right;">${Number(m.usage_count).toLocaleString()}</td>
           </tr>
         `).join('')
@@ -113,7 +112,7 @@ export async function handleScheduled(
       const risksHtml = securityBreakdown.length > 0
         ? securityBreakdown.map(r => `
           <tr>
-            <td style="padding: 12px 16px; border-bottom: 1px solid #27272a; color: #f87171; font-size: 14px; font-weight: 500;">${esc(r.risk_type)}</td>
+            <td style="padding: 12px 16px; border-bottom: 1px solid #27272a; color: #f87171; font-size: 14px; font-weight: 500;">${escapeHtml(r.risk_type)}</td>
             <td style="padding: 12px 16px; border-bottom: 1px solid #27272a; color: #a1a1aa; font-size: 14px; text-align: right;">${Number(r.occurrences).toLocaleString()}</td>
           </tr>
         `).join('')

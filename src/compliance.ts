@@ -1,6 +1,8 @@
 // AgentWatch EU AI Act Compliance Report Generator
 // Generates compliance reports from llm_request_logs data.
 
+import { escapeHtml } from "./utils";
+
 export interface ComplianceReportSummary {
   total_requests: number;
   total_sessions: number;
@@ -94,10 +96,6 @@ export interface Soc2Export {
     controlsImplemented: number;
     controlsTotal: number;
   };
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export function generateReportHtml(report: ComplianceReport): string {

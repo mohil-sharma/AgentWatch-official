@@ -12,7 +12,6 @@ routes = [
 
 # Set these with `wrangler secret put`:
 # - SUPABASE_URL
-# - OPENAI_API_KEY
 # - ANTHROPIC_API_KEY
 # - SUPABASE_SERVICE_ROLE_KEY
 # - RESEND_API_KEY
@@ -24,6 +23,15 @@ routes = [
 # - FALLBACK_OPENAI_API_KEY (used as feature toggle for provider failover routing)
 # - FALLBACK_ANTHROPIC_API_KEY
 # - FALLBACK_XIAOMI_API_KEY
+# - RAZORPAY_KEY_ID
+# - RAZORPAY_KEY_SECRET
+# - GROQ_API_KEY
+# - XAI_API_KEY
+# - GEMINI_API_KEY
+# - SLACK_WEBHOOK_URL
+# - FALLBACK_GROQ_API_KEY
+# - FALLBACK_XAI_API_KEY
+# - FALLBACK_GEMINI_API_KEY
 
 [triggers]
 crons = ["0 8 * * 1"]

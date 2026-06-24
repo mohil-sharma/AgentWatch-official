@@ -614,18 +614,6 @@ export const demoHtml = `<!DOCTYPE html>
         });
     }
 
-    function loadAuditLogs() {
-        return tryApi('/audit').then(data => {
-            const logs = Array.isArray(data) ? data : [];
-            const tbody = document.getElementById('auditBody');
-            if (!logs.length) { tbody.innerHTML = '<tr><td colspan="3" class="text-center py-8" style="color:var(--text-muted);">No audit logs found</td></tr>'; return; }
-            tbody.innerHTML = logs.map(l => '<tr>'
-                + '<td><span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[rgba(255,255,255,0.05)] border border-[var(--border)]">' + esc(l.action) + '</span></td>'
-                + '<td><pre class="text-[10px] m-0" style="color:var(--text-dim);">' + esc(JSON.stringify(l.details)) + '</pre></td>'
-                + '<td><span class="text-xs text-[var(--text-muted)]">' + new Date(l.created_at).toLocaleString() + '</span></td></tr>').join('');
-        });
-    }
-
     function loadKeys() {
         return tryApi('/keys').then(data => {
             const keys = Array.isArray(data) ? data : [];

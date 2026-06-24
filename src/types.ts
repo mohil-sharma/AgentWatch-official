@@ -1,4 +1,4 @@
-export type Provider = "openai" | "anthropic" | "groq" | "xai" | "gemini" | "azure" | "bedrock" | "xiaomi";
+export type Provider = "openai" | "anthropic" | "groq" | "xai" | "gemini" | "azure" | "bedrock" | "xiaomi" | "mistral" | "cohere";
 
 export interface Env {
   SESSION_TRACKER: DurableObjectNamespace<import("./session_do").SessionTracker>;
@@ -6,15 +6,9 @@ export interface Env {
   RATE_LIMITER: any; // Cloudflare Native RateLimiter binding type
   KV: KVNamespace;
   ASSETS: { fetch(url: URL | string, init?: RequestInit): Promise<Response> };
-  OPENAI_API_KEY?: string;
   OPENAI_BASE_URL?: string;
-  ANTHROPIC_API_KEY?: string;
   ANTHROPIC_BASE_URL?: string;
   ANTHROPIC_VERSION?: string;
-  GROQ_API_KEY?: string;
-  XAI_API_KEY?: string;
-  GEMINI_API_KEY?: string;
-  XIAOMI_API_KEY?: string;
   AZURE_OPENAI_API_KEY?: string;
   AWS_ACCESS_KEY_ID?: string;
   AWS_SECRET_ACCESS_KEY?: string;
@@ -29,7 +23,6 @@ export interface Env {
   REPORT_DEFAULT_RECIPIENT?: string;
   CORS_ALLOWED_ORIGIN?: string;
   SLACK_WEBHOOK_URL?: string;
-  STRIPE_WEBHOOK_SECRET?: string;
   TELEMETRY_QUEUE?: Queue<any>;
   FALLBACK_OPENAI_API_KEY?: string;
   FALLBACK_XIAOMI_API_KEY?: string;

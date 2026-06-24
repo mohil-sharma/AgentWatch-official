@@ -1,6 +1,8 @@
 // AgentWatch SLA Monitoring Module
 // Tracks uptime, detects breaches, and generates SLA reports.
 
+import { escapeHtml } from "./utils";
+
 export interface SlaConfig {
   targetUptime: number;
   windowDays: number;
@@ -146,10 +148,6 @@ export function generateSlaReport(tenantId: string, records: UptimeRecord[], con
     incidents,
     latency,
   };
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
 export function generateSlaReportHtml(report: SlaReport): string {

@@ -12,6 +12,7 @@ import { generateReportHtml, generateSoc2Export, type ComplianceReport, type Soc
 import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "./saml";
 import { calculateCost, EXACT_MATCH_PRICING } from "./pricing";
+import { escapeHtml } from "./utils";
 
 import { AwsClient } from "aws4fetch";
 
@@ -119,6 +120,8 @@ const GROQ_DEFAULT_BASE_URL = "https://api.groq.com/openai";
 const XAI_DEFAULT_BASE_URL = "https://api.x.ai";
 const GEMINI_DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
 const XIAOMI_DEFAULT_BASE_URL = "https://api.xiaomimimo.com/api/free-ai/openai";
+const MISTRAL_DEFAULT_BASE_URL = "https://api.mistral.ai/v1";
+const COHERE_DEFAULT_BASE_URL = "https://api.cohere.com/v2";
 const DEFAULT_ANTHROPIC_VERSION = "2023-06-01";
 const DEFAULT_LOG_WRITE_TIMEOUT_MS = 1500;
 
@@ -132,7 +135,7 @@ const VALID_RISK_TAGS: ReadonlySet<string> = new Set([
   "SECRET_JWT",
 ]);
 
-const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock"]);
+const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock", "xiaomi", "mistral", "cohere"]);
 const MAX_INGEST_PAYLOAD_BYTES = 1024 * 1024; // 1MB
 
 let tenantCache: { raw: string; tokens: Map<string, string> } | undefined;
@@ -1413,7 +1416,6 @@ const worker: ExportedHandler<Env> = {
         return jsonError(500, "Email service not configured");
       }
 
-      const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       const html = `
       <!DOCTYPE html>
       <html lang="en">
@@ -1446,11 +1448,11 @@ const worker: ExportedHandler<Env> = {
                     <div style="margin-bottom: 32px;">
                       <div style="margin-bottom: 16px;">
                         <span style="display: block; color: #a1a1aa; font-size: 13px; margin-bottom: 4px;">Full Name</span>
-                        <strong style="color: #e4e4e7; font-size: 18px;">${esc(name)}</strong>
+                        <strong style="color: #e4e4e7; font-size: 18px;">${escapeHtml(name)}</strong>
                       </div>
                       <div>
                         <span style="display: block; color: #a1a1aa; font-size: 13px; margin-bottom: 4px;">Work Email</span>
-                        <a href="mailto:${esc(email)}" style="color: #60a5fa; font-size: 16px; text-decoration: none; font-weight: 600;">${esc(email)}</a>
+                        <a href="mailto:${escapeHtml(email)}" style="color: #60a5fa; font-size: 16px; text-decoration: none; font-weight: 600;">${escapeHtml(email)}</a>
                       </div>
                     </div>
 
@@ -1459,15 +1461,15 @@ const worker: ExportedHandler<Env> = {
                     <div>
                       <div style="margin-bottom: 16px;">
                         <span style="display: block; color: #a1a1aa; font-size: 13px; margin-bottom: 4px;">Organization</span>
-                        <strong style="color: #e4e4e7; font-size: 18px;">${esc(company)}</strong>
+                        <strong style="color: #e4e4e7; font-size: 18px;">${escapeHtml(company)}</strong>
                       </div>
                       <div style="background-color: #052e16; border: 1px solid #064e3b; border-radius: 8px; padding: 16px; margin-top: 20px;">
                         <span style="display: block; color: #34d399; font-size: 13px; margin-bottom: 4px;">Total Monthly AI Spend</span>
-                        <strong style="color: #6ee7b7; font-size: 24px;">${esc(spend || "Not specified")}</strong>
+                        <strong style="color: #6ee7b7; font-size: 24px;">${escapeHtml(spend || "Not specified")}</strong>
                       </div>
                       <div style="background-color: #1e1b4b; border: 1px solid #3730a3; border-radius: 8px; padding: 16px; margin-top: 12px;">
                         <span style="display: block; color: #a78bfa; font-size: 13px; margin-bottom: 4px;">Selected Plan</span>
-                        <strong style="color: #c4b5fd; font-size: 20px;">${esc(plan === "free" ? "Free Tier" : plan === "pro" ? "Pro Plan ($99/mo)" : plan === "enterprise" ? "Enterprise (Custom)" : plan)}</strong>
+                        <strong style="color: #c4b5fd; font-size: 20px;">${escapeHtml(plan === "free" ? "Free Tier" : plan === "pro" ? "Pro Plan ($99/mo)" : plan === "enterprise" ? "Enterprise (Custom)" : plan)}</strong>
                       </div>
                     </div>
                     
@@ -1475,7 +1477,7 @@ const worker: ExportedHandler<Env> = {
                     <table border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-top: 40px;">
                       <tr>
                         <td align="center">
-                          <a href="mailto:${esc(email)}?subject=Re: AgentWatch Inquiry" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">Reply to Prospect</a>
+                          <a href="mailto:${escapeHtml(email)}?subject=Re: AgentWatch Inquiry" style="display: inline-block; background: linear-gradient(135deg, #3b82f6, #6366f1); color: #ffffff; font-size: 15px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4); border: 1px solid #3b82f6;">Reply to Prospect</a>
                         </td>
                       </tr>
                     </table>
@@ -2326,8 +2328,7 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   const rest = url.pathname.slice(prefix.length);
   const [providerSegment, ...pathParts] = rest.split("/").filter(Boolean);
 
-  const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock", "xiaomi"]);
-  if (!allowedProviders.has(providerSegment)) {
+  if (!ALLOWED_PROVIDERS.has(providerSegment)) {
     return null;
   }
 
@@ -2367,6 +2368,8 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
     while (finalParts[0] === "v1") finalParts.shift();
     upstreamPath = `/${finalParts.join("/")}`;
   }
+  else if (provider === "mistral") baseUrl = MISTRAL_DEFAULT_BASE_URL;
+  else if (provider === "cohere") baseUrl = COHERE_DEFAULT_BASE_URL;
   else if (provider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
 
   const upstreamUrl = new URL(`${baseUrl.replace(/\/+$/, "")}${upstreamPath}`);
@@ -3685,6 +3688,8 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
     azure: "openai",
     bedrock: "openai",
     xiaomi: "openai",
+    mistral: "openai",
+    cohere: "openai",
   };
   const fallbackProvider = fallbackMap[route.provider];
 
@@ -3702,6 +3707,8 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
     xai: env.FALLBACK_XAI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
     gemini: env.FALLBACK_GEMINI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
     xiaomi: env.FALLBACK_XIAOMI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
+    mistral: env.FALLBACK_OPENAI_API_KEY,
+    cohere: env.FALLBACK_OPENAI_API_KEY,
     azure: env.FALLBACK_OPENAI_API_KEY,
     bedrock: env.FALLBACK_OPENAI_API_KEY,
   };
@@ -3714,6 +3721,8 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
   else if (fallbackProvider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
   else if (fallbackProvider === "gemini") baseUrl = GEMINI_DEFAULT_BASE_URL;
   else if (fallbackProvider === "xiaomi") baseUrl = XIAOMI_DEFAULT_BASE_URL;
+  else if (fallbackProvider === "mistral") baseUrl = MISTRAL_DEFAULT_BASE_URL;
+  else if (fallbackProvider === "cohere") baseUrl = COHERE_DEFAULT_BASE_URL;
   else if (fallbackProvider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
 
   const upstreamUrl = new URL(`${baseUrl.replace(/\/+$/, "")}${route.upstreamPath}`);
@@ -3754,10 +3763,6 @@ async function logFailoverEvent(
     cumulative_tokens_in_session: null,
     error: `failover:${primaryProvider}->${fallbackProvider}:${reason}`,
   });
-}
-
-function getEstimatedCostPerToken(provider: string, model: string | null): number {
-  return 0.000001; // Flat $1.00 per 1M tokens proxy fee
 }
 
 // Streaming budget enforcement: wraps a response body to monitor token usage

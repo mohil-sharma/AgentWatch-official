@@ -4,6 +4,8 @@
 // Uses xml-crypto for signature validation against the IdP certificate.
 // Gated behind SSO_ENABLED environment variable.
 
+import { escapeHtml } from "./utils";
+
 export interface SamlConfig {
   tenant_id: string;
   idp_entity_id: string;
@@ -127,8 +129,4 @@ export function buildSamlResponseHtml(acsUrl: string, samlResponse: string, rela
 
 function escapeXml(str: string): string {
   return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-}
-
-function escapeHtml(str: string): string {
-  return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }

@@ -80,13 +80,16 @@ AgentWatch utilizes a Bring-Your-Own-Key (BYOK) model. Users combine their Agent
 We never store your upstream API keys. We use your AgentWatch token to identify your tenant and apply routing rules, and then securely forward your real API key upstream.
 
 ### 6.3. Inline Anomaly Detection
-Through the asynchronous telemetry pipeline, AgentWatch maintains a rolling window of the last 5 iterations for every active session. It utilizes a heuristic algorithm to detect runaway loops: if three consecutive iterations demonstrate a `>1.4x` prompt growth, the system flags the session as an anomalous loop. This triggers an immediate Slack webhook alert to the engineering team.
+Through the asynchronous telemetry pipeline, AgentWatch maintains a rolling window of the last 5 iterations for every active session. It utilizes a heuristic algorithm to detect runaway loops: if consecutive iterations demonstrate accelerating prompt growth (ratio > 1.2x and increasing), the system flags the session as an anomalous loop. This triggers an immediate Slack webhook alert to the engineering team.
 
 ### 6.4. Edge Prompt Caching
 For exact prompt matches, AgentWatch caches upstream LLM responses directly at the Cloudflare Edge. When an identical request is received (a common occurrence in automated testing or static data extraction), AgentWatch serves the cached response instantly. This eliminates the upstream token cost entirely and reduces response latency from several seconds to under 50ms.
 
 ### 6.5. Multi-Provider Routing & Failover
-AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, and Gemini. If an upstream provider experiences an outage or returns a 5xx server error, AgentWatch can automatically reroute the payload to a designated fallback model (e.g., falling back from `gpt-5.5` to `claude-sonnet-4.6`) seamlessly, without the client application knowing the difference.
+AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, Gemini, Xiaomi (MiMo), Mistral, and Cohere. If an upstream provider experiences an outage or returns a 5xx server error, AgentWatch can automatically reroute the payload to a designated fallback model (e.g., falling back from `gpt-5.5` to `claude-sonnet-4.6`) seamlessly, without the client application knowing the difference.
+
+### 6.6. SLA Monitoring & Reporting
+AgentWatch tracks uptime, latency percentiles, and error rates across all proxied requests. The `/v1/dashboard/sla` endpoint provides real-time SLA reports including p50/p95/p99 latency distributions, availability metrics, and incident history for compliance and enterprise reporting.
 
 ---
 
@@ -105,7 +108,7 @@ AgentWatch relies on **bottom-up developer adoption**. Because it requires zero 
 - **Monetization:** As their application scales to production, they organically hit the Free Tier limits and upgrade to the Pro Tier to unlock Edge Caching, Provider Failover, and higher rate limits.
 
 ### 7.3. Pricing Model
-1. **Free Tier:** Aimed at solo developers and hobbyists. Includes basic proxying, anomaly detection alerts, and a strict 100,000 requests/month limit.
+1. **Free Tier:** Aimed at solo developers and hobbyists. Includes basic proxying, anomaly detection alerts, and a strict 50,000 requests/month limit.
 2. **Pro Plan ($99/mo):** Aimed at startups in production. Includes 500,000 requests/month, Edge Prompt Caching, Provider Failover, and team-based cost attribution.
 3. **Enterprise (Custom Pricing):** Dedicated proxy infrastructure, strict Data Residency controls (EU/US), SOC2 compliance reporting, SAML/SSO integration, and unlimited requests.
 
@@ -116,7 +119,7 @@ AgentWatch relies on **bottom-up developer adoption**. Because it requires zero 
 AgentWatch is designed for enterprise trust.
 - **Zero-Payload Retention:** By default, AgentWatch drops the request body immediately after processing. Payloads are never stored in databases or logs.
 - **Data Residency Rules:** Enterprise customers can append `x-agentwatch-residency: EU` to force all traffic to be routed exclusively through EU-based data centers, ensuring GDPR compliance.
-- **PII Scrubbing:** Built-in heuristics scan headers and telemetry metadata to strip potential Personally Identifiable Information before it hits our internal queues.
+- **PII Detection & Tagging:** Built-in heuristics scan headers and telemetry metadata to detect and tag potential Personally Identifiable Information for audit and compliance purposes.
 
 ---
 

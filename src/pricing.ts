@@ -201,8 +201,8 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0.2
   },
   "meta.llama3-8b-instruct-v1%3A0": {
-    "prompt": 220,
-    "completion": 720,
+    "prompt": 0.00022,
+    "completion": 0.00072,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
@@ -1599,20 +1599,20 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "codestral": {
-    "prompt": 300,
-    "completion": 900,
+    "prompt": 0.3,
+    "completion": 0.9,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
   "devstral-medium": {
-    "prompt": 400,
-    "completion": 2000,
+    "prompt": 0.4,
+    "completion": 2,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
   "magistral-medium": {
-    "prompt": 2000,
-    "completion": 5000,
+    "prompt": 2,
+    "completion": 5,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
@@ -1647,14 +1647,14 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "mistral-large": {
-    "prompt": 2000,
-    "completion": 6000,
+    "prompt": 2,
+    "completion": 6,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
   "mistral-large-latest": {
-    "prompt": 2000,
-    "completion": 6000,
+    "prompt": 2,
+    "completion": 6,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
@@ -1707,14 +1707,14 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "mixtral-8x22b": {
-    "prompt": 2000,
-    "completion": 6000,
+    "prompt": 2,
+    "completion": 6,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
   "mixtral-8x22b-instruct": {
-    "prompt": 2000,
-    "completion": 6000,
+    "prompt": 2,
+    "completion": 6,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
@@ -1737,8 +1737,8 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "pixtral-large": {
-    "prompt": 2000,
-    "completion": 6000,
+    "prompt": 2,
+    "completion": 6,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
