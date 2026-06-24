@@ -1504,8 +1504,8 @@ const worker: ExportedHandler<Env> = {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            from: env.REPORT_FROM_EMAIL || "AgentWatch <mohil.sharma@agent-watch.dev>",
-            to: ["mohil.sharma@agent-watch.dev"],
+            from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>",
+            to: ["founder@agent-watch.dev"],
             replyTo: email,
             subject: `AgentWatch Access Request — ${company}`,
             html,
@@ -4073,7 +4073,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        from: env.REPORT_FROM_EMAIL || "AgentWatch Onboarding <mohil.sharma@agent-watch.dev>",
+        from: env.REPORT_FROM_EMAIL || "AgentWatch Onboarding <hello@agent-watch.dev>",
         to: [customerEmail],
         subject: "Welcome to AgentWatch - Your API Key Inside",
         html: emailHtml

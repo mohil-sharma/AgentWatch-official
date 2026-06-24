@@ -249,7 +249,7 @@ export async function handleScheduled(
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          from: env.REPORT_FROM_EMAIL || "AgentWatch <mohil.sharma@agent-watch.dev>",
+          from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>",
           to: [email],
           subject: `AgentWatch Weekly Compliance Report — ${tenantId}`,
           html,
