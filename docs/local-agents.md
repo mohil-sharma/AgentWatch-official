@@ -39,6 +39,6 @@ For visual agents or IDE plugins that have a settings interface, you can usually
 3. Enter the following configuration:
    - **Base URL / Endpoint:** `https://api.agent-watch.dev/v1`
    - **API Key:** `aw_live_your_token:sk-proj-your-real-openai-key`
-   - **Model:** `gpt-4o` (or your preferred model)
+   - **Model:** `gpt-5.5` (or your preferred model)
 
 The agent will operate exactly as it did before, but now every prompt and completion is proxied through AgentWatch, protecting you from runaway loops and unexpected bills!

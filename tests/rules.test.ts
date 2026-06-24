@@ -15,7 +15,7 @@ import { evaluateRules, parseRulesFromJson, type TenantRule, type RequestContext
 
 function makeContext(overrides: Partial<RequestContext> = {}): RequestContext {
   return {
-    model: "gpt-4o",
+    model: "gpt-5.5",
     provider: "openai",
     team: null,
     project: null,
@@ -47,7 +47,7 @@ function makeRule(overrides: Partial<TenantRule> = {}): TenantRule {
 describe("Rule parsing", () => {
   it("parses valid rule array from JSON", () => {
     const input = [
-      { id: 1, name: "rule-1", enabled: true, priority: 100, condition: { model: "gpt-4o" }, action: "alert", action_config: { message: "test" } },
+      { id: 1, name: "rule-1", enabled: true, priority: 100, condition: { model: "gpt-5.5" }, action: "alert", action_config: { message: "test" } },
       { id: 2, name: "rule-2", enabled: false, priority: 50, condition: { team: "backend" }, action: "block", action_config: {} },
     ];
     const rules = parseRulesFromJson(input);
@@ -127,16 +127,16 @@ describe("Invalid rule parsing", () => {
 
 describe("Allow rule", () => {
   it("allows request matching an allow rule", () => {
-    const rules = [makeRule({ action: "allow", condition: { model: "gpt-4o" } })];
-    const ctx = makeContext({ model: "gpt-4o" });
+    const rules = [makeRule({ action: "allow", condition: { model: "gpt-5.5" } })];
+    const ctx = makeContext({ model: "gpt-5.5" });
     const result = evaluateRules(rules, ctx);
     expect(result.matched).toBe(true);
     expect(result.action).toBe("allow");
   });
 
   it("does not match allow rule for non-matching request", () => {
-    const rules = [makeRule({ action: "allow", condition: { model: "claude-3" } })];
-    const ctx = makeContext({ model: "gpt-4o" });
+    const rules = [makeRule({ action: "allow", condition: { model: "claude-sonnet-4.6" } })];
+    const ctx = makeContext({ model: "gpt-5.5" });
     const result = evaluateRules(rules, ctx);
     expect(result.matched).toBe(false);
   });
@@ -148,8 +148,8 @@ describe("Allow rule", () => {
 
 describe("Block rule", () => {
   it("blocks request matching a block rule", () => {
-    const rules = [makeRule({ action: "block", condition: { model_pattern: "gpt-4o-mini" }, action_config: { message: "Not allowed" } })];
-    const ctx = makeContext({ model: "gpt-4o-mini" });
+    const rules = [makeRule({ action: "block", condition: { model_pattern: "gpt-5.4-mini" }, action_config: { message: "Not allowed" } })];
+    const ctx = makeContext({ model: "gpt-5.4-mini" });
     const result = evaluateRules(rules, ctx);
     expect(result.matched).toBe(true);
     expect(result.action).toBe("block");
@@ -271,10 +271,10 @@ describe("Time-based rules", () => {
 describe("Priority and first-match", () => {
   it("highest priority rule wins", () => {
     const rules = [
-      makeRule({ id: 1, name: "low", priority: 10, action: "allow", condition: { model: "gpt-4o" } }),
-      makeRule({ id: 2, name: "high", priority: 200, action: "block", condition: { model: "gpt-4o" } }),
+      makeRule({ id: 1, name: "low", priority: 10, action: "allow", condition: { model: "gpt-5.5" } }),
+      makeRule({ id: 2, name: "high", priority: 200, action: "block", condition: { model: "gpt-5.5" } }),
     ].sort((a, b) => b.priority - a.priority); // Pre-sort as DB would
-    const ctx = makeContext({ model: "gpt-4o" });
+    const ctx = makeContext({ model: "gpt-5.5" });
     const result = evaluateRules(rules, ctx);
     expect(result.rule_name).toBe("high");
     expect(result.action).toBe("block");
@@ -282,17 +282,17 @@ describe("Priority and first-match", () => {
 
   it("skips disabled rules", () => {
     const rules = [
-      makeRule({ id: 1, name: "disabled", enabled: false, action: "block", condition: { model: "gpt-4o" } }),
-      makeRule({ id: 2, name: "enabled", action: "alert", condition: { model: "gpt-4o" } }),
+      makeRule({ id: 1, name: "disabled", enabled: false, action: "block", condition: { model: "gpt-5.5" } }),
+      makeRule({ id: 2, name: "enabled", action: "alert", condition: { model: "gpt-5.5" } }),
     ];
-    const ctx = makeContext({ model: "gpt-4o" });
+    const ctx = makeContext({ model: "gpt-5.5" });
     const result = evaluateRules(rules, ctx);
     expect(result.rule_name).toBe("enabled");
   });
 
   it("returns no match when no rules match", () => {
-    const rules = [makeRule({ condition: { model: "claude-3" } })];
-    const ctx = makeContext({ model: "gpt-4o" });
+    const rules = [makeRule({ condition: { model: "claude-sonnet-4.6" } })];
+    const ctx = makeContext({ model: "gpt-5.5" });
     const result = evaluateRules(rules, ctx);
     expect(result.matched).toBe(false);
     expect(result.action).toBeNull();
@@ -305,15 +305,15 @@ describe("Priority and first-match", () => {
 
 describe("Model pattern matching", () => {
   it("matches substring pattern", () => {
-    const rules = [makeRule({ action: "alert", condition: { model_pattern: "gpt-4o" } })];
-    const ctx = makeContext({ model: "gpt-4o-mini" });
+    const rules = [makeRule({ action: "alert", condition: { model_pattern: "gpt-5" } })];
+    const ctx = makeContext({ model: "gpt-5.4-mini" });
     const result = evaluateRules(rules, ctx);
     expect(result.matched).toBe(true);
   });
 
   it("does not match when pattern absent", () => {
     const rules = [makeRule({ action: "alert", condition: { model_pattern: "claude" } })];
-    const ctx = makeContext({ model: "gpt-4o" });
+    const ctx = makeContext({ model: "gpt-5.5" });
     const result = evaluateRules(rules, ctx);
     expect(result.matched).toBe(false);
   });
@@ -359,10 +359,10 @@ describe("Throttle action", () => {
   it("returns throttle action with delay_ms from config", () => {
     const rules = [makeRule({
       action: "throttle",
-      condition: { model: "gpt-4o" },
+      condition: { model: "gpt-5.5" },
       action_config: { delay_ms: 5000, message: "Rate limited" },
     })];
-    const ctx = makeContext({ model: "gpt-4o" });
+    const ctx = makeContext({ model: "gpt-5.5" });
     const result = evaluateRules(rules, ctx);
     expect(result.matched).toBe(true);
     expect(result.action).toBe("throttle");
@@ -384,9 +384,9 @@ describe("Throttle action", () => {
   });
 
   it("throttle is distinct from block", () => {
-    const throttleRule = makeRule({ action: "throttle", condition: { model: "gpt-4o" } });
-    const blockRule = makeRule({ action: "block", condition: { model: "gpt-4o" } });
-    const ctx = makeContext({ model: "gpt-4o" });
+    const throttleRule = makeRule({ action: "throttle", condition: { model: "gpt-5.5" } });
+    const blockRule = makeRule({ action: "block", condition: { model: "gpt-5.5" } });
+    const ctx = makeContext({ model: "gpt-5.5" });
 
     const throttleResult = evaluateRules([throttleRule], ctx);
     const blockResult = evaluateRules([blockRule], ctx);

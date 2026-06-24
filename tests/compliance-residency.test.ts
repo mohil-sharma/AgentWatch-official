@@ -36,8 +36,8 @@ describe("Compliance & Residency", () => {
         if (urlStr.includes("supabase.co")) {
           return new Response(JSON.stringify({
             tenant_id: "tenant_a",
-            period_start: "2024-01-01",
-            period_end: "2024-01-07",
+            period_start: "2026-01-01",
+            period_end: "2026-01-07",
             total_cost: 100,
             total_requests: 500,
             risk_counts: {},
@@ -57,8 +57,8 @@ describe("Compliance & Residency", () => {
         if (urlStr.includes("supabase.co")) {
           return new Response(JSON.stringify({
             tenant_id: "tenant_a",
-            period_start: "2024-01-01",
-            period_end: "2024-01-07",
+            period_start: "2026-01-01",
+            period_end: "2026-01-07",
             total_cost: 100,
             total_requests: 500,
             risk_counts: {},

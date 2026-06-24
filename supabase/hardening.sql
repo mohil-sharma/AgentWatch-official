@@ -17,6 +17,9 @@ INSERT INTO public.model_pricing (provider, model_pattern, prompt_cost_per_milli
   -- OpenAI
   ('openai',    'o1-preview%',          15.000000, 60.000000),
   ('openai',    'o1-mini%',             3.000000,  12.000000),
+  ('openai',    'gpt-5.5-pro%',         10.000000, 30.000000),
+  ('openai',    'gpt-5.5%',             5.000000,  15.000000),
+  ('openai',    'gpt-5.4-mini%',        0.150000,   0.600000),
   ('openai',    'gpt-4o-mini%',         0.150000,   0.600000),
   ('openai',    'gpt-4o%',              2.500000,  10.000000),
   ('openai',    'gpt-4-turbo%',         10.000000, 30.000000),
@@ -24,6 +27,8 @@ INSERT INTO public.model_pricing (provider, model_pattern, prompt_cost_per_milli
   ('openai',    'gpt-3.5-turbo%',       0.500000,   1.500000),
   
   -- Anthropic
+  ('anthropic', 'claude-sonnet-4.6%',   3.000000,  15.000000),
+  ('anthropic', 'claude-opus-4.0%',     15.000000, 75.000000),
   ('anthropic', 'claude-3-5-sonnet%',   3.000000,  15.000000),
   ('anthropic', 'claude-3-5-haiku%',    0.800000,   4.000000),
   ('anthropic', 'claude-3-opus%',       15.000000, 75.000000),
@@ -31,6 +36,10 @@ INSERT INTO public.model_pricing (provider, model_pattern, prompt_cost_per_milli
   ('anthropic', 'claude-3-haiku%',      0.250000,   1.250000),
   
   -- Google Gemini
+  ('gemini',    'gemini-3.1-pro%',      2.000000,  12.000000),
+  ('gemini',    'gemini-2.5-pro%',      1.250000,  10.000000),
+  ('gemini',    'gemini-2.5-flash%',    0.300000,   2.500000),
+  ('gemini',    'gemini-2.0-flash%',    0.100000,   0.400000),
   ('gemini',    'gemini-1.5-pro%',      1.250000,   5.000000),
   ('gemini',    'gemini-1.5-flash-8b%', 0.037500,   0.150000),
   ('gemini',    'gemini-1.5-flash%',    0.075000,   0.300000),

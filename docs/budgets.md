@@ -37,7 +37,7 @@ client = OpenAI(
 
 try:
     response = client.chat.completions.create(
-        model="gpt-4o",
+        model="gpt-5.5",
         messages=[{"role": "user", "content": "Refactor this module..."}]
     )
 except Exception as e:
@@ -49,7 +49,7 @@ except Exception as e:
 
 Unlike traditional API gateways that use flat token rates, AgentWatch calculates exact USD costs natively at the edge based on the precise model being used. 
 
-For example, if an agent uses `gpt-4o-mini`, the edge proxy deducts precisely $0.15 per million input tokens and $0.60 per million output tokens from the `TenantBalance` Durable Object.
+For example, if an agent uses `gpt-5.4-mini`, the edge proxy deducts precisely $0.15 per million input tokens and $0.60 per million output tokens from the `TenantBalance` Durable Object.
 
 If the balance drops below $0.00, the proxy instantly blocks all subsequent requests with a `402 Payment Required` HTTP error. This is evaluated synchronously in the hot path before forwarding requests upstream.
 

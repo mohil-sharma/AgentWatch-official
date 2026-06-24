@@ -32,7 +32,7 @@ describe("Ingest Endpoint Deep Coverage", () => {
         iteration_index: 5,
         prompt_tokens: 500,
         completion_tokens: 200,
-        model: "gpt-4o",
+        model: "gpt-5.5",
         provider: "openai",
         upstream_path: "/v1/chat/completions",
         latency_ms: 150,

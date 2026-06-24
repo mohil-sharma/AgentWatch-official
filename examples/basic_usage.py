@@ -30,7 +30,7 @@ print("Starting agent loop.\n")
 for i in range(3):
     try:
         response = client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-5.4-mini",
             messages=[{"role": "user", "content": f"Iteration {i+1}: explain recursion in one sentence."}]
         )
         print(f"[{i+1}] {response.choices[0].message.content[:80]}...")

@@ -31,15 +31,15 @@ function makeReport(overrides: Partial<ComplianceReport> = {}): ComplianceReport
     },
     risk_events: { PII_EMAIL: 8, SECRET_AWS_ACCESS_KEY: 3, FINANCIAL_CREDIT_CARD: 6 },
     provider_breakdown: [
-      { provider: "openai", model: "gpt-4o", requests: 12890, tokens: 42000000, avg_latency_ms: 423, errors: 8 },
-      { provider: "anthropic", model: "claude-3-5-sonnet-20241022", requests: 4680, tokens: 18000000, avg_latency_ms: 512, errors: 3 },
+      { provider: "openai", model: "gpt-5.5", requests: 12890, tokens: 42000000, avg_latency_ms: 423, errors: 8 },
+      { provider: "anthropic", model: "claude-sonnet-4.6", requests: 4680, tokens: 18000000, avg_latency_ms: 512, errors: 3 },
     ],
     daily_volume: [
       { day: "2026-06-01T00:00:00Z", requests: 2800, tokens: 8400000 },
       { day: "2026-06-02T00:00:00Z", requests: 3100, tokens: 9300000 },
     ],
     high_volume_sessions: [
-      { session_id: "ci-run-447", team: "payments-eng", model: "gpt-4o", max_iteration: 4820, request_count: 4820 },
+      { session_id: "ci-run-447", team: "payments-eng", model: "gpt-5.5", max_iteration: 4820, request_count: 4820 },
     ],
     compliance_status: {
       monitoring_active: true,
@@ -89,7 +89,7 @@ describe("Compliance Report HTML generation", () => {
     const html = generateReportHtml(makeReport());
     expect(html).toContain("openai");
     expect(html).toContain("anthropic");
-    expect(html).toContain("gpt-4o");
+    expect(html).toContain("gpt-5.5");
   });
 
   it("includes compliance status badges", () => {

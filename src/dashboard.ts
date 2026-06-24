@@ -273,10 +273,10 @@ export const dashboardHtml = `<!DOCTYPE html>
                     <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Match Model (Optional)</label>
                     <select id="newPolicyModel" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
                         <option value="">Any Model (Apply to all)</option>
-                        <option value="gpt-4o">gpt-4o</option>
-                        <option value="gpt-4-turbo">gpt-4-turbo</option>
-                        <option value="claude-3-5-sonnet-20240620">claude-3-5-sonnet</option>
-                        <option value="claude-3-opus-20240229">claude-3-opus</option>
+                        <option value="gpt-5.5">gpt-5.5</option>
+                        <option value="gpt-5.5-pro">gpt-5.5-pro</option>
+                        <option value="claude-sonnet-4.6">claude-sonnet-4.6</option>
+                        <option value="claude-opus-4.0">claude-opus-4.0</option>
                         <option value="gemini-1.5-pro">gemini-1.5-pro</option>
                     </select>
                 </div>
@@ -953,7 +953,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         if (!document.body.classList.contains('pro-theme')) {
             paywall?.classList.remove('hidden');
             document.getElementById('policiesBody').innerHTML = 
-                '<tr><td class="font-medium">Block gpt-4</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-4"</td><td class="text-xs" style="color:var(--text-muted);">2 days ago</td><td></td></tr>';
+                '<tr><td class="font-medium">Block gpt-5.5 series</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-5.5"</td><td class="text-xs" style="color:var(--text-muted);">2 days ago</td><td></td></tr>';
             return Promise.resolve();
         }
         paywall?.classList.add('hidden');

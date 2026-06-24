@@ -370,9 +370,9 @@
         }
         if (path.includes('/sessions')) {
             return [
-                { session_id: 'sess_live_1a2b3c4d5e6f7g8h', team: 'Frontend', provider: 'openai', model: 'gpt-4o', total_cost_usd: 12.45, estimated_cost_usd: 12.45, request_count: 520, total_tokens: 1250000, error_count: 0, last_active: new Date().toISOString() },
-                { session_id: 'sess_live_8h7g6f5e4d3c2b1a', team: 'Data Science', provider: 'anthropic', model: 'claude-3.5-sonnet', total_cost_usd: 4.20, estimated_cost_usd: 4.20, request_count: 140, total_tokens: 450000, error_count: 2, last_active: new Date(Date.now() - 3600000).toISOString() },
-                { session_id: 'sess_live_qwe123asd456zxc7', team: 'Backend', provider: 'openai', model: 'gpt-4o-mini', total_cost_usd: 28.90, estimated_cost_usd: 28.90, request_count: 1200, total_tokens: 3800000, error_count: 0, last_active: new Date(Date.now() - 7200000).toISOString() }
+                { session_id: 'sess_live_1a2b3c4d5e6f7g8h', team: 'Frontend', provider: 'openai', model: 'gpt-5.5', total_cost_usd: 12.45, estimated_cost_usd: 12.45, request_count: 520, total_tokens: 1250000, error_count: 0, last_active: new Date().toISOString() },
+                { session_id: 'sess_live_8h7g6f5e4d3c2b1a', team: 'Data Science', provider: 'anthropic', model: 'claude-sonnet-4.6', total_cost_usd: 4.20, estimated_cost_usd: 4.20, request_count: 140, total_tokens: 450000, error_count: 2, last_active: new Date(Date.now() - 3600000).toISOString() },
+                { session_id: 'sess_live_qwe123asd456zxc7', team: 'Backend', provider: 'openai', model: 'gpt-5.4-mini', total_cost_usd: 28.90, estimated_cost_usd: 28.90, request_count: 1200, total_tokens: 3800000, error_count: 0, last_active: new Date(Date.now() - 7200000).toISOString() }
             ];
         }
         if (path.includes('/anomalies')) {
@@ -393,8 +393,8 @@
         }
         if (path.includes('/providers')) {
             return [
-                { provider: 'openai', estimated_cost_usd: 180.50, model: 'gpt-4o', request_count: 85000, avg_latency_ms: 450, error_count: 12 },
-                { provider: 'anthropic', estimated_cost_usd: 45.20, model: 'claude-3.5-sonnet', request_count: 35000, avg_latency_ms: 380, error_count: 2 },
+                { provider: 'openai', estimated_cost_usd: 180.50, model: 'gpt-5.5', request_count: 85000, avg_latency_ms: 450, error_count: 12 },
+                { provider: 'anthropic', estimated_cost_usd: 45.20, model: 'claude-sonnet-4.6', request_count: 35000, avg_latency_ms: 380, error_count: 2 },
                 { provider: 'google', estimated_cost_usd: 20.10, model: 'gemini-1.5-pro', request_count: 22050, avg_latency_ms: 310, error_count: 0 }
             ];
         }

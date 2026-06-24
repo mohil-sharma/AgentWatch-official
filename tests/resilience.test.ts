@@ -38,7 +38,7 @@ describe("Error Handling and Resilience", () => {
         method: "POST",
         token: "aw_test_token_1",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       try {
         const res = await worker.fetch(req, env, ctx);

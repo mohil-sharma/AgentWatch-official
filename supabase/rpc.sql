@@ -26,14 +26,14 @@ as $$
   priced_logs as (
     select
       case
-        when provider = 'openai' and model ilike 'gpt-4o-mini%' then
+        when provider = 'openai' and model ilike 'gpt-5.4-mini%' then
           (prompt_tokens::numeric * 0.150000 / 1000000) + (completion_tokens::numeric * 0.600000 / 1000000)
-        when provider = 'openai' and model ilike 'gpt-4o%' then
-          (prompt_tokens::numeric * 2.500000 / 1000000) + (completion_tokens::numeric * 10.000000 / 1000000)
-        when provider = 'anthropic' and model ilike 'claude-3-5-sonnet%' then
+        when provider = 'openai' and model ilike 'gpt-5.5%' then
+          (prompt_tokens::numeric * 5.000000 / 1000000) + (completion_tokens::numeric * 15.000000 / 1000000)
+        when provider = 'anthropic' and model ilike 'claude-sonnet-4.6%' then
           (prompt_tokens::numeric * 3.000000 / 1000000) + (completion_tokens::numeric * 15.000000 / 1000000)
-        when provider = 'anthropic' and model ilike 'claude-3-haiku%' then
-          (prompt_tokens::numeric * 0.250000 / 1000000) + (completion_tokens::numeric * 1.250000 / 1000000)
+        when provider = 'anthropic' and model ilike 'claude-opus-4.0%' then
+          (prompt_tokens::numeric * 15.000000 / 1000000) + (completion_tokens::numeric * 75.000000 / 1000000)
         else
           ((prompt_tokens + completion_tokens)::numeric * 1.000000 / 1000000)
       end as estimated_cost

@@ -477,9 +477,9 @@ export const demoHtml = `<!DOCTYPE html>
     async function tryApi(path) {
         if (path.includes('/summary')) return { total_cost: 245.80, total_requests: 142050, total_sessions: 845, error_rate: 0.012 };
         if (path.includes('/sessions')) return [
-            { session_id: 'sess_live_1a2b3c4d5e6f7g8h', team: 'Frontend', provider: 'openai', model: 'gpt-4o', estimated_cost_usd: 12.45, request_count: 520, total_tokens: 1250000 },
-            { session_id: 'sess_live_8h7g6f5e4d3c2b1a', team: 'Data Science', provider: 'anthropic', model: 'claude-3.5-sonnet', estimated_cost_usd: 4.20, request_count: 140, total_tokens: 450000 },
-            { session_id: 'sess_live_qwe123asd456zxc7', team: 'Backend', provider: 'openai', model: 'gpt-4o-mini', estimated_cost_usd: 28.90, request_count: 1200, total_tokens: 3800000 }
+            { session_id: 'sess_live_1a2b3c4d5e6f7g8h', team: 'Frontend', provider: 'openai', model: 'gpt-5.5', estimated_cost_usd: 12.45, request_count: 520, total_tokens: 1250000 },
+            { session_id: 'sess_live_8h7g6f5e4d3c2b1a', team: 'Data Science', provider: 'anthropic', model: 'claude-sonnet-4.6', estimated_cost_usd: 4.20, request_count: 140, total_tokens: 450000 },
+            { session_id: 'sess_live_qwe123asd456zxc7', team: 'Backend', provider: 'openai', model: 'gpt-5.4-mini', estimated_cost_usd: 28.90, request_count: 1200, total_tokens: 3800000 }
         ];
         if (path.includes('/anomalies')) return [
             { session_id: 'sess_live_qwe123asd456zxc7', alert_type: 'runaway_detected', team: 'Data Science', iteration_index: 45, growth_ratio: 3.5, request_started_at: new Date(Date.now() - 1800000).toISOString() },
@@ -490,8 +490,8 @@ export const demoHtml = `<!DOCTYPE html>
             { month: '2026-04', total_cost: 165.40 }, { month: '2026-05', total_cost: 210.80 }, { month: '2026-06', total_cost: 245.80 }
         ];
         if (path.includes('/providers')) return [
-            { provider: 'openai', estimated_cost_usd: 180.50, model: 'gpt-4o', request_count: 85000, avg_latency_ms: 450, error_count: 12 },
-            { provider: 'anthropic', estimated_cost_usd: 45.20, model: 'claude-3.5-sonnet', request_count: 35000, avg_latency_ms: 380, error_count: 2 },
+            { provider: 'openai', estimated_cost_usd: 180.50, model: 'gpt-5.5', request_count: 85000, avg_latency_ms: 450, error_count: 12 },
+            { provider: 'anthropic', estimated_cost_usd: 45.20, model: 'claude-sonnet-4.6', request_count: 35000, avg_latency_ms: 380, error_count: 2 },
             { provider: 'gemini', estimated_cost_usd: 20.10, model: 'gemini-2.5-flash', request_count: 22050, avg_latency_ms: 310, error_count: 0 }
         ];
         if (path.includes('/keys')) return [
@@ -542,9 +542,9 @@ export const demoHtml = `<!DOCTYPE html>
 
     function loadPolicies() {
         const tbody = document.getElementById('policiesBody');
-        tbody.innerHTML = '<tr><td class="font-medium">Block gpt-4</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-4"</td><td class="text-xs" style="color:var(--text-muted);">2 days ago</td><td><button onclick="alert(&quot;Action disabled in demo mode.&quot;)" class="text-xs text-[var(--red)] hover:underline opacity-50 cursor-not-allowed">Delete</button></td></tr>' +
+        tbody.innerHTML = '<tr><td class="font-medium">Block gpt-5.5 series</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-5.5"</td><td class="text-xs" style="color:var(--text-muted);">2 days ago</td><td><button onclick="alert(&quot;Action disabled in demo mode.&quot;)" class="text-xs text-[var(--red)] hover:underline opacity-50 cursor-not-allowed">Delete</button></td></tr>' +
                           '<tr><td class="font-medium">Block anthropic</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">provider == "anthropic"</td><td class="text-xs" style="color:var(--text-muted);">1 week ago</td><td><button onclick="alert(&quot;Action disabled in demo mode.&quot;)" class="text-xs text-[var(--red)] hover:underline opacity-50 cursor-not-allowed">Delete</button></td></tr>' +
-                          '<tr><td class="font-medium">Alert on expensive</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-900/30 text-amber-400">ALERT</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-4-32k"</td><td class="text-xs" style="color:var(--text-muted);">1 month ago</td><td><button onclick="alert(&quot;Action disabled in demo mode.&quot;)" class="text-xs text-[var(--red)] hover:underline opacity-50 cursor-not-allowed">Delete</button></td></tr>';
+                          '<tr><td class="font-medium">Alert on expensive</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-900/30 text-amber-400">ALERT</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-5.5-pro"</td><td class="text-xs" style="color:var(--text-muted);">1 month ago</td><td><button onclick="alert(&quot;Action disabled in demo mode.&quot;)" class="text-xs text-[var(--red)] hover:underline opacity-50 cursor-not-allowed">Delete</button></td></tr>';
         return Promise.resolve();
     }
 

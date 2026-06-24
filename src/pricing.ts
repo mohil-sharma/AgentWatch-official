@@ -5,10 +5,10 @@ export interface ModelPricing {
 
 export const PRICING_MAP: Record<string, ModelPricing> = {
   // OpenAI Models (Modern 5.x Series)
-  "gpt-5.5": { prompt: 5.00, completion: 30.00 },
-  "gpt-5.5-pro": { prompt: 30.00, completion: 180.00 },
+  "gpt-5.5-pro": { prompt: 10.00, completion: 30.00 },
+  "gpt-5.5": { prompt: 5.00, completion: 15.00 },
   "gpt-5.4": { prompt: 2.50, completion: 15.00 },
-  "gpt-5.4-mini": { prompt: 0.75, completion: 4.50 },
+  "gpt-5.4-mini": { prompt: 0.15, completion: 0.60 },
   "gpt-5.4-nano": { prompt: 0.20, completion: 1.25 },
   "gpt-5.4-pro": { prompt: 30.00, completion: 180.00 },
 
@@ -21,6 +21,7 @@ export const PRICING_MAP: Record<string, ModelPricing> = {
   "gpt-4o-mini-2024-07-18": { prompt: 0.15, completion: 0.60 },
   "gpt-4-turbo": { prompt: 10.00, completion: 30.00 },
   "gpt-4-turbo-preview": { prompt: 10.00, completion: 30.00 },
+  "gpt-4": { prompt: 30.00, completion: 60.00 },
   "gpt-3.5-turbo": { prompt: 0.50, completion: 1.50 },
   "gpt-3.5-turbo-0125": { prompt: 0.50, completion: 1.50 },
 
@@ -75,7 +76,7 @@ export function calculateCost(promptTokens: number, completionTokens: number, mo
   
   let pricing = PRICING_MAP[model];
   
-  // If the exact model ID isn't found, try basic matching (e.g., if model is "gpt-4o-something")
+  // If the exact model ID isn't found, try basic matching (e.g., if model is "gpt-5.5-something")
   if (!pricing) {
     for (const [key, val] of Object.entries(PRICING_MAP)) {
       if (key !== "default" && model.includes(key)) {

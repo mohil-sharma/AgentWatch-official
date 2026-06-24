@@ -195,8 +195,8 @@ const worker: ExportedHandler<Env> = {
           { id: "gemini-2.5-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "gemini-2.0-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
           { id: "gemini-3.1-pro", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "gpt-4o", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "claude-3-5-sonnet-latest", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" }
+          { id: "gpt-5.5", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
+          { id: "claude-sonnet-4.6-latest", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" }
         ]
       };
       return new Response(JSON.stringify(mockModels), {
@@ -3063,7 +3063,9 @@ function encodingNameFor(model: string | null): "o200k_base" | "cl100k_base" {
   if (
     normalized.includes("gpt-3.5") ||
     normalized.includes("gpt-4-") ||
+    normalized.includes("gpt-5-") ||
     normalized.includes("gpt-4.") ||
+    normalized.includes("gpt-5.") ||
     normalized.includes("text-embedding-3") ||
     normalized.includes("claude")
   ) {

@@ -35,7 +35,7 @@ describe("Provider Proxy & Failover", () => {
         method: "POST",
         token: "aw_test_token_1:sk-fake-openai-key",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       const res = await worker.fetch(req, env, ctx);
       expect(res.status).toBe(200);
@@ -69,7 +69,7 @@ describe("Provider Proxy & Failover", () => {
         method: "POST",
         token: "aw_test_token_1:sk-proj-customer-key-1234",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       
       const res = await worker.fetch(req, env, ctx);
@@ -95,7 +95,7 @@ describe("Provider Proxy & Failover", () => {
         method: "POST",
         token: "aw_test_token_1:sk-fake-anthropic-key",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "claude-3-opus", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "claude-opus-4.0", messages: [{ role: "user", content: "Hi" }] }),
       });
       const res = await worker.fetch(req, env, ctx);
       expect(res.status).toBe(200);
@@ -142,9 +142,9 @@ describe("Provider Proxy & Failover", () => {
         token: "aw_test_token_1:sk-fake-openai-key",
         headers: { 
           "Content-Type": "application/json",
-          "x-agentwatch-fallback-model": "claude-3-5-sonnet-latest"
+          "x-agentwatch-fallback-model": "claude-sonnet-4.6-latest"
         },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       
       const res = await worker.fetch(req, env, ctx);
@@ -153,7 +153,7 @@ describe("Provider Proxy & Failover", () => {
       
       const data = await res.json();
       expect(data.content[0].text).toBe("anthropic fallback");
-      expect(anthropicPayload.model).toBe("claude-3-5-sonnet-latest");
+      expect(anthropicPayload.model).toBe("claude-sonnet-4.6-latest");
     });
 
     it("should automatically failover to Anthropic when OpenAI returns 500", async () => {
@@ -181,7 +181,7 @@ describe("Provider Proxy & Failover", () => {
         method: "POST",
         token: "aw_test_token_1:sk-fake-openai-key",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       
       const res = await worker.fetch(req, env, ctx);
@@ -205,7 +205,7 @@ describe("Provider Proxy & Failover", () => {
         method: "POST",
         token: "aw_test_token_1:sk-fake-openai-key",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       
       const res = await worker.fetch(req, env, ctx);
@@ -236,7 +236,7 @@ describe("Provider Proxy & Failover", () => {
         method: "POST",
         token: "aw_test_token_1:sk-fake-openai-key",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       
       await worker.fetch(req, env, ctx);
@@ -266,7 +266,7 @@ describe("Provider Proxy & Failover", () => {
         method: "POST",
         token: "aw_test_token_1",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       const res = await worker.fetch(req, noKeyEnv, ctx);
       expect(res.status).toBe(500);
@@ -300,7 +300,7 @@ describe("Provider Proxy & Failover", () => {
           "x-forwarded-for": "1.2.3.4",
           "cookie": "session=abc",
         },
-        body: JSON.stringify({ model: "gpt-4", messages: [{ role: "user", content: "Hi" }] }),
+        body: JSON.stringify({ model: "gpt-5.5", messages: [{ role: "user", content: "Hi" }] }),
       });
       await worker.fetch(req, env, ctx);
 

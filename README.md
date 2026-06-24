@@ -86,7 +86,7 @@ Through the asynchronous telemetry pipeline, AgentWatch maintains a rolling wind
 For exact prompt matches, AgentWatch caches upstream LLM responses directly at the Cloudflare Edge. When an identical request is received (a common occurrence in automated testing or static data extraction), AgentWatch serves the cached response instantly. This eliminates the upstream token cost entirely and reduces response latency from several seconds to under 50ms.
 
 ### 6.5. Multi-Provider Routing & Failover
-AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, and Gemini. If an upstream provider experiences an outage or returns a 5xx server error, AgentWatch can automatically reroute the payload to a designated fallback model (e.g., falling back from `gpt-4o` to `claude-3-5-sonnet`) seamlessly, without the client application knowing the difference.
+AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, and Gemini. If an upstream provider experiences an outage or returns a 5xx server error, AgentWatch can automatically reroute the payload to a designated fallback model (e.g., falling back from `gpt-5.5` to `claude-sonnet-4.6`) seamlessly, without the client application knowing the difference.
 
 ---
 
@@ -151,7 +151,7 @@ client = OpenAI(
 # Budget enforcement, anomaly detection, and telemetry are instantly active.
 # Your real API key is forwarded to OpenAI — you pay your own bill.
 response = client.chat.completions.create(
-    model="gpt-4o",
+    model="gpt-5.5",
     messages=[{"role": "user", "content": "Refactor this module..."}]
 )
 ```
@@ -166,7 +166,7 @@ const client = new OpenAI({
 });
 
 const response = await client.chat.completions.create({
-    model: "gpt-4o",
+    model: "gpt-5.5",
     messages: [{ role: "user", content: "Refactor this module..." }]
 });
 ```
