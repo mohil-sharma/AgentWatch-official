@@ -1,3 +1,8 @@
+import { EXACT_MATCH_PRICING } from "./pricing";
+
+const allModels = Object.keys(EXACT_MATCH_PRICING).filter(k => k !== "default").sort();
+const modelOptions = allModels.map(m => `<option value="${m}">${m}</option>`).join('\n                            ');
+
 export const dashboardHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -282,42 +287,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                     <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Match Model (Optional)</label>
                     <select id="newPolicyModel" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
                         <option value="">Any Model (Apply to all)</option>
-                        <optgroup label="OpenAI (Modern)">
-                            <option value="gpt-5.5-pro">gpt-5.5-pro</option>
-                            <option value="gpt-5.5">gpt-5.5</option>
-                            <option value="gpt-5.4">gpt-5.4</option>
-                            <option value="gpt-5.4-mini">gpt-5.4-mini</option>
-                            <option value="gpt-5.4-nano">gpt-5.4-nano</option>
-                            <option value="gpt-5.4-pro">gpt-5.4-pro</option>
-                        </optgroup>
-                        <optgroup label="OpenAI (Legacy)">
-                            <option value="gpt-4o">gpt-4o</option>
-                            <option value="gpt-4o-mini">gpt-4o-mini</option>
-                            <option value="gpt-4-turbo">gpt-4-turbo</option>
-                            <option value="gpt-4">gpt-4</option>
-                            <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
-                        </optgroup>
-                        <optgroup label="Anthropic">
-                            <option value="claude-fable-5">claude-fable-5</option>
-                            <option value="claude-mythos-5">claude-mythos-5</option>
-                            <option value="claude-opus-4.8">claude-opus-4.8</option>
-                            <option value="claude-sonnet-4.6">claude-sonnet-4.6</option>
-                            <option value="claude-haiku-4.5">claude-haiku-4.5</option>
-                            <option value="claude-3-5-sonnet-latest">claude-3-5-sonnet-latest</option>
-                            <option value="claude-3-opus-20240229">claude-3-opus</option>
-                            <option value="claude-3-sonnet-20240229">claude-3-sonnet</option>
-                            <option value="claude-3-haiku-20240307">claude-3-haiku</option>
-                        </optgroup>
-                        <optgroup label="Google Gemini">
-                            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-                            <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite</option>
-                            <option value="gemini-2.0-pro">gemini-2.0-pro</option>
-                            <option value="gemini-3.1-pro">gemini-3.1-pro</option>
-                            <option value="gemini-3.1-flash">gemini-3.1-flash</option>
-                            <option value="gemini-1.5-pro">gemini-1.5-pro</option>
-                            <option value="gemini-1.5-flash">gemini-1.5-flash</option>
-                            <option value="gemini-1.0-pro">gemini-1.0-pro</option>
-                        </optgroup>
+                        ${modelOptions}
                     </select>
                 </div>
                 <div class="mb-6">
