@@ -3504,7 +3504,7 @@ async function writeSupabaseLog(env: Env, record: LogRecord): Promise<void> {
       const doId = env.TENANT_BALANCE.idFromName(record.tenant_id);
       const doStub = env.TENANT_BALANCE.get(doId);
       const exactCostUsd = calculateCost(record.prompt_tokens || 0, record.completion_tokens || 0, record.model);
-      if (exactCostUsd > 0) {
+      if (exactCostUsd > 0 && record.response_status === 200) {
         // We only wait for the RPC call to dispatch, not necessarily finish processing, though await completes it
         await doStub.deductCost(exactCostUsd, record.tenant_id);
       }
