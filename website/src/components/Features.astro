@@ -19,17 +19,22 @@
                 <h3 class="text-[14px] font-semibold mb-2">Pre-call budget enforcement</h3>
                 <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Every request checked before it hits the provider. Over budget? Blocked with a 402. Instant.</p>
                 <!-- Budget bar visualization -->
-                <div id="budgetViz" class="mt-4 rounded-lg p-3" style="background:rgba(0,0,0,0.3);">
-                    <div class="flex justify-between text-[10px] font-mono text-[var(--text-muted)] mb-2">
-                        <span>Session Budget</span><span id="budgetCounter">$0.00 / $2.00</span>
+                <div id="budgetViz" class="mt-4 rounded-xl p-4 relative overflow-hidden transition-all duration-300 hover:shadow-[0_0_30px_rgba(239,68,68,0.15)] group" style="background: linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)); border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);">
+                    <div class="absolute inset-0 bg-gradient-to-r from-[rgba(239,68,68,0.05)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                    <div class="relative flex justify-between items-end mb-3">
+                        <span class="text-[11px] font-semibold tracking-wide text-white/80 uppercase">Session Budget</span>
+                        <span id="budgetCounter" class="text-[14px] font-mono font-bold text-white tracking-tight">$0.00 <span class="text-white/40 text-[11px]">/ $2.00</span></span>
                     </div>
-                    <div class="h-2 rounded-full relative" style="background:rgba(255,255,255,0.05);">
-                        <div id="budgetBar" class="h-full rounded-full" style="width:0%;background:linear-gradient(90deg,var(--green),var(--amber),var(--red));transition:width 1.8s cubic-bezier(0.16,1,0.3,1);"></div>
+                    <div class="h-2.5 rounded-full relative overflow-hidden mb-2" style="background: rgba(0,0,0,0.5); box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);">
+                        <div id="budgetBar" class="h-full rounded-full relative" style="width:0%; background: linear-gradient(90deg, #10b981, #fbbf24, #ef4444); background-size: 200% 200%; transition: width 2s cubic-bezier(0.34, 1.56, 0.64, 1);">
+                            <!-- Moving stripes effect -->
+                            <div class="absolute inset-0 opacity-20" style="background-image: linear-gradient(45deg, rgba(255,255,255,0.2) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.2) 50%, rgba(255,255,255,0.2) 75%, transparent 75%, transparent); background-size: 1rem 1rem; animation: stripemove 1s linear infinite;"></div>
+                        </div>
                         <div id="budgetGlow" class="budget-glow" style="opacity:0;"></div>
                     </div>
-                    <div class="flex justify-between text-[9px] font-mono mt-1.5">
-                        <span id="budgetPassed" style="color:var(--text-muted);">✓ 0 calls passed</span>
-                        <span id="budgetWarning" style="color:var(--text-muted);opacity:0;transition:opacity 0.5s;">⚠ Near limit</span>
+                    <div class="flex justify-between text-[10px] font-mono mt-1">
+                        <span id="budgetPassed" class="flex items-center gap-1.5" style="color:var(--text-muted);"><span class="w-1.5 h-1.5 rounded-full bg-white/20" id="statusDot"></span> <span id="callsText">0 calls passed</span></span>
+                        <span id="budgetWarning" class="flex items-center gap-1 font-bold tracking-wide" style="color:var(--text-muted); opacity:0; transition:opacity 0.5s;"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg> Near limit</span>
                     </div>
                 </div>
             </div>
@@ -107,16 +112,27 @@
 </style>
 
 <style>
+    @keyframes stripemove {
+        0% { background-position: 0 0; }
+        100% { background-position: 1rem 0; }
+    }
+    @keyframes warningPulse {
+        0%, 100% { opacity: 0.8; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.05); color: #ef4444; }
+    }
+    .warning-pulse {
+        animation: warningPulse 1.5s ease-in-out infinite;
+    }
     .budget-glow {
         position: absolute;
         right: 9%;
         top: 50%;
         transform: translateY(-50%);
-        width: 8px;
-        height: 8px;
+        width: 12px;
+        height: 12px;
         border-radius: 50%;
-        background: var(--amber);
-        box-shadow: 0 0 8px 2px rgba(210,153,34,0.5), 0 0 16px 4px rgba(210,153,34,0.2);
+        background: #ef4444;
+        box-shadow: 0 0 12px 3px rgba(239,68,68,0.6), 0 0 24px 6px rgba(239,68,68,0.3);
         transition: opacity 0.6s ease;
     }
     .budget-glow.active {
@@ -124,8 +140,8 @@
         animation: glowPulse 2s ease-in-out infinite;
     }
     @keyframes glowPulse {
-        0%, 100% { box-shadow: 0 0 8px 2px rgba(210,153,34,0.4), 0 0 16px 4px rgba(210,153,34,0.15); }
-        50% { box-shadow: 0 0 12px 4px rgba(210,153,34,0.6), 0 0 24px 8px rgba(210,153,34,0.25); }
+        0%, 100% { box-shadow: 0 0 10px 2px rgba(239,68,68,0.5), 0 0 20px 5px rgba(239,68,68,0.2); transform: translateY(-50%) scale(1); }
+        50% { box-shadow: 0 0 16px 4px rgba(239,68,68,0.8), 0 0 30px 10px rgba(239,68,68,0.4); transform: translateY(-50%) scale(1.2); }
     }
 </style>
 
@@ -156,10 +172,12 @@
         requestAnimationFrame(() => { bar.style.width = '91%'; });
 
         // Animate the dollar counter from $0.00 to $1.82
-        const duration = 1800;
+        const duration = 2000;
         const start = performance.now();
         const targetDollars = 1.82;
         const targetCalls = 147;
+        const statusDot = document.getElementById('statusDot');
+        const callsText = document.getElementById('callsText');
 
         function tick(now) {
             const elapsed = now - start;
@@ -168,19 +186,28 @@
             const eased = 1 - Math.pow(1 - progress, 3);
             const currentDollars = (targetDollars * eased).toFixed(2);
             const currentCalls = Math.round(targetCalls * eased);
-            counter.textContent = '$' + currentDollars + ' / $2.00';
-            passed.textContent = '✓ ' + currentCalls + ' calls passed';
+            
+            counter.innerHTML = '$' + currentDollars + ' <span class="text-white/40 text-[11px]">/ $2.00</span>';
+            callsText.textContent = currentCalls + ' calls passed';
 
-            if (progress >= 0.6) {
-                passed.style.color = 'var(--green)';
+            if (progress >= 0.2) {
+                passed.style.color = '#10b981';
+                statusDot.style.background = '#10b981';
+                statusDot.style.boxShadow = '0 0 8px #10b981';
             }
             if (progress < 1) {
                 requestAnimationFrame(tick);
             } else {
                 // Show warning + glow at the end
                 warning.style.opacity = '1';
-                warning.style.color = 'var(--amber)';
+                warning.style.color = '#fbbf24';
+                warning.classList.add('warning-pulse');
                 glow.classList.add('active');
+                
+                // Change status dot to red when near limit
+                passed.style.color = '#ef4444';
+                statusDot.style.background = '#ef4444';
+                statusDot.style.boxShadow = '0 0 8px #ef4444';
             }
         }
         requestAnimationFrame(tick);
