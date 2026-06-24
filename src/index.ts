@@ -3621,7 +3621,7 @@ function jsonError(status: number, message: string): Response {
       },
     }),
     {
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Strict-Transport-Security": "max-age=31536000; includeSubDomains" },
       status,
     },
   );
@@ -3963,6 +3963,9 @@ function corsHeaders(env: Env): Record<string, string> {
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret",
     "Access-Control-Max-Age": "86400",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   };
 }
 
