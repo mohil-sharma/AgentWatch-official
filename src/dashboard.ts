@@ -176,10 +176,6 @@ export const dashboardHtml = `<!DOCTYPE html>
         <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--border)] sticky top-0 z-50" style="background:rgba(8,10,18,0.95);backdrop-filter:blur(12px);">
             <div class="flex items-center gap-3">
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD / <span id="currentSectionTitle">SESSIONS</span></span>
-                <span class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-bold tracking-wide" style="background:rgba(188,140,255,0.1);border:1px solid rgba(188,140,255,0.3);color:var(--purple);animation: pulseGlow 3s infinite;">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                    CLAUDE 5 COMING SOON
-                </span>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
                 <span id="lastUpdated" class="hidden sm:inline text-[11px] font-mono" style="color:var(--text-muted);"></span>
