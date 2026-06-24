@@ -118,7 +118,7 @@ const ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com";
 const GROQ_DEFAULT_BASE_URL = "https://api.groq.com/openai";
 const XAI_DEFAULT_BASE_URL = "https://api.x.ai";
 const GEMINI_DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
-const XIAOMI_DEFAULT_BASE_URL = "https://api.mimo.ai/v1";
+const XIAOMI_DEFAULT_BASE_URL = "https://api.xiaomimimo.com/api/free-ai/openai";
 const DEFAULT_ANTHROPIC_VERSION = "2023-06-01";
 const DEFAULT_LOG_WRITE_TIMEOUT_MS = 1500;
 
@@ -2357,7 +2357,12 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   } else if (provider === "anthropic") baseUrl = env.ANTHROPIC_BASE_URL || ANTHROPIC_DEFAULT_BASE_URL;
   else if (provider === "groq") baseUrl = GROQ_DEFAULT_BASE_URL;
   else if (provider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
-  else if (provider === "xiaomi") baseUrl = XIAOMI_DEFAULT_BASE_URL;
+  else if (provider === "xiaomi") {
+    baseUrl = XIAOMI_DEFAULT_BASE_URL;
+    let finalParts = [...pathParts];
+    while (finalParts[0] === "v1") finalParts.shift();
+    upstreamPath = `/${finalParts.join("/")}`;
+  }
   else if (provider === "gemini") {
     baseUrl = GEMINI_DEFAULT_BASE_URL;
     let finalParts = [...pathParts];
