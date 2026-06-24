@@ -4,7 +4,7 @@ import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 ---
 
-<Base title="About Us | AgentWatch" description="How AgentWatch stops AI agents from burning your budget — before it happens.">
+<Base title="About Us | AgentWatch" description="Learn about the team and mission behind AgentWatch, the budget enforcement layer for AI agents.">
     <Nav />
     <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6">
         <div class="max-w-3xl mx-auto">
@@ -24,7 +24,7 @@ import Footer from '../components/Footer.astro';
 
                 <section>
                     <h2 class="text-lg font-bold text-[var(--text)] mb-3">What We Do</h2>
-                    <p>AgentWatch is a budget enforcement layer. It sits between your application and LLM providers, checking every request against your session budget. If the limit is hit, the call is blocked. That's it. No complex dashboards, no SDK to learn, no vendor lock-in.</p>
+                    <p>AgentWatch is a budget enforcement layer. It sits between your application and LLM providers, checking every request against your session budget. If the limit is hit, the call is blocked. That's it. No SDK to learn, no vendor lock-in.</p>
                 </section>
 
                 <section class="glass rounded-xl p-6 md:p-8">
@@ -39,8 +39,8 @@ import Footer from '../components/Footer.astro';
                             <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Latency Added</div>
                         </div>
                         <div class="text-center">
-                            <div class="text-2xl font-black text-[var(--green)]">Fail-Open</div>
-                            <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">If We Go Down</div>
+                            <div class="text-2xl font-black text-[var(--green)]">Fail-Closed</div>
+                            <div class="text-[11px] text-[var(--text-muted)] uppercase tracking-wider">Default Security</div>
                         </div>
                     </div>
                 </section>
