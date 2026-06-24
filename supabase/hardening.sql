@@ -27,6 +27,8 @@ INSERT INTO public.model_pricing (provider, model_pattern, prompt_cost_per_milli
   ('openai',    'gpt-3.5-turbo%',       0.500000,   1.500000),
   
   -- Anthropic
+  ('anthropic', 'claude-fable-5%',      10.000000, 50.000000),
+  ('anthropic', 'claude-mythos-5%',     10.000000, 50.000000),
   ('anthropic', 'claude-sonnet-4.6%',   3.000000,  15.000000),
   ('anthropic', 'claude-opus-4.0%',     15.000000, 75.000000),
   ('anthropic', 'claude-3-5-sonnet%',   3.000000,  15.000000),
