@@ -5,6 +5,11 @@ compatibility_flags = [ "nodejs_compat" ]
 
 assets = { directory = "./assets", binding = "ASSETS", run_worker_first = true }
 
+routes = [
+  { pattern = "agent-watch.dev", custom_domain = true },
+  { pattern = "api.agent-watch.dev", custom_domain = true }
+]
+
 # Set these with `wrangler secret put`:
 # - SUPABASE_URL
 # - OPENAI_API_KEY
