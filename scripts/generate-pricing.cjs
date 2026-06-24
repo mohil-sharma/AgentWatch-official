@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const csvPath = path.join(__dirname, '..', 'helicone_llm_costs.csv');
+const csvPath = path.join(__dirname, '..', 'llm_pricing_database.csv');
 const outPath = path.join(__dirname, '..', 'src', 'pricing.ts');
 
 const csvData = fs.readFileSync(csvPath, 'utf8');
@@ -39,7 +39,7 @@ if (!exactMap['default']) {
 }
 
 const tsContent = `// AUTO-GENERATED FILE. DO NOT EDIT DIRECTLY.
-// Generated from helicone_llm_costs.csv
+// Generated from llm_pricing_database.csv
 
 export interface ModelPricing {
   prompt: number; // USD per 1M prompt tokens

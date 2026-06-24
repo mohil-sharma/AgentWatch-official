@@ -1,5 +1,5 @@
 // AUTO-GENERATED FILE. DO NOT EDIT DIRECTLY.
-// Generated from helicone_llm_costs.csv
+// Generated from llm_pricing_database.csv
 
 export interface ModelPricing {
   prompt: number; // USD per 1M prompt tokens

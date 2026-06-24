@@ -187,7 +187,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname.endsWith("/models")) {
-      // Return dynamically generated models list from the parsed Helicone CSV
+      // Return dynamically generated models list from the parsed pricing CSV
       const mockModels = {
         object: "list",
         data: Object.keys(EXACT_MATCH_PRICING).filter(key => key !== "default").map(id => ({
