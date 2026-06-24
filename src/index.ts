@@ -11,7 +11,7 @@ import { evaluateRules, parseRulesFromJson, type TenantRule, type RequestContext
 import { generateReportHtml, generateSoc2Export, type ComplianceReport, type Soc2Export } from "./compliance";
 import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "./saml";
-import { calculateCost } from "./pricing";
+import { calculateCost, EXACT_MATCH_PRICING } from "./pricing";
 
 import { AwsClient } from "aws4fetch";
 
@@ -187,17 +187,15 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname.endsWith("/models")) {
-      // Mock models response for OpenAI compatible clients like Cline
+      // Return dynamically generated models list from the parsed Helicone CSV
       const mockModels = {
         object: "list",
-        data: [
-          { id: "gemini-2.0-flash-lite-preview-02-05", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "gemini-2.5-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "gemini-2.0-flash", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "gemini-3.1-pro", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "gpt-5.5", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" },
-          { id: "claude-sonnet-4.6-latest", object: "model", created: Math.floor(Date.now() / 1000), owned_by: "agentwatch" }
-        ]
+        data: Object.keys(EXACT_MATCH_PRICING).filter(key => key !== "default").map(id => ({
+          id,
+          object: "model",
+          created: Math.floor(Date.now() / 1000),
+          owned_by: "agentwatch"
+        }))
       };
       return new Response(JSON.stringify(mockModels), {
         status: 200,
