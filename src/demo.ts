@@ -80,16 +80,18 @@ export const demoHtml = `<!DOCTYPE html>
                     <div class="sidebar-link" onclick="showTab('trend',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>Spend Trend</div>
                     <div class="sidebar-link" onclick="showTab('providers',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>Providers</div>
                     <div class="sidebar-link" onclick="showTab('teams',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Spend by Team</div>
+                    <div class="sidebar-link" onclick="showTab('advancedAnalytics',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Advanced Analytics ✦</div>
                 </div>
             </div>
 
             <div>
                 <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Protect & Control</div>
-                <div class="space-y-0.5">
-                    <div class="sidebar-link" onclick="showTab('anomalies',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>Anomalies</div>
-                    <div class="sidebar-link" onclick="showTab('budgets',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Teams & Budgets</div>
-                    <div class="sidebar-link" onclick="showTab('keys',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>Access Control</div>
-                    <div class="sidebar-link" onclick="showTab('audit',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Audit Logs</div>
+                    <div class="sidebar-link" onclick="showTab('policies',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Policies ✦</div>
+                    <div class="sidebar-link" onclick="showTab('anomalies',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>Anomalies ✦</div>
+                    <div class="sidebar-link" onclick="showTab('budgets',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Teams & Budgets ✦</div>
+                    <div class="sidebar-link" onclick="showTab('keys',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>Access Control ✦</div>
+                    <div class="sidebar-link" onclick="showTab('audit',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Audit Logs ✦</div>
+                    <div class="sidebar-link" onclick="showTab('enterprise',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Enterprise Hub ✦</div>
                 </div>
             </div>
             
@@ -97,6 +99,7 @@ export const demoHtml = `<!DOCTYPE html>
                 <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Account</div>
                 <div class="space-y-0.5">
                     <div class="sidebar-link" onclick="showTab('billing',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg>Billing</div>
+                    <div class="sidebar-link" onclick="showTab('settings',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>Settings</div>
                 </div>
             </div>
         </div>
@@ -157,6 +160,36 @@ export const demoHtml = `<!DOCTYPE html>
                     </thead>
                     <tbody id="sessionsBody">
                         <tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Policies Tab -->
+        <div id="tab-policies" class="hidden fade-in relative" style="min-height: 400px;">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-lg font-bold">Policy Enforcement</h2>
+                    <p class="text-[13px] text-[var(--text-dim)]">Create rules to block or alert on specific requests.</p>
+                </div>
+                <button onclick="alert('Action disabled in demo mode.')" class="px-3 py-1.5 rounded text-sm font-semibold flex items-center gap-2" style="background:var(--accent);color:#080A12;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Create Policy
+                </button>
+            </div>
+            
+            <div class="chart-container overflow-x-auto">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Policy Name</th>
+                            <th>Action</th>
+                            <th>Condition</th>
+                            <th>Created</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="policiesBody">
+                        <tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -289,25 +322,87 @@ export const demoHtml = `<!DOCTYPE html>
                 </table>
             </div>
         </div>
+        </div>
 
         <!-- Audit Logs Tab -->
-        <div id="tab-audit" class="hidden fade-in mt-8">
+        <div id="tab-audit" class="hidden fade-in relative">
+            <div class="flex items-center justify-between mb-4">
+                <div class="text-sm font-semibold">Audit Logs ✦</div>
+                <button onclick="alert('Export disabled in demo mode.')" class="text-[11px] px-2 py-1 rounded border border-[var(--border)] hover:bg-[var(--surface)]">Export CSV</button>
+            </div>
             <div class="chart-container overflow-x-auto">
-                <div class="flex items-center justify-between mb-4">
-                    <div class="text-sm font-semibold">Audit Logs</div>
-                </div>
                 <table class="data-table">
                     <thead>
                         <tr>
+                            <th>Timestamp</th>
                             <th>Action</th>
-                            <th>Details</th>
-                            <th>Date</th>
+                            <th>User/Agent</th>
+                            <th>Resource</th>
+                            <th>Status</th>
                         </tr>
                     </thead>
                     <tbody id="auditBody">
-                        <tr><td colspan="3" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
+                        <tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
                     </tbody>
                 </table>
+            </div>
+        </div>
+
+        <!-- Advanced Analytics Tab -->
+        <div id="tab-advancedAnalytics" class="hidden fade-in relative" style="min-height: 400px;">
+            <div class="text-center py-16">
+                <h3 class="text-xl font-bold mb-2">Advanced Analytics</h3>
+                <p class="text-sm text-[var(--text-dim)] mb-6">Deep dive into token usage, latency distribution, and cost per million tokens.</p>
+                <div class="inline-block p-4 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] text-sm">
+                    Action disabled in demo mode. Upgrade to Pro to view.
+                </div>
+            </div>
+        </div>
+
+        <!-- Enterprise Hub Tab -->
+        <div id="tab-enterprise" class="hidden fade-in relative" style="min-height: 400px;">
+            <div class="text-center py-16">
+                <h3 class="text-xl font-bold mb-2">Enterprise Hub</h3>
+                <p class="text-sm text-[var(--text-dim)] mb-6">SSO/SAML configuration, dedicated support, and custom SLAs.</p>
+                <div class="inline-block p-4 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text-muted)] text-sm">
+                    Action disabled in demo mode. Upgrade to Enterprise to view.
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="tab-settings" class="hidden fade-in relative" style="min-height: 400px;">
+            <div class="max-w-2xl">
+                <h2 class="text-lg font-bold mb-6">Account Settings</h2>
+                
+                <div class="chart-container mb-6">
+                    <h3 class="text-base font-bold mb-4">General</h3>
+                    <div class="mb-4">
+                        <label class="block text-xs font-mono text-[var(--text-muted)] mb-1">Company Name</label>
+                        <input type="text" value="Demo Inc" disabled class="w-full bg-[rgba(0,0,0,0.2)] border border-[var(--border)] rounded px-3 py-2 text-sm text-[var(--text-dim)] cursor-not-allowed">
+                    </div>
+                </div>
+
+                <div class="chart-container mb-6 relative overflow-hidden">
+                    <h3 class="text-base font-bold mb-2">Security & Reliability</h3>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-6">Configure how AgentWatch handles infrastructure outages.</p>
+                    <div class="space-y-4">
+                        <label class="flex items-start gap-3 cursor-not-allowed opacity-70">
+                            <input type="radio" checked disabled class="mt-1">
+                            <div>
+                                <div class="font-bold text-[13px] mb-1 text-[var(--text-bright)]">Fail Open (Uptime Priority)</div>
+                                <div class="text-[12px] text-[var(--text-muted)]">If AgentWatch goes down, proxy requests directly to LLM providers. (Default)</div>
+                            </div>
+                        </label>
+                        <label class="flex items-start gap-3 cursor-not-allowed opacity-70">
+                            <input type="radio" disabled class="mt-1">
+                            <div>
+                                <div class="font-bold text-[13px] mb-1" style="color:var(--text-bright);">Fail Closed (Security Priority)</div>
+                                <div class="text-[12px] text-[var(--text-muted)]">If AgentWatch goes down, block all requests to enforce budget limits.</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -445,6 +540,14 @@ export const demoHtml = `<!DOCTYPE html>
             + '<td class="font-mono">' + (s.total_tokens || 0).toLocaleString() + '</td></tr>').join('');
     }
 
+    function loadPolicies() {
+        const tbody = document.getElementById('policiesBody');
+        tbody.innerHTML = '<tr><td class="font-medium">Block gpt-4</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-4"</td><td class="text-xs" style="color:var(--text-muted);">2 days ago</td><td><button onclick="alert(&quot;Action disabled in demo mode.&quot;)" class="text-xs text-[var(--red)] hover:underline opacity-50 cursor-not-allowed">Delete</button></td></tr>' +
+                          '<tr><td class="font-medium">Block anthropic</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">provider == "anthropic"</td><td class="text-xs" style="color:var(--text-muted);">1 week ago</td><td><button onclick="alert(&quot;Action disabled in demo mode.&quot;)" class="text-xs text-[var(--red)] hover:underline opacity-50 cursor-not-allowed">Delete</button></td></tr>' +
+                          '<tr><td class="font-medium">Alert on expensive</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-900/30 text-amber-400">ALERT</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-4-32k"</td><td class="text-xs" style="color:var(--text-muted);">1 month ago</td><td><button onclick="alert(&quot;Action disabled in demo mode.&quot;)" class="text-xs text-[var(--red)] hover:underline opacity-50 cursor-not-allowed">Delete</button></td></tr>';
+        return Promise.resolve();
+    }
+
     function loadAnomalies() {
         tryApi('/anomalies').then(data => {
             const list = Array.isArray(data) ? data : [];
@@ -556,9 +659,17 @@ export const demoHtml = `<!DOCTYPE html>
         rows.forEach(r => tbody.appendChild(r));
     }
 
+    function loadAuditLogs() {
+        const tbody = document.getElementById('auditBody');
+        tbody.innerHTML = '<tr><td class="font-mono text-xs text-[var(--text-dim)]">Just now</td><td><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--surface-2)]">policy_created</span></td><td class="text-xs font-mono">dashboard_user</td><td class="text-xs font-mono">rule_block_gpt4</td><td class="text-xs" style="color:var(--text-muted);">{"action":"block"}</td></tr>' +
+                          '<tr><td class="font-mono text-xs text-[var(--text-dim)]">2 hours ago</td><td><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--surface-2)]">key_created</span></td><td class="text-xs font-mono">dashboard_user</td><td class="text-xs font-mono">key_frontend_prod</td><td class="text-xs" style="color:var(--text-muted);">{"role":"developer"}</td></tr>' +
+                          '<tr><td class="font-mono text-xs text-[var(--text-dim)]">Yesterday</td><td><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--surface-2)]">anomaly_detected</span></td><td class="text-xs font-mono">system</td><td class="text-xs font-mono">sess_abc123</td><td class="text-xs" style="color:var(--text-muted);">{"reason":"Agent exceeded 50 requests"}</td></tr>';
+        return Promise.resolve();
+    }
+
     function refreshAll() {
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
-        Promise.all([loadSummary(), loadSessions(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadKeys(), loadAuditLogs()])
+        Promise.all([loadSummary(), loadSessions(), loadTrend(), loadProviders(), loadTeams(), loadPolicies(), loadAnomalies(), loadKeys(), loadAuditLogs()])
             .then(() => { document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString(); })
             .catch(() => { document.getElementById('lastUpdated').textContent = 'Refresh failed'; });
     }

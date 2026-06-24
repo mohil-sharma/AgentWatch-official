@@ -6,20 +6,28 @@ export class SessionTracker extends DurableObject {
    * Uses blockConcurrencyWhile to ensure the read-modify-write is atomic —
    * no two concurrent calls can interleave and lose an increment.
    */
-  async incrementTokensAndUsd(tokens: number, usd: number): Promise<{ tokens: number, usd: number }> {
+  async incrementTokensAndUsd(tokens: number, usd: number): Promise<{ tokens: number, usd: number, runaway_detected: boolean, request_count: number }> {
     return this.ctx.blockConcurrencyWhile(async () => {
       let currentTokens: number = (await this.ctx.storage.get("tokens")) || 0;
       let currentUsd: number = (await this.ctx.storage.get("usd")) || 0;
+      let requestCount: number = (await this.ctx.storage.get("requestCount")) || 0;
+      
       currentTokens += tokens;
       currentUsd += usd;
+      requestCount += 1;
+
+      // Heuristic: If an agent makes more than 50 requests in a single session without
+      // being reset, we flag it as a runaway quadratic loop.
+      const runaway_detected = requestCount > 50;
       
       // Batch writes
       await this.ctx.storage.put({
         "tokens": currentTokens,
-        "usd": currentUsd
+        "usd": currentUsd,
+        "requestCount": requestCount
       });
       
-      return { tokens: currentTokens, usd: currentUsd };
+      return { tokens: currentTokens, usd: currentUsd, runaway_detected, request_count: requestCount };
     });
   }
 
@@ -37,7 +45,7 @@ export class SessionTracker extends DurableObject {
    */
   async resetTokens(): Promise<void> {
     await this.ctx.blockConcurrencyWhile(async () => {
-      await this.ctx.storage.delete(["tokens", "usd"]);
+      await this.ctx.storage.delete(["tokens", "usd", "requestCount"]);
     });
   }
 }

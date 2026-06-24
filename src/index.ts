@@ -58,6 +58,24 @@ interface Usage {
   completionTokens?: number;
 }
 
+async function writeAuditLog(env: Env, tenantId: string, action: string, actor: string, resource: string, status: "SUCCESS" | "FAILED" | "BLOCKED", metadata?: Record<string, any>) {
+  const auditLogId = crypto.randomUUID();
+  const ts = new Date().toISOString();
+  const auditKey = `audit:${tenantId}:${Date.now()}_${auditLogId}`;
+  
+  const payload = {
+    id: auditLogId,
+    timestamp: ts,
+    action,
+    actor,
+    resource,
+    status,
+    metadata
+  };
+
+  await env.KV.put(auditKey, JSON.stringify(payload), { expirationTtl: 30 * 24 * 60 * 60 }); // 30 day retention
+}
+
 interface CapturedResponse {
   json: Record<string, unknown> | null;
   completionText: string;
@@ -630,6 +648,11 @@ const worker: ExportedHandler<Env> = {
       // Sync to Edge KV for zero-latency enforcement
       await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: keyRole, teamId }));
 
+      // Write Audit Log
+      try {
+          await writeAuditLog(env, tenantId, "key_created", "dashboard_user", keyPrefix, "SUCCESS", { name: keyName, role: keyRole, team_id: teamId });
+      } catch (e) { console.error("Audit log error:", e); }
+
       // Send the full token to the user exactly once
       return Response.json({ ...(result as any), token: rawToken }, { status: 200, headers: corsHeaders(env) });
     }
@@ -657,6 +680,12 @@ const worker: ExportedHandler<Env> = {
           body: JSON.stringify({ p_tenant_id: tenantId, p_key_prefix: body.key_prefix })
         });
       }
+
+      // Write Audit Log
+      try {
+          await writeAuditLog(env, tenantId, "key_revoked", "dashboard_user", body.key_prefix, "SUCCESS");
+      } catch (e) { console.error("Audit log error:", e); }
+
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -665,10 +694,22 @@ const worker: ExportedHandler<Env> = {
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      const result = env.SUPABASE_URL
-        ? await callRpc(env, "get_audit_logs", tenantId)
-        : [];
-      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
+      const result = [];
+      const prefix = `audit:${tenantId}:`;
+      const listRes = await env.KV.list({ prefix, limit: 100 });
+      for (const key of listRes.keys) {
+        const val = await env.KV.get(key.name);
+        if (val) {
+          try {
+            result.push(JSON.parse(val));
+          } catch(e){}
+        }
+      }
+      
+      // Sort newest first
+      result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+
+      return Response.json(result, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && pathname === "/v1/payments/public-key") {
@@ -1107,6 +1148,11 @@ const worker: ExportedHandler<Env> = {
       // Invalidate rules cache
       rulesCache.delete(tenantId);
 
+      // Write Audit Log
+      try {
+          await writeAuditLog(env, tenantId, "policy_created", "dashboard_user", name, "SUCCESS", { condition, action });
+      } catch (e) { console.error("Audit log error:", e); }
+
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1135,6 +1181,12 @@ const worker: ExportedHandler<Env> = {
       if (!deleteResult) return jsonError(500, "Failed to delete rule");
 
       rulesCache.delete(tenantId);
+
+      // Write Audit Log
+      try {
+          await writeAuditLog(env, tenantId, "policy_deleted", "dashboard_user", `rule_${parsedRuleId}`, "SUCCESS");
+      } catch (e) { console.error("Audit log error:", e); }
+
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1994,7 +2046,25 @@ const worker: ExportedHandler<Env> = {
       const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${streamSessionId}`);
       const doStub = env.SESSION_TRACKER.get(doId);
       try {
-        streamCumulativeTokens = await doStub.incrementTokens(0);
+        const trackerResponse = await doStub.incrementTokensAndUsd(0, 0);
+        streamCumulativeTokens = trackerResponse.tokens;
+        if (trackerResponse.runaway_detected) {
+            // Write explicit audit log before rejecting
+            try {
+                await writeAuditLog(
+                    env, 
+                    tenantId, 
+                    "anomaly_detected", 
+                    "system", 
+                    streamSessionId, 
+                    "BLOCKED", 
+                    { reason: "Agent exceeded 50 requests in a single session", team: ruleCtx.team }
+                );
+            } catch (e) {
+                console.error("Audit log error:", e);
+            }
+            return jsonError(429, `runaway_loop_detected: Agent exceeded maximum iteration threshold.`);
+        }
       } catch {
         if (authResult.fallbackPolicy === "fail_closed") {
           return jsonError(402, `Session check failed due to system timeout. Hard stop active. (Policy: fail_closed)`);

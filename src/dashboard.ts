@@ -271,7 +271,14 @@ export const dashboardHtml = `<!DOCTYPE html>
                 </div>
                 <div class="mb-4">
                     <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Match Model (Optional)</label>
-                    <input type="text" id="newPolicyModel" placeholder="e.g. gpt-4-turbo" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
+                    <select id="newPolicyModel" class="w-full bg-[var(--surface)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright); background: rgba(0,0,0,0.2);">
+                        <option value="">Any Model (Apply to all)</option>
+                        <option value="gpt-4o">gpt-4o</option>
+                        <option value="gpt-4-turbo">gpt-4-turbo</option>
+                        <option value="claude-3-5-sonnet-20240620">claude-3-5-sonnet</option>
+                        <option value="claude-3-opus-20240229">claude-3-opus</option>
+                        <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+                    </select>
                 </div>
                 <div class="mb-6">
                     <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Action</label>
@@ -1365,13 +1372,15 @@ export const dashboardHtml = `<!DOCTYPE html>
             const logs = Array.isArray(data) ? data : [];
             const tbody = document.getElementById('auditBody');
             if (logs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-8" style="color:var(--text-muted);">No audit logs found</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">No audit logs found</td></tr>';
                 return;
             }
             tbody.innerHTML = logs.map(l => '<tr>'
-                + '<td><span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[rgba(255,255,255,0.05)] border border-[var(--border)]">' + esc(l.action) + '</span></td>'
-                + '<td><pre class="text-[10px] text-[var(--text-dim)] m-0 p-0 bg-transparent border-0 font-mono">' + JSON.stringify(l.details, null, 2) + '</pre></td>'
-                + '<td><span class="text-xs text-[var(--text-muted)]">' + new Date(l.created_at).toLocaleString() + '</span></td>'
+                + '<td class="text-xs font-mono" style="color:var(--text-muted);">' + new Date(l.timestamp).toLocaleString() + '</td>'
+                + '<td><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--surface-2)]">' + esc(l.action) + '</span></td>'
+                + '<td class="text-xs font-mono">' + esc(l.actor || "system") + '</td>'
+                + '<td class="text-xs font-mono">' + esc(l.resource || "-") + '</td>'
+                + '<td class="text-xs" style="color:var(--text-muted);">' + (l.metadata ? JSON.stringify(l.metadata) : "") + '</td>'
                 + '</tr>').join('');
         });
     }
