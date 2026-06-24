@@ -118,6 +118,7 @@ const ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com";
 const GROQ_DEFAULT_BASE_URL = "https://api.groq.com/openai";
 const XAI_DEFAULT_BASE_URL = "https://api.x.ai";
 const GEMINI_DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
+const XIAOMI_DEFAULT_BASE_URL = "https://api.mimo.ai/v1";
 const DEFAULT_ANTHROPIC_VERSION = "2023-06-01";
 const DEFAULT_LOG_WRITE_TIMEOUT_MS = 1500;
 
@@ -2327,7 +2328,7 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   const rest = url.pathname.slice(prefix.length);
   const [providerSegment, ...pathParts] = rest.split("/").filter(Boolean);
 
-  const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock"]);
+  const allowedProviders: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock", "xiaomi"]);
   if (!allowedProviders.has(providerSegment)) {
     return null;
   }
@@ -2356,6 +2357,7 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   } else if (provider === "anthropic") baseUrl = env.ANTHROPIC_BASE_URL || ANTHROPIC_DEFAULT_BASE_URL;
   else if (provider === "groq") baseUrl = GROQ_DEFAULT_BASE_URL;
   else if (provider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
+  else if (provider === "xiaomi") baseUrl = XIAOMI_DEFAULT_BASE_URL;
   else if (provider === "gemini") {
     baseUrl = GEMINI_DEFAULT_BASE_URL;
     let finalParts = [...pathParts];
@@ -3677,6 +3679,7 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
     gemini: "openai",
     azure: "openai",
     bedrock: "openai",
+    xiaomi: "openai",
   };
   const fallbackProvider = fallbackMap[route.provider];
 
@@ -3693,6 +3696,7 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
     groq: env.FALLBACK_GROQ_API_KEY || env.FALLBACK_OPENAI_API_KEY,
     xai: env.FALLBACK_XAI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
     gemini: env.FALLBACK_GEMINI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
+    xiaomi: env.FALLBACK_XIAOMI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
     azure: env.FALLBACK_OPENAI_API_KEY,
     bedrock: env.FALLBACK_OPENAI_API_KEY,
   };
@@ -3704,6 +3708,7 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
   else if (fallbackProvider === "groq") baseUrl = GROQ_DEFAULT_BASE_URL;
   else if (fallbackProvider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
   else if (fallbackProvider === "gemini") baseUrl = GEMINI_DEFAULT_BASE_URL;
+  else if (fallbackProvider === "xiaomi") baseUrl = XIAOMI_DEFAULT_BASE_URL;
   else if (fallbackProvider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
 
   const upstreamUrl = new URL(`${baseUrl.replace(/\/+$/, "")}${route.upstreamPath}`);

@@ -1,4 +1,4 @@
-export type Provider = "openai" | "anthropic" | "groq" | "xai" | "gemini" | "azure" | "bedrock";
+export type Provider = "openai" | "anthropic" | "groq" | "xai" | "gemini" | "azure" | "bedrock" | "xiaomi";
 
 export interface Env {
   SESSION_TRACKER: DurableObjectNamespace<import("./session_do").SessionTracker>;
@@ -14,6 +14,7 @@ export interface Env {
   GROQ_API_KEY?: string;
   XAI_API_KEY?: string;
   GEMINI_API_KEY?: string;
+  XIAOMI_API_KEY?: string;
   AZURE_OPENAI_API_KEY?: string;
   AWS_ACCESS_KEY_ID?: string;
   AWS_SECRET_ACCESS_KEY?: string;
@@ -31,6 +32,7 @@ export interface Env {
   STRIPE_WEBHOOK_SECRET?: string;
   TELEMETRY_QUEUE?: Queue<any>;
   FALLBACK_OPENAI_API_KEY?: string;
+  FALLBACK_XIAOMI_API_KEY?: string;
   FALLBACK_ANTHROPIC_API_KEY?: string;
   FALLBACK_GROQ_API_KEY?: string;
   FALLBACK_XAI_API_KEY?: string;

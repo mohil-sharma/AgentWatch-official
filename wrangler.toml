@@ -12,11 +12,13 @@ assets = { directory = "./assets", binding = "ASSETS", run_worker_first = true }
 # - SUPABASE_SERVICE_ROLE_KEY
 # - RESEND_API_KEY
 # - TENANT_TOKEN_MAP
+# - XIAOMI_API_KEY
 # - AZURE_OPENAI_API_KEY
 # - AWS_ACCESS_KEY_ID
 # - AWS_SECRET_ACCESS_KEY
 # - FALLBACK_OPENAI_API_KEY (used as feature toggle for provider failover routing)
 # - FALLBACK_ANTHROPIC_API_KEY
+# - FALLBACK_XIAOMI_API_KEY
 
 [triggers]
 crons = ["0 8 * * 1"]

@@ -30,6 +30,14 @@ export const PRICING_MAP: Record<string, ModelPricing> = {
   "gemini-1.5-flash-latest": { prompt: 0.075, completion: 0.30 },
   "gemini-1.0-pro": { prompt: 0.50, completion: 1.50 },
   
+  // Xiaomi / Mimo Models (Placeholder pricing: $1.00 prompt / $2.00 completion)
+  "mimo-v2-flash": { prompt: 1.00, completion: 2.00 },
+  "mimo-v2-omni": { prompt: 1.00, completion: 2.00 },
+  "mimo-v2-pro": { prompt: 1.00, completion: 2.00 },
+  "mimo-v2.5": { prompt: 1.00, completion: 2.00 },
+  "mimo-v2.5-pro": { prompt: 1.00, completion: 2.00 },
+  "mimo-v2.5-pro-ultraspeed": { prompt: 1.00, completion: 2.00 },
+  
   // Default fallback if unknown (blended $3.00/1M rate)
   "default": { prompt: 1.00, completion: 3.00 }
 };
