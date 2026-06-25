@@ -252,11 +252,11 @@ describe("Worker Configuration", () => {
     expect(res.status).toBe(500);
   });
 
-  it("should return 500 when TENANT_TOKEN_MAP is invalid JSON", async () => {
+  it("should return 401 when TENANT_TOKEN_MAP is invalid JSON", async () => {
     const env2 = makeEnv({ TENANT_TOKEN_MAP: "not valid json" });
     const req = makeRequest("GET", "/v1/budget-check?session_id=s1&limit_usd=1", { token: "aw_test_token_1" });
     const res = await worker.fetch(req, env2, ctx);
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(401);
   });
 
   it("should return 500 when TENANT_TOKEN_MAP is empty", async () => {

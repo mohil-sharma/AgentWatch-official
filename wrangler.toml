@@ -20,6 +20,7 @@ routes = [
 # - AZURE_OPENAI_API_KEY
 # - AWS_ACCESS_KEY_ID
 # - AWS_SECRET_ACCESS_KEY
+# - AWS_REGION
 # - FALLBACK_OPENAI_API_KEY (used as feature toggle for provider failover routing)
 # - FALLBACK_ANTHROPIC_API_KEY
 # - FALLBACK_XIAOMI_API_KEY

@@ -2631,7 +2631,7 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
   // Fall back to static TENANT_TOKEN_MAP
   const tenantTokens = getTenantTokens(env);
   if (!tenantTokens) {
-    return kvResult ? null : "CONFIG_ERROR";
+    return null; // KV lookup was primary; TENANT_TOKEN_MAP is optional
   }
 
   const tenantId = constantTimeLookup(awToken, tenantTokens);
