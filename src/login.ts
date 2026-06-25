@@ -205,12 +205,6 @@ export const loginHtml = `<!DOCTYPE html>
     </div>
 
     <script>
-    // Check if already logged in
-    const existingKey = localStorage.getItem('agentwatch_key');
-    if (existingKey) {
-        window.location.href = '/v1/dashboard';
-    }
-
     let isSignup = false;
 
     function toggleAuthMode(e) {
