@@ -143,4 +143,30 @@ describe("Dashboard API", () => {
       expect(res.status).toBe(200);
     });
   });
+
+  describe("Analytics volume", () => {
+    it("should return 401 without auth", async () => {
+      const req = makeRequest("GET", "/v1/dashboard/analytics/volume");
+      const res = await worker.fetch(req, env, ctx);
+      expect(res.status).toBe(401);
+    });
+
+    it("should return 200 with hourly data", async () => {
+      const req = makeRequest("GET", "/v1/dashboard/analytics/volume", { token: "aw_test_token_1" });
+      const res = await worker.fetch(req, env, ctx);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toHaveProperty("hourly");
+      expect(Array.isArray(body.hourly)).toBe(true);
+    });
+
+    it("should return mock data when Supabase is not configured", async () => {
+      const noSupabaseEnv = makeEnv({ SUPABASE_URL: undefined });
+      const req = makeRequest("GET", "/v1/dashboard/analytics/volume", { token: "aw_test_token_1" });
+      const res = await worker.fetch(req, noSupabaseEnv, ctx);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.hourly.length).toBe(24);
+    });
+  });
 });

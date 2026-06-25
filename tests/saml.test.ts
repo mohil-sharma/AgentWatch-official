@@ -179,6 +179,31 @@ describe("Tenant mapping", () => {
     expect(mapSubjectToTenant("anyone@example.com", config)).toBe("tenant_fixed");
     expect(mapSubjectToTenant("different@example.com", config)).toBe("tenant_fixed");
   });
+
+  it("maps email domain to tenant via tenant_domain_map", () => {
+    const config = makeSamlConfig({
+      tenant_id: "default_tenant",
+      tenant_domain_map: { "acme.com": "tenant_acme", "globex.com": "tenant_globex" },
+    });
+    expect(mapSubjectToTenant("user@acme.com", config)).toBe("tenant_acme");
+    expect(mapSubjectToTenant("admin@globex.com", config)).toBe("tenant_globex");
+  });
+
+  it("falls back to tenant_id for unmapped domains", () => {
+    const config = makeSamlConfig({
+      tenant_id: "default_tenant",
+      tenant_domain_map: { "acme.com": "tenant_acme" },
+    });
+    expect(mapSubjectToTenant("user@unknown.com", config)).toBe("default_tenant");
+  });
+
+  it("falls back to tenant_id for subjects without @", () => {
+    const config = makeSamlConfig({
+      tenant_id: "default_tenant",
+      tenant_domain_map: { "acme.com": "tenant_acme" },
+    });
+    expect(mapSubjectToTenant("no-email-subject", config)).toBe("default_tenant");
+  });
 });
 
 describe("SSO Response HTML", () => {

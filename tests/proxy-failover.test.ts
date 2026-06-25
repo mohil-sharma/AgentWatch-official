@@ -311,4 +311,124 @@ describe("Provider Proxy & Failover", () => {
       }
     });
   });
+
+  describe("Data residency header routing", () => {
+    it("should use EU endpoint when x-agentwatch-residency: eu header is set", async () => {
+      let upstreamUrl = "";
+      vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        const urlStr = typeof url === "string" ? url : (url.url || url.toString());
+        if (urlStr.includes("supabase.co")) {
+          return new Response(JSON.stringify([{}]), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        if (urlStr.includes("openai.com") || urlStr.includes("anthropic.com")) {
+          upstreamUrl = urlStr;
+        }
+        return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }));
+
+      const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
+        method: "POST",
+        token: "aw_test_token_1:sk-fake-key",
+        headers: {
+          "Content-Type": "application/json",
+          "x-agentwatch-residency": "eu",
+        },
+        body: JSON.stringify({ model: "gpt-4o", messages: [{ role: "user", content: "Hi" }] }),
+      });
+      await worker.fetch(req, env, ctx);
+      expect(upstreamUrl).toContain("eu.api.openai.com");
+    });
+
+    it("should use default endpoint when x-agentwatch-residency: global", async () => {
+      let upstreamUrl = "";
+      vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        const urlStr = typeof url === "string" ? url : (url.url || url.toString());
+        if (urlStr.includes("supabase.co")) {
+          return new Response(JSON.stringify([{}]), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        if (urlStr.includes("openai.com") || urlStr.includes("anthropic.com")) {
+          upstreamUrl = urlStr;
+        }
+        return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }));
+
+      const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
+        method: "POST",
+        token: "aw_test_token_1:sk-fake-key",
+        headers: {
+          "Content-Type": "application/json",
+          "x-agentwatch-residency": "global",
+        },
+        body: JSON.stringify({ model: "gpt-4o", messages: [{ role: "user", content: "Hi" }] }),
+      });
+      await worker.fetch(req, env, ctx);
+      expect(upstreamUrl).toContain("api.openai.com");
+      expect(upstreamUrl).not.toContain("eu.api.openai.com");
+    });
+  });
+
+  describe("Expanded failover providers", () => {
+    it("should failover from Anthropic to OpenAI on 429", async () => {
+      let callCount = 0;
+      vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        const urlStr = typeof url === "string" ? url : (url.url || url.toString());
+        if (urlStr.includes("supabase.co")) {
+          return new Response(JSON.stringify([{}]), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        callCount++;
+        if (urlStr.includes("anthropic.com") && callCount === 1) {
+          return new Response("rate limited", { status: 429 });
+        }
+        return new Response(JSON.stringify({ content: [{ text: "ok" }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }));
+
+      const req = makeRequest("POST", "/v1/proxy/anthropic/v1/messages", {
+        method: "POST",
+        token: "aw_test_token_1:sk-fake-anthropic-key",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "claude-sonnet-4-6", max_tokens: 10, messages: [{ role: "user", content: "Hi" }] }),
+      });
+      const res = await worker.fetch(req, env, ctx);
+      expect(res.status).toBe(200);
+      // At least 2 calls: primary (429) + fallback
+      expect(callCount).toBeGreaterThanOrEqual(2);
+    });
+
+    it("should failover from Groq to OpenAI on 500", async () => {
+      let callCount = 0;
+      vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        const urlStr = typeof url === "string" ? url : (url.url || url.toString());
+        if (urlStr.includes("supabase.co")) {
+          return new Response(JSON.stringify([{}]), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        callCount++;
+        if (urlStr.includes("groq.com") && callCount === 1) {
+          return new Response("server error", { status: 500 });
+        }
+        return new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }));
+
+      const req = makeRequest("POST", "/v1/proxy/groq/v1/chat/completions", {
+        method: "POST",
+        token: "aw_test_token_1:sk-fake-groq-key",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ model: "llama-3.3-70b", messages: [{ role: "user", content: "Hi" }] }),
+      });
+      const res = await worker.fetch(req, env, ctx);
+      expect(res.status).toBe(200);
+      expect(callCount).toBeGreaterThanOrEqual(2);
+    });
+  });
 });

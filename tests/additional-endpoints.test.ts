@@ -251,3 +251,66 @@ async function call(path: string, opts: { method?: string; token?: string; body?
   const req = makeRequest(opts.method || "GET", path, { token: opts.token, body: opts.body, headers: opts.headers });
   return worker.fetch(req, env, ctx);
 }
+
+describe("Newsletter endpoint", () => {
+  it("should subscribe with valid email", async () => {
+    const res = await call("/v1/newsletter/subscribe", {
+      method: "POST",
+      body: { email: "subscriber@test.com" },
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.success).toBe(true);
+  });
+
+  it("should return 400 for invalid email", async () => {
+    const res = await call("/v1/newsletter/subscribe", {
+      method: "POST",
+      body: { email: "not-an-email" },
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("should return 400 for missing email", async () => {
+    const res = await call("/v1/newsletter/subscribe", {
+      method: "POST",
+      body: {},
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("should store subscriber in KV", async () => {
+    await call("/v1/newsletter/subscribe", {
+      method: "POST",
+      body: { email: "kv-test@test.com" },
+    });
+    const stored = await env.KV.get("newsletter:kv-test@test.com");
+    expect(stored).not.toBeNull();
+    const data = JSON.parse(stored!);
+    expect(data.email).toBe("kv-test@test.com");
+    expect(data.subscribedAt).toBeDefined();
+  });
+});
+
+describe("Onboarding page", () => {
+  it("should return 200 with HTML content", async () => {
+    const res = await call("/onboarding");
+    expect(res.status).toBe(200);
+    const contentType = res.headers.get("content-type");
+    expect(contentType).toContain("text/html");
+  });
+
+  it("should contain onboarding steps", async () => {
+    const res = await call("/onboarding");
+    const html = await res.text();
+    expect(html).toContain("Your API Key");
+    expect(html).toContain("Configure Your App");
+    expect(html).toContain("Test Your Integration");
+  });
+
+  it("should accept key query parameter", async () => {
+    const res = await call("/onboarding?key=aw_test_123");
+    const html = await res.text();
+    expect(html).toContain("aw_test_123");
+  });
+});
