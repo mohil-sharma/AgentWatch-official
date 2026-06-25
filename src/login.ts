@@ -283,9 +283,15 @@ export const loginHtml = `<!DOCTYPE html>
 
             const data = await resp.json();
             
-            // Success — store key and redirect to onboarding
+            // Store key and redirect based on action
             localStorage.setItem('agentwatch_key', data.rawToken);
-            window.location.href = '/onboarding?key=' + encodeURIComponent(data.rawToken);
+            if (isSignup) {
+                // New user — go to onboarding (first time only)
+                window.location.href = '/onboarding?key=' + encodeURIComponent(data.rawToken);
+            } else {
+                // Existing user — go straight to dashboard
+                window.location.href = '/v1/dashboard';
+            }
 
         } catch (err) {
             errorEl.textContent = 'Network error. Check your connection.';
