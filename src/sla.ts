@@ -27,6 +27,7 @@ export interface SlaIncident {
 
 export interface LatencyMetrics {
   avgMs: number;
+  p50Ms: number;
   p99Ms: number;
   maxMs: number;
 }
@@ -62,7 +63,7 @@ export function getSlaConfig(plan: string): SlaConfig {
 export function calculateUptime(records: UptimeRecord[]): { uptimePct: number; latency: LatencyMetrics; totalChecks: number; upChecks: number; downChecks: number; degradedChecks: number } {
   const totalChecks = records.length;
   if (totalChecks === 0) {
-    return { uptimePct: 100, latency: { avgMs: 0, p99Ms: 0, maxMs: 0 }, totalChecks: 0, upChecks: 0, downChecks: 0, degradedChecks: 0 };
+    return { uptimePct: 100, latency: { avgMs: 0, p50Ms: 0, p99Ms: 0, maxMs: 0 }, totalChecks: 0, upChecks: 0, downChecks: 0, degradedChecks: 0 };
   }
 
   const upChecks = records.filter(r => r.status === "up").length;
@@ -74,11 +75,13 @@ export function calculateUptime(records: UptimeRecord[]): { uptimePct: number; l
   const latencies = records.map(r => r.latencyMs).sort((a, b) => a - b);
   const sum = latencies.reduce((s, l) => s + l, 0);
   const avgMs = sum / latencies.length;
+  const p50Index = Math.max(0, Math.floor(latencies.length * 0.5));
+  const p50Ms = latencies[p50Index] || 0;
   const p99Index = Math.max(0, Math.ceil(latencies.length * 0.99) - 1);
   const p99Ms = latencies[p99Index] || 0;
   const maxMs = latencies[latencies.length - 1] || 0;
 
-  return { uptimePct, latency: { avgMs, p99Ms, maxMs }, totalChecks, upChecks, downChecks, degradedChecks };
+  return { uptimePct, latency: { avgMs, p50Ms, p99Ms, maxMs }, totalChecks, upChecks, downChecks, degradedChecks };
 }
 
 export function detectIncidents(records: UptimeRecord[]): SlaIncident[] {

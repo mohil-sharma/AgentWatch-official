@@ -89,7 +89,7 @@ For exact prompt matches, AgentWatch caches upstream LLM responses directly at t
 AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, Gemini, Xiaomi (MiMo), Mistral, and Cohere. If an upstream provider experiences an outage or returns a 5xx server error, AgentWatch can automatically reroute the payload to a designated fallback model (e.g., falling back from `gpt-5.5` to `claude-sonnet-4.6`) seamlessly, without the client application knowing the difference.
 
 ### 6.6. SLA Monitoring & Reporting
-AgentWatch tracks uptime, latency percentiles, and error rates across all proxied requests. The `/v1/dashboard/sla` endpoint provides real-time SLA reports including p50/p95/p99 latency distributions, availability metrics, and incident history for compliance and enterprise reporting.
+AgentWatch tracks uptime, latency percentiles, and error rates across all proxied requests. The `/v1/dashboard/sla` endpoint provides real-time SLA reports including avg/p50/p99 latency, availability metrics, and incident history for compliance and enterprise reporting.
 
 ---
 
@@ -204,7 +204,7 @@ Control proxy behavior per-request by appending headers to your HTTP client:
 
 ## 11. Roadmap
 
+- **Implemented:** Streaming budget enforcement (terminates streams mid-generation when budget is exceeded).
 - **Q3 2026:** Native integration with LangChain and LlamaIndex telemetry formats.
 - **Q4 2026:** Advanced semantic caching (fuzzy matching for similar prompts).
-- **Q1 2027:** Streaming budget enforcement (terminating streams mid-generation if the budget is hit).
 - **Q2 2027:** SOC2 Type II Certification and full HIPAA compliance mode.

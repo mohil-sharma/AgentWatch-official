@@ -15,6 +15,8 @@ export interface SamlConfig {
   sp_acs_url: string;
   name_id_format: string;
   enabled: boolean;
+  tenant_claim?: string;
+  tenant_domain_map?: Record<string, string>;
 }
 
 export interface AuthEvent {
@@ -106,10 +108,17 @@ export function parseSamlResponse(
 }
 
 export function mapSubjectToTenant(subject: string, config: SamlConfig): string | null {
-  // In production, this would check the NameID against a tenant user mapping table.
-  // For now, the subject IS the tenant identifier for SSO-enabled tenants.
-  // This means SSO tenants use their email as the tenant_id, which is a simplification.
-  // A production system would have a separate user/tenant mapping table.
+  // If domain map is configured, match by email domain
+  if (config.tenant_domain_map && subject.includes("@")) {
+    const domain = subject.split("@")[1].toLowerCase();
+    const mappedTenant = config.tenant_domain_map[domain];
+    if (mappedTenant) return mappedTenant;
+  }
+
+  // If subject matches the configured tenant_id directly, return it
+  if (subject === config.tenant_id) return config.tenant_id;
+
+  // If no mapping matches, fall back to configured tenant_id for SSO-enabled tenants
   return config.tenant_id;
 }
 

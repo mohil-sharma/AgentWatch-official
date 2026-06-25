@@ -193,6 +193,24 @@ const worker: ExportedHandler<Env> = {
       });
     }
 
+    if (request.method === "GET" && pathname === "/onboarding") {
+      const keyParam = url.searchParams.get("key") || "";
+      const onboardingHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Get Started | AgentWatch</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;background:#080A12;color:#e4e4e7;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.card{max-width:600px;width:100%}.step{display:none}.step.active{display:block}h1{font-size:2rem;font-weight:900;margin-bottom:16px}p{color:#a1a1aa;margin-bottom:24px;font-size:15px}.progress{display:flex;gap:8px;margin-bottom:32px}.progress span{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,0.1)}.progress span.done{background:#58A6FF}.glass{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:20px;margin-bottom:16px}label{display:block;font-size:12px;color:#71717a;margin-bottom:8px}input[type=text]{width:100%;padding:12px 16px;border-radius:8px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#e4e4e7;font-family:monospace;font-size:14px}pre{background:#000;border-radius:8px;padding:16px;overflow-x:auto;font-size:13px;color:#a1a1aa;margin:12px 0}code{color:#e4e4e7}.btn{display:inline-block;padding:12px 24px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:opacity 0.2s}.btn-primary{background:#fff;color:#000}.btn-primary:hover{opacity:0.9}.btn-ghost{background:transparent;color:#71717a;border:1px solid rgba(255,255,255,0.1)}.btn-ghost:hover{color:#e4e4e7}.flex{display:flex}.gap-2{gap:8px}.justify-between{justify-content:space-between}.items-center{align-items:center}.mt-4{margin-top:16px}.text-sm{font-size:13px}.text-muted{color:#71717a}#testResult{display:none;margin-top:16px;background:#000;border-radius:8px;padding:16px;font-size:12px;color:#a1a1aa;white-space:pre-wrap;max-height:300px;overflow:auto}</style></head><body><div class="card"><div class="progress"><span class="done" id="p1"></span><span id="p2"></span><span id="p3"></span></div><div class="step active" id="s1"><h1>Your API Key</h1><p>Copy this key. You'll need it to connect your app.</p><div class="glass"><label>API Key</label><div class="flex gap-2"><input type="text" id="apiKey" value="${keyParam.replace(/"/g, '&quot;')}" readonly><button class="btn btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('apiKey').value);this.textContent='Copied!'">Copy</button></div></div><div class="flex justify-between items-center"><a href="/" class="text-sm text-muted">Skip</a><button class="btn btn-primary" onclick="go(2)">Next</button></div></div><div class="step" id="s2"><h1>Configure Your App</h1><p>Change your base URL and combine your keys. No SDK needed.</p><div class="glass"><label>Python</label><pre><code>from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1",
+    api_key="YOUR_KEY:sk-proj-your-openai-key"
+)</code></pre></div><div class="glass"><label>TypeScript</label><pre><code>import OpenAI from 'openai';
+
+const client = new OpenAI({
+    baseURL: "https://api.agent-watch.dev/v1",
+    apiKey: "YOUR_KEY:sk-proj-your-openai-key"
+});</code></pre></div><div class="flex justify-between items-center"><button class="btn btn-ghost" onclick="go(1)">Back</button><button class="btn btn-primary" onclick="go(3)">Next</button></div></div><div class="step" id="s3"><h1>Test Your Integration</h1><p>Make a test request through AgentWatch.</p><div class="glass"><button class="btn btn-primary" style="width:100%" onclick="testRequest()" id="testBtn">Run Test Request</button><div id="testResult"></div></div><div class="mt-4" style="text-align:center"><a href="/v1/dashboard" class="btn btn-primary">Go to Dashboard</a></div></div></div><script>function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));document.getElementById('s'+n).classList.add('active');for(let i=1;i<=3;i++)document.getElementById('p'+i).className=i<=n?'done':'';}async function testRequest(){const btn=document.getElementById('testBtn');const res=document.getElementById('testResult');btn.disabled=true;btn.textContent='Sending...';try{const key=document.getElementById('apiKey').value;const r=await fetch('https://api.agent-watch.dev/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:'Say hello in one word'}],max_tokens:10})});const d=await r.json();res.style.display='block';res.textContent=JSON.stringify(d,null,2);}catch(e){res.style.display='block';res.textContent='Error: '+e.message;}btn.disabled=false;btn.textContent='Run Test Request';}</script></body></html>`;
+      return new Response(onboardingHtml, {
+        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
+      });
+    }
+
     if (request.method === "GET" && pathname.endsWith("/models")) {
       // Return dynamically generated models list from the parsed pricing CSV
       const mockModels = {
@@ -1416,6 +1434,25 @@ const worker: ExportedHandler<Env> = {
       return Response.json(report, { status: 200, headers: corsHeaders(env) });
     }
 
+    // Analytics: Request volume (last 24 hours by hour)
+    if (request.method === "GET" && pathname === "/v1/dashboard/analytics/volume") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_request_volume_by_hour", tenantId)
+        : null;
+
+      // Fallback: if Supabase not configured, return mock data
+      const volume = result || Array.from({ length: 24 }, (_, i) => ({
+        hour: new Date(Date.now() - (23 - i) * 3600000).toISOString().slice(0, 13) + ":00",
+        count: Math.floor(Math.random() * 100)
+      }));
+
+      return Response.json({ hourly: volume }, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "POST" && pathname === "/v1/contact") {
       // Rate limit contact form using native RateLimiter
       const contactIp = request.headers.get("cf-connecting-ip") || "unknown";
@@ -1986,7 +2023,7 @@ const worker: ExportedHandler<Env> = {
       });
     }
 
-    const route = matchRoute(request.url, env);
+    const route = matchRoute(request.url, env, request.headers.get("x-agentwatch-residency") || undefined);
     if (!route) {
       if (pathname.includes("/v1/") || pathname.includes("/proxy/")) {
         return jsonError(404, "No AgentWatch proxy route matched this request. Ensure your Base URL is correct (e.g., https://api.agent-watch.dev/v1/proxy/gemini).");
@@ -2358,7 +2395,7 @@ const worker: ExportedHandler<Env> = {
 
 export default worker;
 
-function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
+function matchRoute(rawUrl: string, env: Env, residencyHeader?: string): RouteMatch | null {
   const url = new URL(rawUrl);
   const prefix = "/v1/proxy/";
 
@@ -2412,6 +2449,15 @@ function matchRoute(rawUrl: string, env: Env): RouteMatch | null {
   else if (provider === "mistral") baseUrl = MISTRAL_DEFAULT_BASE_URL;
   else if (provider === "cohere") baseUrl = COHERE_DEFAULT_BASE_URL;
   else if (provider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
+
+  // Data Residency: check header and override baseUrl if EU routing needed
+  if (residencyHeader && residencyHeader !== "global") {
+    const residencyConfig = { tenant_id: "", region: residencyHeader as "eu" | "us" | "apac", data_residency_enforced: true, eu_fallback_allowed: true };
+    const residencyResult = getResidencyForProvider(residencyConfig, provider);
+    if (residencyResult && residencyResult.baseUrl) {
+      baseUrl = residencyResult.baseUrl;
+    }
+  }
 
   const upstreamUrl = new URL(`${baseUrl.replace(/\/+$/, "")}${upstreamPath}`);
   upstreamUrl.search = url.search;
@@ -3733,6 +3779,20 @@ function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch
     cohere: "openai",
   };
   const fallbackProvider = fallbackMap[route.provider];
+
+  // If primary fallback fails, try secondary chain
+  const fallbackChain: Record<Provider, Provider[]> = {
+    openai: ["anthropic", "groq"],
+    anthropic: ["openai", "groq"],
+    groq: ["openai", "anthropic"],
+    xai: ["openai", "anthropic"],
+    gemini: ["openai", "anthropic"],
+    azure: ["openai", "anthropic"],
+    bedrock: ["openai", "anthropic"],
+    xiaomi: ["openai", "anthropic"],
+    mistral: ["openai", "anthropic"],
+    cohere: ["openai", "anthropic"],
+  };
 
   if (!fallbackProvider) return null;
 

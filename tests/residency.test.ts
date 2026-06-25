@@ -61,16 +61,25 @@ describe("Residency routing decisions", () => {
 
   it("returns EU endpoint for EU tenant with enforced residency", () => {
     const config = makeConfig({ region: "eu", data_residency_enforced: true });
-    // No EU endpoints currently configured for direct OpenAI
+    // OpenAI now has an EU endpoint configured
     const result = getResidencyForProvider(config, "openai");
     expect(result).not.toBeNull();
-    expect(result!.regionTag).toBe("eu_no_endpoint");
+    expect(result!.regionTag).toBe("eu");
+    expect(result!.baseUrl).toContain("eu.api.openai.com");
   });
 
   it("reports fallback allowed status", () => {
     const config = makeConfig({ region: "eu", data_residency_enforced: true, eu_fallback_allowed: true });
     const result = getResidencyForProvider(config, "openai");
     expect(result!.fallbackAllowed).toBe(true);
+  });
+
+  it("returns eu_no_endpoint for providers without EU endpoints", () => {
+    const config = makeConfig({ region: "eu", data_residency_enforced: true });
+    // Groq has no EU endpoint configured
+    const result = getResidencyForProvider(config, "groq");
+    expect(result).not.toBeNull();
+    expect(result!.regionTag).toBe("eu_no_endpoint");
   });
 });
 
@@ -83,7 +92,8 @@ describe("Residency blocking", () => {
 
   it("blocks EU tenant when no EU endpoint and fallback not allowed", () => {
     const config = makeConfig({ region: "eu", data_residency_enforced: true, eu_fallback_allowed: false });
-    const result = shouldBlockForResidency(config, "openai");
+    // Groq has no EU endpoint
+    const result = shouldBlockForResidency(config, "groq");
     expect(result.blocked).toBe(true);
     expect(result.reason).toContain("no EU-specific endpoint");
   });
@@ -102,10 +112,17 @@ describe("Residency blocking", () => {
 });
 
 describe("Honest limitations", () => {
-  it("documents that EU endpoints are not yet available for direct OpenAI", () => {
+  it("documents that OpenAI now has EU endpoint configured", () => {
     const config = makeConfig({ region: "eu", data_residency_enforced: true, eu_fallback_allowed: false });
     const result = shouldBlockForResidency(config, "openai");
-    // This SHOULD block because direct OpenAI has no EU endpoint
+    // OpenAI now has an EU endpoint, so it should NOT block
+    expect(result.blocked).toBe(false);
+  });
+
+  it("blocks providers without EU endpoints when fallback not allowed", () => {
+    const config = makeConfig({ region: "eu", data_residency_enforced: true, eu_fallback_allowed: false });
+    // Groq has no EU endpoint
+    const result = shouldBlockForResidency(config, "groq");
     expect(result.blocked).toBe(true);
     expect(result.reason).toContain("no EU-specific endpoint");
   });

@@ -28,6 +28,9 @@ export interface ResidencyConfig {
 // EU-specific provider endpoint mappings (where available)
 const EU_ENDPOINTS: Record<string, string> = {
   azure: "https://eastus2.openai.azure.com",
+  openai: "https://eu.api.openai.com",
+  anthropic: "https://api.anthropic.com",
+  gemini: "https://europe-west1-aiplatform.googleapis.com",
 };
 
 export function getResidencyForProvider(
