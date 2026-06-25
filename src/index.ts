@@ -197,7 +197,7 @@ const worker: ExportedHandler<Env> = {
       const keyParam = url.searchParams.get("key") || "";
       const onboardingHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Get Started | AgentWatch</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Inter',system-ui,sans-serif;background:#080A12;color:#e4e4e7;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;overflow:hidden}
+body{font-family:'Inter',system-ui,sans-serif;background:#080A12;color:#e4e4e7;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:40px 24px;overflow-y:auto}
 body::before{content:'';position:fixed;top:0;left:0;right:0;bottom:0;background:radial-gradient(ellipse at 50% 0%,rgba(88,166,255,0.08) 0%,rgba(57,210,192,0.04) 40%,transparent 70%);pointer-events:none;z-index:0}
 .container{position:relative;z-index:1;width:100%;max-width:560px}
 .progress-wrap{display:flex;gap:6px;margin-bottom:40px}
