@@ -283,9 +283,9 @@ export const loginHtml = `<!DOCTYPE html>
 
             const data = await resp.json();
             
-            // Success — store key and redirect
+            // Success — store key and redirect to onboarding
             localStorage.setItem('agentwatch_key', data.rawToken);
-            window.location.href = '/v1/dashboard';
+            window.location.href = '/onboarding?key=' + encodeURIComponent(data.rawToken);
 
         } catch (err) {
             errorEl.textContent = 'Network error. Check your connection.';
