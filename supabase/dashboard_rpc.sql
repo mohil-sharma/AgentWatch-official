@@ -228,7 +228,7 @@ as $$
       count(*) as request_count,
       sum(prompt_tokens) as total_prompt_tokens,
       sum(completion_tokens) as total_completion_tokens,
-      avg(total_latency_ms) as avg_latency_ms,
+      avg(proxy_overhead_ms) as avg_latency_ms,
       sum(case when error is not null then 1 else 0 end) as error_count,
       sum(cost_usd) as estimated_cost_usd
     from priced_logs

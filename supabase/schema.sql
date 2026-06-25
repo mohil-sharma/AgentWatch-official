@@ -3,7 +3,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.llm_request_logs (
   id uuid primary key default gen_random_uuid(),
   tenant_id text not null,
-  provider text not null check (provider in ('openai', 'anthropic', 'groq', 'xai', 'gemini')),
+  provider text not null check (provider in ('openai', 'anthropic', 'groq', 'xai', 'gemini', 'azure', 'bedrock', 'xiaomi', 'mistral', 'cohere')),
   upstream_path text not null,
   model text,
   request_started_at timestamptz not null,
@@ -14,6 +14,7 @@ create table if not exists public.llm_request_logs (
   total_tokens integer generated always as (prompt_tokens + completion_tokens) stored,
   upstream_ttfb_ms integer check (upstream_ttfb_ms is null or upstream_ttfb_ms >= 0),
   total_latency_ms integer not null check (total_latency_ms >= 0),
+  proxy_overhead_ms integer not null default 0,
   upstream_request_id text,
   error text,
   created_at timestamptz not null default now()

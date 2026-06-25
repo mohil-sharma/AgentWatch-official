@@ -104,6 +104,7 @@ interface LogRecord {
   completion_tokens: number;
   upstream_ttfb_ms: number | null;
   total_latency_ms: number;
+  proxy_overhead_ms: number;
   upstream_request_id: string | null;
   identified_risks: string[];
   project: string | null;
@@ -1970,6 +1971,7 @@ response = client.chat.completions.create(
           completion_tokens: completionTokens,
           upstream_ttfb_ms: typeof payload.latency_ms === "number" && Number.isFinite(payload.latency_ms) ? payload.latency_ms : 0,
           total_latency_ms: typeof payload.latency_ms === "number" && Number.isFinite(payload.latency_ms) ? payload.latency_ms : 0,
+          proxy_overhead_ms: 0, // Ingest endpoint has no proxy overhead
           upstream_request_id: null,
           identified_risks: sanitizedRisks,
           project: typeof payload.project === "string" ? payload.project.slice(0, 100) : null,
@@ -2166,6 +2168,7 @@ response = client.chat.completions.create(
 
     const requestStartedAt = new Date();
     const startMs = Date.now();
+    let proxyOverheadMs = 0; // Track proxy-only latency
     const requestForLogging = request.clone();
     const capturedPayload = capturePayload(requestForLogging);
 
@@ -2284,6 +2287,7 @@ response = client.chat.completions.create(
 
     if (!isCacheHit) {
       try {
+        proxyOverheadMs = Date.now() - startMs; // Time spent in AgentWatch before upstream call
         upstreamResponse = await fetch(await buildUpstreamRequest(request, route, env, customerApiKey, payloadData.rawText));
         upstreamTtfbMs = Date.now() - startMs;
 
@@ -2410,6 +2414,7 @@ response = client.chat.completions.create(
         teamId: ruleCtx.team,
         upstreamTtfbMs,
         startMs,
+        proxyOverheadMs,
       }),
     );
 
@@ -2942,6 +2947,7 @@ async function logCompletedExchange(params: {
   teamId?: string | null;
   upstreamTtfbMs: number;
   startMs: number;
+  proxyOverheadMs: number;
 }): Promise<void> {
   const [payload, capturedResponse] = await Promise.all([
     params.capturedPayload,
@@ -2967,6 +2973,7 @@ async function logCompletedExchange(params: {
     response_status: params.response.status,
     tenant_id: params.tenantId,
     total_latency_ms: totalLatencyMs,
+    proxy_overhead_ms: params.proxyOverheadMs,
     upstream_path: params.route.upstreamPath,
     upstream_request_id: getProviderRequestId(params.response),
     upstream_ttfb_ms: params.upstreamTtfbMs,
@@ -3003,6 +3010,7 @@ async function logFailedExchange(params: {
     response_status: null,
     tenant_id: params.tenantId,
     total_latency_ms: params.totalLatencyMs,
+    proxy_overhead_ms: 0, // Failed exchange has no proxy overhead
     upstream_path: params.route.upstreamPath,
     upstream_request_id: null,
     upstream_ttfb_ms: null,
@@ -3941,6 +3949,7 @@ async function logFailoverEvent(
     completion_tokens: 0,
     upstream_ttfb_ms: null,
     total_latency_ms: 0,
+    proxy_overhead_ms: 0, // Failover event has no proxy overhead
     upstream_request_id: null,
     identified_risks: [],
     project: null,
@@ -4076,6 +4085,7 @@ function wrapStreamWithBudget(
                   completion_tokens: cumulativeTokens,
                   upstream_ttfb_ms: 0,
                   total_latency_ms: 0,
+                  proxy_overhead_ms: 0, // Stream cutoff has no proxy overhead
                   upstream_request_id: null,
                   identified_risks: [],
                   project: null,
