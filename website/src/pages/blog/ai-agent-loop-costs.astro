@@ -1,0 +1,65 @@
+---
+import BlogPost from '../../layouts/BlogPost.astro';
+---
+
+<BlogPost
+  title="Why AI Agent Loops Burn Money (And How to Stop It)"
+  description="AI agent loops are the #1 cause of unexpected LLM costs. Learn why recursive error correction creates quadratic token growth, and how to detect and prevent runaway loops."
+  date="2026-06-25"
+  author="AgentWatch Team"
+  readTime="9 min read"
+>
+    <h2>The Hidden Cost of Agent Loops</h2>
+    <p>AI agents are designed to be persistent. When they encounter an error, they don't give up — they try to fix it. This is a feature, not a bug. But it creates a financial vulnerability.</p>
+    <p>When an agent gets stuck in a recursive error-correction loop, costs don't grow linearly. They grow <strong>quadratically</strong>.</p>
+
+    <h2>The Mathematics of Quadratic Growth</h2>
+    <p>Here's why: each retry appends the previous failure to the context window. The prompt starts small but grows exponentially with each iteration as error messages, previous attempts, and new errors all accumulate.</p>
+
+    <p>At standard GPT-4 pricing ($5/1M tokens):</p>
+    <table>
+        <thead><tr><th>Iteration</th><th>Prompt Size</th><th>Cost per Call</th><th>Cumulative Cost</th></tr></thead>
+        <tbody>
+            <tr><td>1</td><td>1,000</td><td>$0.005</td><td>$0.005</td></tr>
+            <tr><td>50</td><td>160,000</td><td>$0.80</td><td>$20.50</td></tr>
+            <tr><td>100</td><td>600,000</td><td>$3.00</td><td>$150.00</td></tr>
+            <tr><td>200</td><td>2,400,000</td><td>$12.00</td><td>$1,200.00</td></tr>
+            <tr><td>500</td><td>15,000,000</td><td>$75.00</td><td>$18,750.00</td></tr>
+        </tbody>
+    </table>
+
+    <h2>Real-World Loop Patterns</h2>
+
+    <h3>Pattern 1: The Parsing Loop</h3>
+    <p>Agent tries to parse a response, fails, retries with the same prompt, fails again...</p>
+
+    <h3>Pattern 2: The Hallucination Loop</h3>
+    <p>Agent calls a function that doesn't exist, gets an error, hallucinates a different version, fails again...</p>
+
+    <h3>Pattern 3: The Retry Storm</h3>
+    <p>Agent encounters a transient error (rate limit, timeout), retries immediately, hits the same error...</p>
+
+    <h2>Detection Strategies</h2>
+    <ol>
+        <li><strong>Prompt Growth Detection</strong> — If tokens grow by >1.2x between iterations, flag the session</li>
+        <li><strong>Iteration Count Limits</strong> — Set a hard cap (e.g., 50 iterations per session)</li>
+        <li><strong>Error Pattern Detection</strong> — If the same error occurs 3+ times, flag the session</li>
+        <li><strong>Cost Velocity Monitoring</strong> — If cost/min exceeds a threshold, alert</li>
+    </ol>
+
+    <h2>The Complete Prevention Stack</h2>
+    <table>
+        <thead><tr><th>Layer</th><th>Purpose</th><th>Example</th></tr></thead>
+        <tbody>
+            <tr><td>Budget caps</td><td>Hard financial limit</td><td>$2.00 per session</td></tr>
+            <tr><td>Iteration limits</td><td>Prevent infinite loops</td><td>Max 50 iterations</td></tr>
+            <tr><td>Growth detection</td><td>Catch quadratic growth</td><td>>1.2x prompt growth</td></tr>
+            <tr><td>Circuit breakers</td><td>Stop recurring errors</td><td>5 failures = disable</td></tr>
+            <tr><td>Monitoring</td><td>Visibility into costs</td><td>Real-time cost dashboard</td></tr>
+        </tbody>
+    </table>
+
+    <p><strong>Conclusion:</strong> AI agent loops are the #1 cause of unexpected LLM costs. The quadratic growth pattern means costs escalate from pennies to thousands in minutes. The fix is simple: enforce budgets at the edge, detect loops early, and implement circuit breakers.</p>
+
+    <p><a href="/">AgentWatch provides synchronous budget enforcement, loop detection, and real-time alerts. Start free with 50,000 requests/month →</a></p>
+</BlogPost>

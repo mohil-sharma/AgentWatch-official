@@ -1,0 +1,64 @@
+---
+import BlogPost from '../../layouts/BlogPost.astro';
+---
+
+<BlogPost
+  title="OpenAI Budget Limits: How to Set Spending Caps on Your API"
+  description="How to set OpenAI API spending limits, why native limits aren't enough for autonomous agents, and how to implement real-time budget enforcement."
+  date="2026-06-25"
+  author="AgentWatch Team"
+  readTime="8 min read"
+>
+    <h2>OpenAI's Native Budget Controls</h2>
+    <p>OpenAI provides several ways to manage spending:</p>
+
+    <h3>1. Hard Limits (Organization Level)</h3>
+    <p>Go to <strong>Settings → Limits</strong> in the OpenAI dashboard. Set a monthly spending cap. When reached, all API calls are blocked.</p>
+    <p><strong>Problem:</strong> This is a blunt instrument. It blocks ALL users when the limit is hit, not just the runaway agent.</p>
+
+    <h3>2. Per-User Limits</h3>
+    <p>Set individual limits for each API key. Useful for team management.</p>
+    <p><strong>Problem:</strong> Doesn't prevent one user from burning through their allocation in minutes.</p>
+
+    <h3>3. Usage Dashboard</h3>
+    <p>Monitor spending in real-time. Set up email alerts at thresholds.</p>
+    <p><strong>Problem:</strong> Alerts are asynchronous. By the time you get the email, the damage is done.</p>
+
+    <h2>Why Native Limits Aren't Enough</h2>
+    <p>OpenAI's budget controls work at the <strong>organization level</strong>, not the <strong>session level</strong>. This means:</p>
+    <ol>
+        <li><strong>No per-agent caps</strong> — A single stuck agent can burn the entire org budget</li>
+        <li><strong>No real-time enforcement</strong> — Limits are checked asynchronously, not in the request path</li>
+        <li><strong>No anomaly detection</strong> — No automatic detection of runaway loops</li>
+    </ol>
+
+    <h2>The Better Approach: Edge Budget Enforcement</h2>
+    <p>AgentWatch solves this by sitting between your app and OpenAI. Change your base URL, set a per-session budget, and AgentWatch enforces it synchronously at the edge.</p>
+
+    <h3>Key difference from OpenAI's native limits:</h3>
+    <table>
+        <thead><tr><th>Feature</th><th>OpenAI Native</th><th>AgentWatch</th></tr></thead>
+        <tbody>
+            <tr><td>Enforcement level</td><td>Organization</td><td>Session</td></tr>
+            <tr><td>Latency</td><td>Async (minutes)</td><td>Sync (&lt;1ms)</td></tr>
+            <tr><td>Granularity</td><td>All-or-nothing</td><td>Per-session</td></tr>
+            <tr><td>Anomaly detection</td><td>No</td><td>Yes</td></tr>
+        </tbody>
+    </table>
+
+    <h2>Implementation Guide</h2>
+    <h3>Step 1: Get your AgentWatch token</h3>
+    <p>Sign up at <a href="/">agent-watch.dev</a> — free tier includes 50,000 requests/month.</p>
+
+    <h3>Step 2: Change your base URL</h3>
+    <p>Replace your OpenAI base URL with AgentWatch's. That's the only code change needed.</p>
+
+    <h3>Step 3: Set session budgets</h3>
+    <p>Add budget headers to your requests. Set a dollar ceiling per session and a unique session ID.</p>
+
+    <h2>Common Patterns</h2>
+    <h3>Pattern 1: Tiered budgets by task type</h3>
+    <p>Set different budget levels based on task complexity: higher budgets for research tasks, lower for simple Q&A.</p>
+
+    <p><a href="/">AgentWatch provides synchronous budget enforcement for OpenAI, Anthropic, and 8 other providers. Start free →</a></p>
+</BlogPost>

@@ -1,0 +1,63 @@
+---
+import BlogPost from '../../layouts/BlogPost.astro';
+---
+
+<BlogPost
+  title="How a Stuck AI Agent Cost Us $2,000 in 15 Minutes"
+  description="A real-world case study of how an autonomous coding agent entered a recursive error loop, burning through $2,000 in API credits before anyone noticed."
+  date="2026-06-25"
+  author="AgentWatch Team"
+  readTime="7 min read"
+>
+    <h2>The Incident</h2>
+    <p>It was a Tuesday afternoon. Our CI/CD pipeline kicked off an autonomous coding agent to refactor a legacy module. The task was simple: migrate 12 API endpoints from Express to Hono.</p>
+    <p>The agent started well. First few iterations were clean — it analyzed the codebase, generated migration plans, and began rewriting endpoints. Everything looked normal.</p>
+    <p>Then it hit an edge case.</p>
+
+    <h2>The Loop</h2>
+    <p>A particular endpoint had a complex middleware chain that the agent couldn't parse correctly. Instead of failing gracefully, the agent did what autonomous agents do: it tried to fix itself.</p>
+    <p>Here's what happened, iteration by iteration:</p>
+
+    <table>
+        <thead><tr><th>Iteration</th><th>Prompt Tokens</th><th>Cumulative Cost</th></tr></thead>
+        <tbody>
+            <tr><td>1</td><td>1,200</td><td>$0.006</td></tr>
+            <tr><td>50</td><td>95,000</td><td>$0.48</td></tr>
+            <tr><td>100</td><td>280,000</td><td>$1.40</td></tr>
+            <tr><td>200</td><td>1,200,000</td><td>$6.00</td></tr>
+            <tr><td>300</td><td>3,500,000</td><td>$17.50</td></tr>
+            <tr><td>500</td><td>12,000,000</td><td>$60.00</td></tr>
+        </tbody>
+    </table>
+
+    <p>Each iteration appended the previous failure to the context window. The prompt grew quadratically. By iteration 200, each single API call cost $6 — more than the entire task should have cost.</p>
+    <p><strong>Total damage: $2,000 in 15 minutes.</strong></p>
+
+    <h2>Why This Happens</h2>
+    <p>This isn't a bug in the agent. It's a <strong>structural vulnerability</strong> in how autonomous agents work:</p>
+    <ol>
+        <li><strong>Context accumulation</strong> — Each retry appends the previous attempt to the prompt</li>
+        <li><strong>Quadratic token growth</strong> — Prompt size grows as O(n²) where n is iteration count</li>
+        <li><strong>No cost awareness</strong> — The agent has no concept of how much each call costs</li>
+        <li><strong>No circuit breaker</strong> — Nothing stops the loop except human intervention</li>
+    </ol>
+
+    <h2>The Fix</h2>
+    <p>After this incident, we built AgentWatch — a budget enforcement layer that sits between your application and LLM providers.</p>
+    <p>Change your base URL, set a session budget, and AgentWatch blocks requests before they exceed your limit. Two lines of code. No SDK.</p>
+    <p>If the session exceeds $2.00, AgentWatch returns a <code>402 Payment Required</code> <strong>before</strong> the request reaches OpenAI. The agent is blocked. Your wallet is safe.</p>
+
+    <p>If the session exceeds $2.00, AgentWatch returns a <code>402 Payment Required</code> <strong>before</strong> the request reaches OpenAI. The agent is blocked. Your wallet is safe.</p>
+
+    <h2>Prevention Checklist</h2>
+    <ol>
+        <li><strong>Set session budgets</strong> — Always set a dollar ceiling per agent session</li>
+        <li><strong>Monitor iteration counts</strong> — Flag sessions with >50 iterations</li>
+        <li><strong>Detect prompt growth</strong> — Alert when prompt size grows >1.2x between iterations</li>
+        <li><strong>Use fail-open</strong> — Don't let governance become a single point of failure</li>
+        <li><strong>Log everything</strong> — You need an audit trail when things go wrong</li>
+    </ol>
+
+    <p><strong>Don't let your agents burn your budget.</strong></p>
+    <p><a href="/">Start free with 50,000 requests/month →</a></p>
+</BlogPost>

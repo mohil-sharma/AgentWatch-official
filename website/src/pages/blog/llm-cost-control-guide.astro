@@ -1,0 +1,67 @@
+---
+import BlogPost from '../../layouts/BlogPost.astro';
+---
+
+<BlogPost
+  title="The Complete Guide to LLM Cost Control in 2026"
+  description="A comprehensive guide to controlling LLM API costs in 2026. Covers budget caps, prompt caching, model routing, token optimization, and governance frameworks."
+  date="2026-06-25"
+  author="AgentWatch Team"
+  readTime="10 min read"
+>
+    <h2>The Cost Problem</h2>
+    <p>LLM costs are the fastest-growing line item for AI companies. A single autonomous agent can make 50-200 API calls per task. At scale, costs spiral quickly:</p>
+    <ul>
+        <li><strong>Small team:</strong> $500-2,000/month on API costs</li>
+        <li><strong>Mid-size startup:</strong> $5,000-20,000/month</li>
+        <li><strong>Enterprise:</strong> $50,000-500,000/month</li>
+    </ul>
+
+    <h2>The 5 Pillars of LLM Cost Control</h2>
+
+    <h3>1. Budget Caps (The Foundation)</h3>
+    <p>The most critical control is setting hard dollar limits per session. Without caps, costs are unbounded. Set a maximum spend per agent session, enforce the cap synchronously, and block requests that exceed the budget.</p>
+
+    <h3>2. Prompt Caching</h3>
+    <p>Many LLM tasks involve repeated prompts. Caching eliminates redundant API calls entirely.</p>
+    <p><strong>Savings potential:</strong> 30-60% cost reduction for repetitive workloads</p>
+
+    <h3>3. Model Routing</h3>
+    <p>Not every task needs GPT-4. Smart routing sends simple tasks to cheaper models:</p>
+    <table>
+        <thead><tr><th>Task Type</th><th>Recommended Model</th><th>Cost/1M tokens</th></tr></thead>
+        <tbody>
+            <tr><td>Simple Q&A</td><td>GPT-4o-mini</td><td>$0.15</td></tr>
+            <tr><td>Code generation</td><td>GPT-4o</td><td>$2.50</td></tr>
+            <tr><td>Complex reasoning</td><td>Claude Opus</td><td>$15.00</td></tr>
+            <tr><td>Data extraction</td><td>Llama 3.3 70B</td><td>$0.45</td></tr>
+        </tbody>
+    </table>
+
+    <h3>4. Token Optimization</h3>
+    <ul>
+        <li><strong>Trim context windows</strong> — Don't send 100K tokens when 10K suffices</li>
+        <li><strong>Use system prompts efficiently</strong> — Concise prompts reduce per-request cost</li>
+        <li><strong>Compress history</strong> — Summarize previous turns instead of appending full history</li>
+    </ul>
+
+    <h3>5. Governance Framework</h3>
+    <ul>
+        <li><strong>Per-team budgets</strong> — Different limits for different teams</li>
+        <li><strong>Cost attribution</strong> — Track which projects consume the most</li>
+        <li><strong>Anomaly detection</strong> — Alert on unusual spending patterns</li>
+        <li><strong>Audit trails</strong> — Complete log of all API usage for compliance</li>
+    </ul>
+
+    <h2>Cost Optimization Checklist</h2>
+    <ul>
+        <li>Set budget caps on all agent sessions</li>
+        <li>Enable prompt caching for repetitive workloads</li>
+        <li>Route simple tasks to cheaper models</li>
+        <li>Monitor token usage per team/project</li>
+        <li>Set up anomaly detection for runaway loops</li>
+        <li>Review costs weekly and optimize</li>
+    </ul>
+
+    <p><a href="/">AgentWatch provides synchronous budget enforcement, edge caching, and multi-provider routing. Start free →</a></p>
+</BlogPost>
