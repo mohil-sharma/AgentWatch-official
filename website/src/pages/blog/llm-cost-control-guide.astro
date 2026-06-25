@@ -8,6 +8,11 @@ import BlogPost from '../../layouts/BlogPost.astro';
   date="2026-06-25"
   author="AgentWatch Team"
   readTime="10 min read"
+  relatedPosts={[
+    { title: "How a Stuck Agent Cost $2,000", url: "/blog/runaway-agent-cost", description: "Real-world case study of a recursive error loop." },
+    { title: "OpenAI Budget Limits", url: "/blog/openai-budget-limits", description: "How to set spending caps on your OpenAI API." },
+    { title: "AI Agent Loop Costs", url: "/blog/ai-agent-loop-costs", description: "Why recursive loops create quadratic costs." }
+  ]}
 >
     <h2>The Cost Problem</h2>
     <p>LLM costs are the fastest-growing line item for AI companies. A single autonomous agent can make 50-200 API calls per task. At scale, costs spiral quickly:</p>

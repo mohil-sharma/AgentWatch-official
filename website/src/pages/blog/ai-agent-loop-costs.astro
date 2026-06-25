@@ -8,6 +8,11 @@ import BlogPost from '../../layouts/BlogPost.astro';
   date="2026-06-25"
   author="AgentWatch Team"
   readTime="9 min read"
+  relatedPosts={[
+    { title: "How a Stuck Agent Cost $2,000", url: "/blog/runaway-agent-cost", description: "Real-world case study of a recursive error loop." },
+    { title: "LLM Cost Control Guide", url: "/blog/llm-cost-control-guide", description: "Budget caps, caching, routing, and governance." },
+    { title: "OpenAI Budget Limits", url: "/blog/openai-budget-limits", description: "How to set spending caps on your OpenAI API." }
+  ]}
 >
     <h2>The Hidden Cost of Agent Loops</h2>
     <p>AI agents are designed to be persistent. When they encounter an error, they don't give up — they try to fix it. This is a feature, not a bug. But it creates a financial vulnerability.</p>

@@ -8,6 +8,11 @@ import BlogPost from '../../layouts/BlogPost.astro';
   date="2026-06-19"
   author="AgentWatch Team"
   readTime="5 min read"
+  relatedPosts={[
+    { title: "How a Stuck Agent Cost $2,000", url: "/blog/runaway-agent-cost", description: "Real-world case study of a recursive error loop." },
+    { title: "AI Agent Loop Costs", url: "/blog/ai-agent-loop-costs", description: "Why recursive loops create quadratic costs." },
+    { title: "LLM Cost Control Guide", url: "/blog/llm-cost-control-guide", description: "Budget caps, caching, routing, and governance." }
+  ]}
 >
     <p>If you're running AI agents in production, you've probably felt a sudden spike in your OpenAI bill and wondered what happened. The answer is usually the same: <strong>a recursive loop.</strong></p>
 

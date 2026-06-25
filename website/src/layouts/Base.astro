@@ -49,7 +49,6 @@ const structuredData = {
     <meta name="description" content={description}>
     <meta name="theme-color" content="#080A12">
     <meta name="author" content="AgentWatch">
-    <meta name="keywords" content="AI cost control, LLM budget enforcement, runaway AI agents, agent cost protection, AI spending limits, LLM cost management">
     
     <!-- Advanced SEO Directives -->
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -77,6 +76,8 @@ const structuredData = {
 
     <!-- Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+
+    <slot name="head" />
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">

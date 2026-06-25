@@ -8,6 +8,11 @@ import BlogPost from '../../layouts/BlogPost.astro';
   date="2026-06-22"
   author="AgentWatch Team"
   readTime="6 min read"
+  relatedPosts={[
+    { title: "LLM Cost Control Guide", url: "/blog/llm-cost-control-guide", description: "Budget caps, caching, routing, and governance." },
+    { title: "How a Stuck Agent Cost $2,000", url: "/blog/runaway-agent-cost", description: "Real-world case study of a recursive error loop." },
+    { title: "AI Agent Loop Costs", url: "/blog/ai-agent-loop-costs", description: "Why recursive loops create quadratic costs." }
+  ]}
 >
     <p>On February 2, 2025, the first provisions of the EU AI Act (Regulation (EU) 2024/1689) became enforceable. The prohibited practices and AI literacy requirements are now active. By August 2, 2025, the full transparency obligations for general-purpose AI models — including LLMs — kick in.</p>
 

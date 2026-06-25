@@ -8,6 +8,11 @@ import BlogPost from '../../layouts/BlogPost.astro';
   date="2026-06-25"
   author="AgentWatch Team"
   readTime="7 min read"
+  relatedPosts={[
+    { title: "Why AI Agent Loops Burn Money", url: "/blog/ai-agent-loop-costs", description: "Recursive error correction creates quadratic token growth." },
+    { title: "LLM Cost Control Guide", url: "/blog/llm-cost-control-guide", description: "Budget caps, caching, routing, and governance frameworks." },
+    { title: "OpenAI Budget Limits", url: "/blog/openai-budget-limits", description: "Why native OpenAI limits aren't enough for autonomous agents." }
+  ]}
 >
     <h2>The Incident</h2>
     <p>It was a Tuesday afternoon. Our CI/CD pipeline kicked off an autonomous coding agent to refactor a legacy module. The task was simple: migrate 12 API endpoints from Express to Hono.</p>

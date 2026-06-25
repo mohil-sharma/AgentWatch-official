@@ -53,9 +53,23 @@ const posts = [
         url: "/blog/why-llm-agents-burn-money"
     }
 ];
+
+const itemListSchema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "name": "AgentWatch Blog",
+    "description": "Insights on AI agent cost control, LLM budget enforcement, and preventing runaway spend.",
+    "numberOfItems": posts.length,
+    "itemListElement": posts.map((post, index) => ({
+        "@type": "ListItem",
+        "position": index + 1,
+        "url": `https://agent-watch.dev${post.url}`,
+        "name": post.title
+    }))
+};
 ---
 
-<Base title="Blog | AgentWatch" description="Insights on AI agent cost control, LLM budget enforcement, and preventing runaway spend.">
+<Base title="Blog | AgentWatch" description="Insights on AI agent cost control, LLM budget enforcement, and preventing runaway spend. Guides, case studies, and best practices for managing LLM costs.">
     <Nav />
     <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6">
         <div class="max-w-3xl mx-auto">
@@ -79,3 +93,5 @@ const posts = [
     </main>
     <Footer />
 </Base>
+
+<script type="application/ld+json" set:html={JSON.stringify(itemListSchema)} />

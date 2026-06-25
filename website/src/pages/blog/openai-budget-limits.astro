@@ -8,6 +8,11 @@ import BlogPost from '../../layouts/BlogPost.astro';
   date="2026-06-25"
   author="AgentWatch Team"
   readTime="8 min read"
+  relatedPosts={[
+    { title: "How a Stuck Agent Cost $2,000", url: "/blog/runaway-agent-cost", description: "Real-world case study of a recursive error loop." },
+    { title: "LLM Cost Control Guide", url: "/blog/llm-cost-control-guide", description: "Budget caps, caching, routing, and governance." },
+    { title: "AI Agent Loop Costs", url: "/blog/ai-agent-loop-costs", description: "Why recursive loops create quadratic costs." }
+  ]}
 >
     <h2>OpenAI's Native Budget Controls</h2>
     <p>OpenAI provides several ways to manage spending:</p>
