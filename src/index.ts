@@ -4225,7 +4225,7 @@ function buildWelcomeEmail(apiKey: string): string {
 </td></tr>
 <tr><td align="left" style="padding:40px;">
 <h2 style="margin:0 0 24px;font-size:20px;font-weight:600;color:#f4f4f5;">Welcome aboard. Your agents are now protected.</h2>
-<p style="margin:0 0 32px;font-size:15px;line-height:1.6;color:#a1a1aa;">You have 100K free tokens. Here's your API key — combine it with your OpenAI or Anthropic key to get started.</p>
+<p style="margin:0 0 32px;font-size:15px;line-height:1.6;color:#a1a1aa;">You have 50K free tokens. Here's your API key — combine it with your OpenAI or Anthropic key to get started.</p>
 <div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:24px;margin-bottom:32px;">
 <p style="margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;color:#71717a;">Your API Key</p>
 <div style="background:#000000;border:1px solid #3f3f46;border-radius:8px;padding:16px;">
