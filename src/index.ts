@@ -264,6 +264,17 @@ const client = new OpenAI({
     baseURL: "https://api.agent-watch.dev/v1",
     apiKey: "YOUR_KEY:sk-proj-your-openai-key"
 });</code></pre></div>
+<div class="glass"><div class="code-tag" style="background:rgba(52,168,83,0.12);color:#34a853">Gemini</div><pre><code>from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1/proxy/gemini",
+    api_key="YOUR_KEY:YOUR_GEMINI_API_KEY"
+)
+
+response = client.chat.completions.create(
+    model="gemini-2.0-flash",
+    messages=[{"role": "user", "content": "..."}]
+)</code></pre></div>
 <div class="glass"><div class="glass-label">Optional: Set a budget</div><pre><code>response = client.chat.completions.create(
     model="gpt-4",
     messages=[{"role": "user", "content": "..."}],
