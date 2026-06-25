@@ -1,0 +1,51 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import Pricing from '../components/Pricing.astro';
+import FAQ from '../components/FAQ.astro';
+---
+
+<Base title="Pricing — AgentWatch | LLM Budget Enforcement Plans" description="AgentWatch pricing: Free tier with 50,000 requests/month, Pro at $99/mo for 500,000 requests with caching and failover, Enterprise with unlimited requests and SOC2 compliance.">
+    <Nav />
+    <main class="flex-grow">
+        <Pricing />
+        <FAQ />
+    </main>
+    <Footer />
+</Base>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "AgentWatch",
+  "description": "LLM budget enforcement and governance platform for AI agents",
+  "brand": {
+    "@type": "Brand",
+    "name": "AgentWatch"
+  },
+  "offers": [
+    {
+      "@type": "Offer",
+      "name": "Free",
+      "price": "0",
+      "priceCurrency": "USD",
+      "description": "50,000 requests per month with budget enforcement"
+    },
+    {
+      "@type": "Offer",
+      "name": "Pro",
+      "price": "99",
+      "priceCurrency": "USD",
+      "priceSpecification": {
+        "@type": "UnitPriceSpecification",
+        "price": "99",
+        "priceCurrency": "USD",
+        "billingDuration": "P1M"
+      },
+      "description": "500,000 requests per month with caching, failover, and alerts"
+    }
+  ]
+}
+</script>

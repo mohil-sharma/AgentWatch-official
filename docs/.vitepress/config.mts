@@ -37,6 +37,15 @@ export default defineConfig({
           { text: 'Security & Compliance', link: '/security' },
           { text: 'Troubleshooting', link: '/troubleshooting' }
         ]
+      },
+      {
+        text: 'Blog',
+        items: [
+          { text: 'How a Stuck Agent Cost $2,000', link: '/blog/runaway-agent-cost' },
+          { text: 'LLM Cost Control Guide', link: '/blog/llm-cost-control-guide' },
+          { text: 'OpenAI Budget Limits', link: '/blog/openai-budget-limits' },
+          { text: 'AI Agent Loop Costs', link: '/blog/ai-agent-loop-costs' }
+        ]
       }
     ],
     socialLinks: [],

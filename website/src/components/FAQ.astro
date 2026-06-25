@@ -6,7 +6,7 @@ const faqs = [
   },
   {
     question: "How does budget enforcement work?",
-    answer: "Every request goes through a synchronous budget check. If the session has exceeded its dollar ceiling, AgentWatch returns a 402 and blocks the call. This happens in under a millisecond."
+    answer: "Every request goes through a synchronous budget check. If the session has exceeded its dollar ceiling, AgentWatch returns a 402 and blocks the call. This happens in under a millisecond at the edge."
   },
   {
     question: "What happens if AgentWatch goes down?",
@@ -17,28 +17,40 @@ const faqs = [
     answer: "AgentWatch works via environment variables set at the platform level (Vercel, AWS, Fly.io). It's enforced by company policy, like a VPN or expense policy. For technical enforcement where developers cannot bypass, that's our Enterprise tier — available on custom contracts."
   },
   {
+    question: "How much does AgentWatch cost?",
+    answer: "The Free tier includes 50,000 requests per month with full budget enforcement — no credit card required. Pro is $99/mo for 500,000 requests with caching, failover, and alerts. Enterprise is custom pricing for unlimited requests, SLA, SOC2, and SSO."
+  },
+  {
+    question: "Is there a free tier?",
+    answer: "Yes. The free tier includes 50,000 requests per month with full budget enforcement, anomaly detection, and basic dashboard access. No credit card, no time limit. Upgrade to Pro when you need caching, failover, and Slack alerts."
+  },
+  {
     question: "What's included in Enterprise?",
-    answer: "Everything in Pro, plus a 99.9% SLA guarantee, SOC 2 compliance exports, SSO (SAML), Azure OpenAI and AWS Bedrock support, and priority Slack support with a dedicated engineer. Same BYOK architecture — you keep full control of your keys."
+    answer: "Everything in Pro, plus a 99.9% SLA guarantee, SOC 2 compliance exports, SSO (SAML), Azure OpenAI and AWS Bedrock support, custom data residency, and priority Slack support with a dedicated engineer. Same BYOK architecture — you keep full control of your keys."
   },
   {
     question: "How long does integration take?",
     answer: "Under 2 minutes. Change your base URL, combine your keys. That's it. No SDK to install, no library to import, no code changes required."
   },
   {
+    question: "How do I integrate AgentWatch with OpenAI?",
+    answer: "Change your base_url to 'https://api.agent-watch.dev/v1' and combine your AgentWatch token with your OpenAI API key using a colon separator. That's the only change needed — your existing OpenAI code works unchanged."
+  },
+  {
+    question: "Does AgentWatch work with Anthropic Claude?",
+    answer: "Yes. AgentWatch supports all major providers including OpenAI, Anthropic, Groq, xAI, Gemini, Azure OpenAI, AWS Bedrock, Xiaomi MiMo, Mistral, and Cohere. Set your ANTHROPIC_BASE_URL to route Claude requests through AgentWatch."
+  },
+  {
     question: "Can I use this with local agents or IDEs like Cursor and AutoGPT?",
     answer: "Yes! Because AgentWatch requires no SDK, you can force any AI agent or IDE plugin to route through it. Just set the OPENAI_BASE_URL or ANTHROPIC_BASE_URL environment variables on your laptop, or paste the AgentWatch URL into your tool's 'Custom Endpoint' settings."
   },
   {
-    question: "Is there a free trial?",
-    answer: "The free tier IS the trial. 100,000 requests/month with full budget enforcement. No credit card, no time limit. Upgrade to Pro when you need caching, failover, and alerts."
-  },
-  {
     question: "What providers do you support?",
-    answer: "We support over 1,063+ models instantly via our comprehensive pricing database. This includes all models from OpenAI, Anthropic, Groq, xAI, Google Gemini, and many more. Azure OpenAI and AWS Bedrock available on Enterprise plans."
+    answer: "We support over 1,063+ models instantly via our comprehensive pricing database. This includes all models from OpenAI, Anthropic, Groq, xAI, Google Gemini, Xiaomi MiMo, Mistral, Cohere, and many more. Azure OpenAI and AWS Bedrock available on Enterprise plans."
   },
   {
     question: "Is my data secure?",
-    answer: "We never store your prompts or completions — only metadata. All data is encrypted in transit and at rest. Runs on Cloudflare's edge with DDoS protection."
+    answer: "We never store your prompts or completions — only metadata. All data is encrypted in transit and at rest. Runs on Cloudflare's edge with DDoS protection. Enterprise plans include SOC 2 compliance, SSO, and custom data residency."
   }
 ];
 
