@@ -153,6 +153,10 @@ const worker: ExportedHandler<Env> = {
   scheduled: handleScheduled,
 
   async fetch(request, env, ctx): Promise<Response> {
+    const startTime = Date.now();
+    const url = new URL(request.url);
+    const pathname = url.pathname;
+
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders(env) });
     }
@@ -1545,6 +1549,22 @@ const worker: ExportedHandler<Env> = {
         console.error("AgentWatch contact email error", err);
         return jsonError(500, "Failed to send message");
       }
+    }
+
+    // Newsletter subscribe
+    if (request.method === "POST" && pathname === "/v1/newsletter/subscribe") {
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (!email || !email.includes("@")) return jsonError(400, "Valid email required");
+
+      // Store in KV with 1-year TTL
+      await env.KV.put(`newsletter:${email}`, JSON.stringify({ email, subscribedAt: new Date().toISOString() }), { expirationTtl: 365 * 24 * 60 * 60 });
+
+      ctx.waitUntil(logApiAccess(env, "__system", "newsletter_subscribe", "/v1/newsletter/subscribe", "POST", request, 200, { email }));
+
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && pathname === "/v1/budget-check") {
@@ -3954,6 +3974,12 @@ function wrapStreamWithBudget(
       reader.cancel();
     }
   });
+}
+
+function logRequest(env: Env, method: string, pathname: string, status: number, startTime: number) {
+  const latency = Date.now() - startTime;
+  const log = { method, pathname, status, latency, timestamp: new Date().toISOString() };
+  console.log(JSON.stringify(log));
 }
 
 function corsHeaders(env: Env): Record<string, string> {

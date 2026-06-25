@@ -17,9 +17,10 @@ import Logo from './Logo.astro';
                 <p class="text-[13px] text-[var(--text-muted)] max-w-xs leading-relaxed mb-4">Budget enforcement for AI agents. Stop runaway spend before it happens.</p>
                 <!-- Newsletter -->
                 <div class="flex gap-2 max-w-xs">
-                    <input type="email" placeholder="Enter your email" class="flex-1 px-3 py-2 rounded-lg text-[12px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--blue)] transition-colors">
-                    <button class="px-4 py-2 rounded-lg text-[12px] font-semibold bg-[var(--blue)] text-white hover:opacity-90 transition-opacity">Subscribe</button>
+                    <input type="email" id="footerEmail" placeholder="Enter your email" class="flex-1 px-3 py-2 rounded-lg text-[12px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--blue)] transition-colors">
+                    <button onclick="subscribeNewsletter()" id="footerSubBtn" class="px-4 py-2 rounded-lg text-[12px] font-semibold bg-[var(--blue)] text-white hover:opacity-90 transition-opacity">Subscribe</button>
                 </div>
+                <p id="footerSubMsg" class="text-[11px] text-[var(--green)] mt-2 hidden">Subscribed!</p>
                 <!-- System Status -->
                 <div class="mt-4 flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-[var(--green)]" style="animation:livePulse 2s ease-in-out infinite;"></span>
@@ -70,3 +71,30 @@ import Logo from './Logo.astro';
         </div>
     </div>
 </footer>
+
+<script is:inline>
+async function subscribeNewsletter() {
+    const email = document.getElementById('footerEmail').value;
+    const btn = document.getElementById('footerSubBtn');
+    const msg = document.getElementById('footerSubMsg');
+    if (!email || !email.includes('@')) return;
+
+    btn.textContent = '...';
+    btn.disabled = true;
+
+    try {
+        const resp = await fetch('https://api.agent-watch.dev/v1/newsletter/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        if (resp.ok) {
+            msg.classList.remove('hidden');
+            document.getElementById('footerEmail').value = '';
+        }
+    } catch (e) {}
+
+    btn.textContent = 'Subscribe';
+    btn.disabled = false;
+}
+</script>
