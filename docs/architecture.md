@@ -13,7 +13,7 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 ┌─────────────────────────────────────────────────────────────┐
 │                        Your Application                      │
 │  ┌─────────────────────────────────────────────────────┐    │
-│  │  Standard SDK (OpenAI / Anthropic)                  │    │
+│  │  Standard SDK (OpenAI / Anthropic / any provider)   │    │
 │  │  ├── HTTP Request formatting                        │    │
 │  │  └── Base URL pointing to AgentWatch                │    │
 │  └─────────────────────────────────────────────────────┘    │
@@ -24,13 +24,14 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 │                  Cloudflare Edge Network                     │
 │  ┌─────────────────────────────────────────────────────┐    │
 │  │  AgentWatch Worker                                   │    │
-│  │  ├── Authentication (Bearer token)                   │    │
-│  │  ├── Rate limiting (per-tenant)                      │    │
-│  │  ├── Budget check (KV lookup)                        │    │
+│  │  ├── Authentication (Bearer token + BYOK)            │    │
+│  │  ├── Rate limiting (per-tenant, native binding)      │    │
+│  │  ├── Budget check (KV lookup + Durable Object)       │    │
 │  │  ├── Rule evaluation (custom anomaly rules)          │    │
-│  │  ├── Proxy routing (7 providers)                     │    │
+│  │  ├── Data residency routing (EU/US/APAC)            │    │
+│  │  ├── Proxy routing (10 providers)                    │    │
 │  │  ├── Failover (automatic provider switching)         │    │
-│  │  ├── Stream budget enforcement (Durable Object)      │    │
+│  │  ├── Stream budget enforcement (mid-generation)      │    │
 │  │  └── Telemetry ingestion → Queue → Supabase         │    │
 │  └─────────────────────────────────────────────────────┘    │
 │                                                              │
@@ -38,7 +39,8 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 │  │  Cloudflare   │  │  Durable     │  │  Cloudflare  │      │
 │  │  KV           │  │  Objects     │  │  Queues      │      │
 │  │  (session     │  │  (atomic     │  │  (telemetry  │      │
-│  │   state)      │  │   counters)  │  │   buffer)    │      │
+│  │   state,      │  │   counters,  │  │   buffer)    │      │
+│  │   caching)    │  │   budget)    │  │              │      │
 │  └──────────────┘  └──────────────┘  └──────────────┘      │
 └─────────────────────────────────────────────────────────────┘
                             │
@@ -46,10 +48,11 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 ┌─────────────────────────────────────────────────────────────┐
 │                     Supabase (Postgres)                       │
 │  ├── llm_request_logs (telemetry)                            │
-│  ├── auth_events (SSO audit trail)                           │
-│  ├── api_access_log (API access audit)                       │
-│  ├── model_pricing (cost estimation)                         │
-│  └── report_dispatches (idempotency)                         │
+│  ├── developer_keys (API key management)                     │
+│  ├── audit_logs (security audit trail)                       │
+│  ├── sla_records (SLA monitoring)                            │
+│  ├── tenant_rules (custom rules engine)                     │
+│  └── tenant_settings (per-tenant configuration)             │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -64,12 +67,14 @@ The SDK constructs the HTTP request and sends it to the AgentWatch proxy URL.
 
 The Worker receives the request and executes:
 
-1. **Authentication** — Validate Bearer token (KV lookup + static map fallback)
-2. **Rate limiting** — Per-tenant rate limit check
+1. **Authentication** — Validate Bearer token via KV lookup (primary) or static map fallback
+2. **Rate limiting** — Per-tenant rate limit check using native Cloudflare binding
 3. **Rule evaluation** — Custom anomaly rules from tenant configuration
-4. **Proxy routing** — Route to the correct upstream provider
-5. **Failover** — On 403/429/5xx, automatically switch to fallback provider
-6. **Response forwarding** — Stream response back to SDK
+4. **Data residency** — Check `x-agentwatch-residency` header and route to EU endpoints if needed
+5. **Proxy routing** — Route to the correct upstream provider
+6. **Failover** — On 403/429/5xx, automatically switch to fallback provider
+7. **Response forwarding** — Stream response back to SDK
+8. **Stream monitoring** — If streaming, monitor token usage and terminate if budget exceeded
 
 ### 3. Asynchronous Telemetry
 
@@ -77,24 +82,53 @@ After the response is returned:
 
 1. **Queue dispatch** — Log record sent to Cloudflare Queue
 2. **KV update** — Session token count incremented
-3. **Anomaly check** — Rolling window growth ratio analysis
-4. **Supabase write** — Queue consumer writes to `llm_request_logs`
+3. **Durable Object update** — Atomic budget counter updated
+4. **Anomaly check** — Rolling window growth ratio analysis
+5. **Supabase write** — Queue consumer writes to `llm_request_logs`
+
+## Supported Providers
+
+| Provider | Base URL | Auth Method |
+|----------|----------|-------------|
+| OpenAI | `api.openai.com` | Bearer token |
+| Anthropic | `api.anthropic.com` | x-api-key |
+| Groq | `api.groq.com/openai` | Bearer token |
+| xAI | `api.x.ai` | Bearer token |
+| Gemini | `generativelanguage.googleapis.com` | Bearer token |
+| Azure OpenAI | `{resource}.openai.azure.com` | api-key |
+| AWS Bedrock | `bedrock-runtime.{region}.amazonaws.com` | AWS SigV4 |
+| Xiaomi MiMo | `api.xiaomimimo.com` | Bearer token |
+| Mistral | `api.mistral.ai` | Bearer token |
+| Cohere | `api.cohere.com` | Bearer token |
 
 ## Key Design Decisions
 
+### BYOK (Bring Your Own Key)
+
+AgentWatch never stores user API keys. The user combines their AgentWatch token with their provider key:
+```
+aw_live_token:sk-proj-real-openai-key
+```
+AgentWatch extracts the token for identification and forwards the provider key to the upstream API. This means:
+- Zero liability for key storage
+- Users pay their own provider bills
+- AgentWatch only needs to know the token-to-tenant mapping
 
 ### Tenant Isolation
 
-All KV keys are namespaced by tenant ID: `t:{tenantId}:s:{sessionId}:*`. Cross-tenant data access is impossible through the KV layer.
+All KV keys are namespaced by tenant ID: `tenant:token:{token}`, `tenant:plan:{tenantId}`, etc. Cross-tenant data access is impossible through the KV layer.
 
 ### Timing-Safe Authentication
 
 Token comparison uses `crypto.subtle.timingSafeEqual` to prevent timing attacks.
 
-### If AgentWatch Fails (Fail-Open)
+### Fail-Open vs Fail-Closed
 
-If Cloudflare KV is unreachable:
-- Budget check is silently bypassed, and the API call proceeds to the provider.
+AgentWatch supports both policies:
+- **Fail-open (default):** If AgentWatch infrastructure fails, requests proceed to the provider. Your production stays online.
+- **Fail-closed:** If AgentWatch fails, requests are blocked. Budget is guaranteed, but availability may be impacted.
+
+Enterprise customers can configure this per-tenant.
 
 ## Telemetry & Reporting
 
@@ -102,12 +136,38 @@ If Cloudflare KV is unreachable:
 
 Payload logging and risk scanning are offloaded to `ctx.waitUntil()` in the Worker. The client receives the provider's response immediately with zero added latency.
 
+### Data Collected
+
+- Request metadata (provider, model, latency, status)
+- Token counts (prompt, completion)
+- Cost estimation
+- PII risk tags (email, SSN, credit card, API keys detected)
+- Anomaly flags
+
+### Data NOT Collected
+
+- Prompt content
+- Completion content
+- User messages
+
 ## Performance Characteristics
 
 | Operation | Latency |
 |-----------|---------|
-| Budget check (KV read) | 5-50ms (network round-trip) |
+| Authentication (KV read) | 5-50ms |
+| Budget check (KV read) | 5-50ms |
+| Rate limiting (native binding) | <1ms |
 | PII detection (100KB) | <50ms |
 | Rule evaluation (50 rules) | <10ms |
+| Stream budget monitoring | Non-blocking |
 | Telemetry dispatch | Non-blocking (async) |
-| Total proxy overhead | <100ms (excluding upstream) |
+| **Total proxy overhead** | **<100ms (excluding upstream)** |
+
+## Security
+
+- **HSTS** on all responses
+- **X-Content-Type-Options: nosniff** on all responses
+- **X-Frame-Options: DENY** on all responses
+- **Timing-safe token comparison** prevents timing attacks
+- **Header stripping** — dangerous headers (host, cookie, x-forwarded-for) are stripped before forwarding to upstream
+- **CORS** configured for `agent-watch.dev` origin only

@@ -57,7 +57,7 @@ By operating as an edge proxy (hosted on Cloudflare's global network), AgentWatc
 
 ## 5. Technical Architecture
 
-AgentWatch is built for extreme resilience and minimal latency. It is deployed globally on Cloudflare Workers.
+AgentWatch is built for extreme resilience and minimal latency. It is deployed globally on Cloudflare Workers. See [Architecture](docs/architecture.md) for the full technical deep-dive.
 
 - **The Edge Proxy:** The core router. It handles authentication, validates headers, and enforces caching.
 - **Cloudflare KV (Key-Value):** Used for microsecond-latency lookups of tenant identities, rate limits, and caching logic.
@@ -85,11 +85,23 @@ Through the asynchronous telemetry pipeline, AgentWatch maintains a rolling wind
 ### 6.4. Edge Prompt Caching
 For exact prompt matches, AgentWatch caches upstream LLM responses directly at the Cloudflare Edge. When an identical request is received (a common occurrence in automated testing or static data extraction), AgentWatch serves the cached response instantly. This eliminates the upstream token cost entirely and reduces response latency from several seconds to under 50ms.
 
-### 6.5. Multi-Provider Routing & Failover
-AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, Gemini, Xiaomi (MiMo), Mistral, and Cohere. If an upstream provider experiences an outage or returns a 5xx server error, AgentWatch can automatically reroute the payload to a designated fallback model (e.g., falling back from `gpt-5.5` to `claude-sonnet-4.6`) seamlessly, without the client application knowing the difference.
+### 6.5. Streaming Budget Enforcement
+AgentWatch monitors token usage in real-time during streaming responses. If a stream exceeds the session budget mid-generation, AgentWatch terminates the stream cleanly with an `agentwatch_budget_cutoff` event, preventing further token consumption.
 
-### 6.6. SLA Monitoring & Reporting
-AgentWatch tracks uptime, latency percentiles, and error rates across all proxied requests. The `/v1/dashboard/sla` endpoint provides real-time SLA reports including avg/p50/p99 latency, availability metrics, and incident history for compliance and enterprise reporting.
+### 6.6. Multi-Provider Routing & Failover
+AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, Gemini, Xiaomi (MiMo), Mistral, and Cohere. If an upstream provider experiences an outage or returns a 5xx server error, AgentWatch can automatically reroute the payload to a designated fallback model seamlessly, without the client application knowing the difference.
+
+### 6.7. Data Residency
+Enterprise customers can append `x-agentwatch-residency: EU` to force traffic through EU-specific provider endpoints. AgentWatch routes to EU endpoints for OpenAI, Anthropic, Gemini, and Azure when available.
+
+### 6.8. SLA Monitoring & Reporting
+AgentWatch tracks uptime, latency percentiles (avg/p50/p99), and error rates across all proxied requests. The `/v1/dashboard/sla` endpoint provides real-time SLA reports for compliance and enterprise reporting.
+
+### 6.9. Custom Rules Engine
+Pro and Enterprise users can define custom rules to block, throttle, alert, or tag requests based on model, provider, team, token count, time of day, and more. Rules are evaluated synchronously before each request.
+
+### 6.10. SAML SSO
+Enterprise customers can integrate their identity provider via SAML 2.0. AgentWatch supports XML signature verification, subject-to-tenant mapping with domain-based routing, and session management.
 
 ---
 
@@ -120,6 +132,8 @@ AgentWatch is designed for enterprise trust.
 - **Zero-Payload Retention:** By default, AgentWatch drops the request body immediately after processing. Payloads are never stored in databases or logs.
 - **Data Residency Rules:** Enterprise customers can append `x-agentwatch-residency: EU` to force all traffic to be routed exclusively through EU-based data centers, ensuring GDPR compliance.
 - **PII Detection & Tagging:** Built-in heuristics scan headers and telemetry metadata to detect and tag potential Personally Identifiable Information for audit and compliance purposes.
+- **Security Headers:** All responses include HSTS, X-Content-Type-Options, and X-Frame-Options headers.
+- **Timing-Safe Authentication:** Token comparison uses `crypto.subtle.timingSafeEqual` to prevent timing attacks.
 
 ---
 
@@ -199,12 +213,12 @@ Control proxy behavior per-request by appending headers to your HTTP client:
 - `x-agentwatch-iteration`: Current loop iteration number (required for anomaly detection).
 - `x-agentwatch-budget-usd`: Hard limit ceiling for the session (e.g., `2.50`).
 - `x-agentwatch-cache`: Set to `true` to enable edge caching for exact prompt matches (Pro/Enterprise).
+- `x-agentwatch-residency`: Set to `EU` to route through EU-specific provider endpoints (Enterprise).
 
 ---
 
 ## 11. Roadmap
 
-- **Implemented:** Streaming budget enforcement (terminates streams mid-generation when budget is exceeded).
 - **Q3 2026:** Native integration with LangChain and LlamaIndex telemetry formats.
 - **Q4 2026:** Advanced semantic caching (fuzzy matching for similar prompts).
 - **Q2 2027:** SOC2 Type II Certification and full HIPAA compliance mode.
