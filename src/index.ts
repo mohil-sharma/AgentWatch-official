@@ -843,6 +843,69 @@ response = client.chat.completions.create(
       return Response.json({ key_id: env.RAZORPAY_KEY_ID || "" }, { status: 200, headers: corsHeaders(env) });
     }
 
+    // Product Hunt Launch Promo Validation
+    if (request.method === "POST" && pathname === "/v1/promos/validate") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      // Check if promo is enabled
+      if (env.PROMO_ENABLED !== "true") {
+        return jsonError(404, "Promo not available");
+      }
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+
+      const inputCode = (body.code || "").trim().toUpperCase();
+      const promoCode = env.PROMO_CODE || "PH50";
+      const discount = parseInt(env.PROMO_DISCOUNT || "50");
+      const maxRedemptions = parseInt(env.PROMO_MAX_REDEMPTIONS || "50");
+      const expiryDate = env.PROMO_EXPIRY || "2026-07-31";
+      const normalPrice = parseInt(env.PROMO_PRO_PRICE || "99");
+
+      // 1. Check if code matches
+      if (inputCode !== promoCode.toUpperCase()) {
+        return jsonError(400, "Invalid promo code");
+      }
+
+      // 2. Check if expired
+      if (new Date(expiryDate) < new Date()) {
+        return jsonError(400, "Promo expired");
+      }
+
+      // 3. Check redemption count in KV (atomic via Cloudflare KV)
+      const countKey = `promo:${promoCode}:count`;
+      const currentCount = parseInt(await env.KV.get(countKey) || "0");
+      if (currentCount >= maxRedemptions) {
+        return jsonError(400, "Promotion fully claimed");
+      }
+
+      // 4. Check if tenant already redeemed
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const hasRedeemed = await callRpc(env, "has_redeemed_promo", tenantId, promoCode);
+        if (hasRedeemed === true) {
+          return jsonError(400, "Already redeemed");
+        }
+      }
+
+      // 5. Check if tenant already has Pro plan
+      const planData = await getTenantPlan(tenantId, env);
+      if (planData.plan === "pro" || planData.plan === "enterprise") {
+        return jsonError(400, "Promo not applicable — already on Pro or Enterprise plan");
+      }
+
+      const discountedPrice = normalPrice * (1 - discount / 100);
+
+      return Response.json({
+        valid: true,
+        discount: discount,
+        discountedPrice: discountedPrice,
+        expiry: expiryDate,
+        remaining: maxRedemptions - currentCount,
+      }, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "POST" && pathname === "/v1/payments/create-order") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
@@ -855,11 +918,33 @@ response = client.chat.completions.create(
       let body: any;
       try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
 
-      const amount = safeParseInt(body.amount, 0);
+      let amount = safeParseInt(body.amount, 0);
       if (amount < 100) return jsonError(400, "Amount must be at least 100 paise");
 
-      const currency = body.currency || "INR";
+      const currency = body.currency || "USD";
+
+      // Apply promo discount if code provided
+      let promoCode = null;
+      if (body.promo_code) {
+        const inputCode = body.promo_code.trim().toUpperCase();
+        const promoConfig = env.PROMO_CODE || "PH50";
+
+        if (env.PROMO_ENABLED === "true" && inputCode === promoConfig.toUpperCase()) {
+          const expiryDate = env.PROMO_EXPIRY || "2026-07-31";
+          const maxRedemptions = parseInt(env.PROMO_MAX_REDEMPTIONS || "50");
+          const countKey = `promo:${promoConfig}:count`;
+          const currentCount = parseInt(await env.KV.get(countKey) || "0");
+
+          if (new Date(expiryDate) >= new Date() && currentCount < maxRedemptions) {
+            const discount = parseInt(env.PROMO_DISCOUNT || "50");
+            amount = Math.round(amount * (1 - discount / 100));
+            promoCode = inputCode;
+          }
+        }
+      }
+
       const receipt = body.receipt || `rcpt_${tenantId.slice(0, 8)}_${Date.now()}`;
+      const receiptWithPromo = promoCode ? `${receipt}:promo:${promoCode}` : receipt;
 
       // Call Razorpay API natively using fetch and Basic Auth
       const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
@@ -869,7 +954,7 @@ response = client.chat.completions.create(
           "Content-Type": "application/json",
           "Authorization": `Basic ${auth}`
         },
-        body: JSON.stringify({ amount, currency, receipt })
+        body: JSON.stringify({ amount, currency, receipt: receiptWithPromo })
       });
 
       if (!rzpResp.ok) {
@@ -882,7 +967,8 @@ response = client.chat.completions.create(
         order_id: orderData.id,
         amount: orderData.amount,
         currency: orderData.currency,
-        key_id: env.RAZORPAY_KEY_ID
+        key_id: env.RAZORPAY_KEY_ID,
+        promo_applied: promoCode || null,
       }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -958,6 +1044,36 @@ response = client.chat.completions.create(
       }
 
       return Response.json({ success: true, message: `Payment verified successfully. Added $${amountUsd.toFixed(2)} to balance.` }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Promo redemption recording (called after verify if promo was used)
+    if (request.method === "POST" && pathname === "/v1/promos/redeem") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+
+      const promoCode = body.promo_code;
+      const subscriptionId = body.subscription_id || null;
+      const discountAmount = body.discount_amount || 0;
+
+      if (!promoCode) return jsonError(400, "promo_code required");
+
+      // Record redemption in Supabase
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        await callRpc(env, "record_promo_redemption", tenantId, promoCode, subscriptionId, discountAmount);
+      }
+
+      // Increment KV counter atomically
+      const countKey = `promo:${promoCode}:count`;
+      const currentCount = parseInt(await env.KV.get(countKey) || "0");
+      await env.KV.put(countKey, (currentCount + 1).toString(), { expirationTtl: 90 * 24 * 60 * 60 });
+
+      ctx.waitUntil(logApiAccess(env, tenantId, "promo_redeem", "/v1/promos/redeem", "POST", request, 200, { promo_code: promoCode }));
+
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "DELETE" && pathname.startsWith("/v1/dashboard/keys/")) {

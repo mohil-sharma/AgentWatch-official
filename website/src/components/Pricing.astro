@@ -2,6 +2,24 @@
 ---
 <section id="pricing" class="relative z-10 py-20 md:py-28 px-5 md:px-6">
     <div class="max-w-5xl mx-auto">
+        <!-- Product Hunt Promo Banner (hidden by default, shown via JS if PROMO_ENABLED) -->
+        <div id="promo-banner" class="hidden mb-8">
+            <div class="glass rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3" style="border-color: rgba(255,107,53,0.3); background: rgba(255,107,53,0.05);">
+                <div class="flex items-center gap-3">
+                    <span class="text-xl">🎉</span>
+                    <div>
+                        <span class="text-[13px] font-bold text-white">Product Hunt Launch</span>
+                        <span class="text-[12px] text-[var(--text-muted)] ml-2">50% OFF your first month of AgentWatch Pro</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-[12px] text-[var(--text-muted)]">Use code:</span>
+                    <span class="px-3 py-1 rounded-md text-[12px] font-bold bg-[rgba(255,107,53,0.15)] text-[#FF6B35] border border-[rgba(255,107,53,0.3)]">PH50</span>
+                    <span class="text-[11px] text-[var(--text-muted)]">Limited to first 50 customers</span>
+                </div>
+            </div>
+        </div>
+
         <div class="text-center mb-12">
             <div class="reveal inline-flex items-center gap-3 mb-3">
                 <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Pricing</div>
@@ -31,7 +49,14 @@
                 <div class="pricing-glow"></div>
                 <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest" style="background:var(--blue);color:#080A12;box-shadow:0 4px 12px -2px rgba(88,166,255,0.3);">Most Popular</div>
                 <div class="mb-5 mt-2"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Pro</h3><p class="text-[12px] text-[var(--text-muted)]">For teams running agents in production</p></div>
-                <div class="mb-5 price-reveal"><span class="price-tag"><span class="currency">$</span>99<span class="period">/mo</span></span></div>
+                <div class="mb-5 price-reveal">
+                    <span id="promoPrice" class="hidden text-[14px] text-[#FF6B35] font-bold mr-2 line-through">$99</span>
+                    <span id="discountedPrice" class="hidden text-[22px] font-black text-[var(--green)]">$49.50</span>
+                    <span id="normalPrice" class="price-tag"><span class="currency">$</span>99<span class="period">/mo</span></span>
+                </div>
+                <div id="promoMessage" class="hidden mb-3 px-3 py-2 rounded-lg text-[12px] bg-[rgba(34,197,94,0.1)] text-[#22c55e] border border-[rgba(34,197,94,0.2)]">
+                    <span id="promoMsgText"></span>
+                </div>
                 <div class="pricing-divider"></div>
                 <ul class="space-y-3 mb-6 flex-grow text-[13px]">
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> 500,000 Requests / mo</li>
@@ -42,6 +67,14 @@
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Real-time Slack Webhooks</li>
                     <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Rules</li>
                 </ul>
+                <!-- Promo Code Input -->
+                <div id="promoInput" class="hidden mb-3">
+                    <div class="flex gap-2">
+                        <input type="text" id="promoCodeInput" placeholder="Promo code" class="flex-1 px-3 py-2 rounded-lg text-[12px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--blue)]">
+                        <button id="promoApplyBtn" class="px-4 py-2 rounded-lg text-[12px] font-semibold bg-[var(--blue)] text-white hover:opacity-90 transition-opacity">Apply</button>
+                    </div>
+                    <p id="promoError" class="text-[11px] text-[#FF5F57] mt-1 hidden"></p>
+                </div>
                 <button id="homeUpgradeBtn" class="btn-primary w-full text-center cursor-pointer" data-cursor-hover>Upgrade to Pro</button>
             </div>
 
@@ -67,25 +100,30 @@
         <div class="reveal reveal-d3 mt-10 flex flex-wrap justify-center items-center gap-6 md:gap-10 text-[12px] text-[var(--text-muted)]">
             <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg> No Credit Card Required</span>
             <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg> Pay As You Go</span>
-            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> Zero Data Retention</span>
+            <span class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a3 3 0 003 3zm10-10V7a4 4 0 00-8 0v4h8z"/></svg> Zero Data Retention</span>
         </div>
     </div>
 </section>
 
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
+    // Promo code state
+    let appliedPromo = null;
+
     document.addEventListener("DOMContentLoaded", () => {
+        // Check if promo is enabled (fetched from backend)
+        checkPromoEnabled();
+
         const btn = document.getElementById("homeUpgradeBtn");
         if (btn) {
             btn.addEventListener("click", async (e) => {
                 e.preventDefault();
                 
-                // Fetch the real, live Razorpay Key from the backend securely
                 try {
                     btn.textContent = "Loading...";
                     btn.classList.add("opacity-50", "pointer-events-none");
                     
-                    // We must fetch the actual key you set in your Cloudflare secrets
+                    // Fetch the Razorpay key
                     const resp = await fetch("/v1/payments/public-key");
                     const data = await resp.json();
                     
@@ -94,14 +132,24 @@
                         return;
                     }
 
+                    // Calculate amount (in cents for USD)
+                    let amount = 9900; // $99.00
+                    let description = "Pro Subscription ($99/mo)";
+                    
+                    if (appliedPromo) {
+                        amount = Math.round(amount * (1 - appliedPromo.discount / 100));
+                        description = `Pro Subscription - ${appliedPromo.discount}% OFF first month ($${appliedPromo.discountedPrice}/mo)`;
+                    }
+
                     const options = {
-                        "key": data.key_id, // REAL key injected here
-                        "amount": "9900",
+                        "key": data.key_id,
+                        "amount": amount.toString(),
                         "currency": "USD",
                         "name": "AgentWatch Pro",
-                        "description": "Pro Subscription ($99/mo)",
-                        "handler": function (response){
-                            window.location.href = "/login?checkout=success";
+                        "description": description,
+                        "handler": function (response) {
+                            // After payment success, verify on backend
+                            verifyPayment(response, appliedPromo);
                         },
                         "theme": {
                             "color": "#58A6FF"
@@ -117,7 +165,101 @@
                 }
             });
         }
+
+        // Promo code apply button
+        const promoBtn = document.getElementById("promoApplyBtn");
+        if (promoBtn) {
+            promoBtn.addEventListener("click", async () => {
+                const input = document.getElementById("promoCodeInput");
+                const code = input.value.trim();
+                if (!code) return;
+
+                promoBtn.textContent = "Validating...";
+                promoBtn.disabled = true;
+
+                try {
+                    const resp = await fetch("/v1/promos/validate", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ code })
+                    });
+                    const data = await resp.json();
+
+                    if (data.valid) {
+                        appliedPromo = data;
+                        document.getElementById("promoPrice").classList.remove("hidden");
+                        document.getElementById("discountedPrice").classList.remove("hidden");
+                        document.getElementById("normalPrice").classList.add("hidden");
+                        document.getElementById("promoMessage").classList.remove("hidden");
+                        document.getElementById("promoMsgText").textContent = 
+                            `✓ Product Hunt Launch Offer Applied — Save $${(99 - data.discountedPrice).toFixed(2)} today`;
+                        document.getElementById("promoError").classList.add("hidden");
+                    } else {
+                        document.getElementById("promoError").textContent = data.error || "Invalid promo code";
+                        document.getElementById("promoError").classList.remove("hidden");
+                        appliedPromo = null;
+                    }
+                } catch (err) {
+                    document.getElementById("promoError").textContent = "Failed to validate promo code";
+                    document.getElementById("promoError").classList.remove("hidden");
+                } finally {
+                    promoBtn.textContent = "Apply";
+                    promoBtn.disabled = false;
+                }
+            });
+        }
     });
+
+    async function checkPromoEnabled() {
+        try {
+            // Promo is enabled if the banner element exists and PROMO_ENABLED env var is true
+            // We check by hitting the validate endpoint with a dummy code
+            const resp = await fetch("/v1/promos/validate", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ code: "CHECK" })
+            });
+            const data = await resp.json();
+            // If we get "Promo not available", promo is disabled
+            if (data.error !== "Promo not available") {
+                document.getElementById("promo-banner").classList.remove("hidden");
+                document.getElementById("promoInput").classList.remove("hidden");
+            }
+        } catch (err) {
+            // If endpoint doesn't exist or errors, promo is not enabled
+        }
+    }
+
+    async function verifyPayment(response, promo) {
+        try {
+            const verifyResp = await fetch("/v1/payments/verify", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_signature: response.razorpay_signature
+                })
+            });
+            const data = await verifyResp.json();
+
+            if (data.success && promo) {
+                // Record promo redemption
+                await fetch("/v1/promos/redeem", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        promo_code: promo.code || "PH50",
+                        discount_amount: promo.discountedPrice
+                    })
+                });
+            }
+
+            window.location.href = "/login?checkout=success";
+        } catch (err) {
+            alert("Payment verification failed. Please contact support.");
+        }
+    }
 </script>
 <style>
     .pricing-card:hover .check-icon { color: var(--blue); transition: color 0.3s ease; }

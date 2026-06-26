@@ -34,4 +34,10 @@ export interface Env {
   ADMIN_SECRET?: string;
   RAZORPAY_KEY_ID?: string;
   RAZORPAY_KEY_SECRET?: string;
+  PROMO_ENABLED?: string;
+  PROMO_CODE?: string;
+  PROMO_DISCOUNT?: string;
+  PROMO_MAX_REDEMPTIONS?: string;
+  PROMO_EXPIRY?: string;
+  PROMO_PRO_PRICE?: string;
 }

@@ -44,6 +44,14 @@ REPORT_RECIPIENT_MAP = "{\"client_01\":\"your_email@company.com\"}"
 # TENANT_TOKEN_MAP must be set via: wrangler secret put TENANT_TOKEN_MAP
 # ADMIN_SECRET must be set via: wrangler secret put ADMIN_SECRET
 
+# Product Hunt Launch Promo (PH50)
+PROMO_ENABLED = "true"
+PROMO_CODE = "PH50"
+PROMO_DISCOUNT = 50
+PROMO_MAX_REDEMPTIONS = 50
+PROMO_EXPIRY = "2026-07-31"
+PROMO_PRO_PRICE = 99
+
 [[durable_objects.bindings]]
 name = "SESSION_TRACKER"
 class_name = "SessionTracker"
