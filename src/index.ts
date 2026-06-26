@@ -1013,7 +1013,13 @@ response = client.chat.completions.create(
         });
         if (orderResp.ok) {
           const orderInfo = await orderResp.json() as any;
-          amountUsd = orderInfo.amount / (83 * 100);
+          // Handle both INR and USD currencies
+          const orderCurrency = orderInfo.currency || "INR";
+          if (orderCurrency === "USD") {
+            amountUsd = orderInfo.amount / 100; // USD cents to dollars
+          } else {
+            amountUsd = orderInfo.amount / (83 * 100); // INR paise to USD
+          }
           
           if (env.TENANT_BALANCE) {
             const doId = env.TENANT_BALANCE.idFromName(tenantId);

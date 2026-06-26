@@ -1607,8 +1607,8 @@ export const dashboardHtml = `<!DOCTYPE html>
         statusEl.textContent = 'Initializing payment...';
         statusEl.style.color = 'var(--text-dim)';
         
-        // Convert USD to INR (approx 83) and then to paise
-        const amountPaise = Math.round(amountUsd * 83 * 100);
+        // Use USD (cents)
+        const amountCents = amountUsd * 100;
 
         try {
             const resp = await fetch('/v1/payments/create-order', {
@@ -1617,7 +1617,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                     'Authorization': 'Bearer ' + AUTH_KEY,
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ amount: amountPaise, currency: 'INR' })
+                body: JSON.stringify({ amount: amountCents, currency: 'USD' })
             });
 
             if (!resp.ok) throw new Error(await resp.text());
