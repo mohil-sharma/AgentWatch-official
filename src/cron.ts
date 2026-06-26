@@ -258,4 +258,69 @@ export async function handleScheduled(
       // Best-effort: continue to next tenant
     }
   }
+
+  // Email drip sequence: send follow-up emails based on signup timing
+  await sendDripEmails(env);
 }
+
+async function sendDripEmails(env: Env): Promise<void> {
+  if (!env.RESEND_API_KEY) return;
+
+  // List all drip entries from KV
+  let cursor: string | undefined;
+  do {
+    const result = await env.KV.list({ prefix: "drip:", cursor });
+    for (const key of result.keys) {
+      try {
+        const dripData = JSON.parse(await env.KV.get(key.name) || "{}");
+        const { email, tenantId, rawToken, signedUpAt, dripDay1Sent, dripDay3Sent, dripDay7Sent } = dripData;
+
+        if (!email || !signedUpAt) continue;
+
+        const signupDate = new Date(signedUpAt);
+        const now = new Date();
+        const daysSinceSignup = Math.floor((now.getTime() - signupDate.getTime()) / (1000 * 60 * 60 * 24));
+
+        // Day 1: "Did you make your first call?"
+        if (daysSinceSignup >= 1 && !dripDay1Sent) {
+          await sendDripEmail(env, email, "AgentWatch — Quick setup reminder", buildDripDay1Email(rawToken));
+          await env.KV.put(key.name, JSON.stringify({ ...dripData, dripDay1Sent: true }), { expirationTtl: 30 * 24 * 60 * 60 });
+        }
+
+        // Day 3: "Here's what you're missing"
+        if (daysSinceSignup >= 3 && !dripDay3Sent) {
+          await sendDripEmail(env, email, "AgentWatch — 3 features you might be missing", buildDripDay3Email());
+          await env.KV.put(key.name, JSON.stringify({ ...dripData, dripDay3Sent: true }), { expirationTtl: 30 * 24 * 60 * 60 });
+        }
+
+        // Day 7: "Upgrade to Pro"
+        if (daysSinceSignup >= 7 && !dripDay7Sent) {
+          await sendDripEmail(env, email, "AgentWatch — Ready to go Pro?", buildDripDay7Email());
+          await env.KV.put(key.name, JSON.stringify({ ...dripData, dripDay7Sent: true }), { expirationTtl: 30 * 24 * 60 * 60 });
+        }
+      } catch {
+        // Best-effort: continue to next entry
+      }
+    }
+    cursor = result.list_complete ? undefined : result.cursor;
+  } while (cursor);
+}
+
+async function sendDripEmail(env: Env, to: string, subject: string, html: string): Promise<void> {
+  await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>",
+      to: [to],
+      subject,
+      html,
+    }),
+  }).catch(() => {});
+}
+
+// Import drip email builders (defined in index.ts)
+import { buildDripDay1Email, buildDripDay3Email, buildDripDay7Email } from "./index";

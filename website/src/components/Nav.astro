@@ -21,7 +21,7 @@ import Logo from './Logo.astro';
 
         <div class="flex items-center gap-3">
             <a href="/demo" class="hidden sm:inline-block nav-link">Demo</a>
-            <a href="/login" class="nav-cta" data-cursor-hover>Get API Key</a>
+            <a href="/login?mode=signup" class="nav-cta" data-cursor-hover>Get API Key</a>
             <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" class="md:hidden p-2 rounded-lg" style="background:rgba(255,255,255,0.04);border:1px solid var(--border);" data-cursor-hover aria-label="Menu">
                 <svg class="text-[var(--text-dim)]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
             </button>
@@ -40,7 +40,7 @@ import Logo from './Logo.astro';
         <a href="/terms" class="block nav-link w-full">Terms</a>
         <a href="/demo" class="block nav-link w-full">Demo</a>
         <div class="pt-2">
-            <a href="/login" class="nav-cta block text-center w-full">Get API Key</a>
+            <a href="/login?mode=signup" class="nav-cta block text-center w-full">Get API Key</a>
         </div>
     </div>
 </nav>

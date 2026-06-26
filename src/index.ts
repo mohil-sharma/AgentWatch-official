@@ -19,6 +19,7 @@ import { AwsClient } from "aws4fetch";
 import { type Provider, type Env } from "./types";
 export { SessionTracker } from "./session_do";
 export { TenantBalance } from "./balance_do";
+export { buildDripDay1Email, buildDripDay3Email, buildDripDay7Email };
 
 async function dispatchTenantWebhook(env: Env, tenantId: string, slackPayload: string) {
   const tenantWebhook = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
@@ -241,12 +242,18 @@ code{color:#e4e4e7}
 .spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,0.2);border-top-color:#fff;border-radius:50%;animation:spin 0.6s linear infinite;margin-right:8px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+.warning-box{background:rgba(234,179,8,0.1);border:1px solid rgba(234,179,8,0.3);border-radius:12px;padding:16px;margin-bottom:20px}
+.warning-box p{color:#eab308;font-size:13px;line-height:1.5}
+.next-steps{text-align:left}
+.next-steps li{color:#a1a1aa;font-size:14px;line-height:2;list-style:none;padding-left:20px;position:relative}
+.next-steps li::before{content:'\\2713';position:absolute;left:0;color:#22c55e;font-weight:700}
 @media(max-width:480px){h1{font-size:1.6rem}.glass{padding:18px}}
 </style></head><body><div class="container">
-<div class="progress-wrap"><div class="progress-bar done" id="p1"></div><div class="progress-bar" id="p2"></div><div class="progress-bar" id="p3"></div></div>
+<div class="progress-wrap"><div class="progress-bar done" id="p1"></div><div class="progress-bar" id="p2"></div><div class="progress-bar" id="p3"></div><div class="progress-bar" id="p4"></div></div>
 <div class="step active" id="s1">
 <div class="step-num">1</div><h1>Your API Key</h1><p class="subtitle">Copy this key — you'll need it to connect your app to AgentWatch.</p>
 <div class="glass"><div class="glass-label">API Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="apiKey" value="${keyParam.replace(/"/g, '&quot;')}" readonly><button class="copy-btn" onclick="copyKey(this)">Copy</button></div><p style="margin-top:12px;font-size:12px;color:#52525b">Shown once. Save it somewhere safe.</p></div>
+<div class="warning-box"><p><strong>You also need a provider API key</strong> (OpenAI, Anthropic, etc.) to use AgentWatch. AgentWatch proxies your requests — you pay your own provider bill directly.</p></div>
 <div class="flex justify-between items-center"><a href="/" class="skip-link" onclick="localStorage.setItem('agentwatch_onboarding_done','1')">Skip for now</a><button class="btn btn-primary" onclick="go(2)">Next: Configure &rarr;</button></div>
 </div>
 <div class="step" id="s2">
@@ -255,24 +262,19 @@ code{color:#e4e4e7}
 
 client = OpenAI(
     base_url="https://api.agent-watch.dev/v1",
-    api_key="YOUR_KEY:sk-proj-your-openai-key"
+    api_key="YOUR_AGENTWATCH_KEY:sk-proj-your-openai-key"
 )</code></pre></div>
 <div class="glass"><div class="code-tag ts">TypeScript</div><pre><code>import OpenAI from 'openai';
 
 const client = new OpenAI({
     baseURL: "https://api.agent-watch.dev/v1",
-    apiKey: "YOUR_KEY:sk-proj-your-openai-key"
+    apiKey: "YOUR_AGENTWATCH_KEY:sk-proj-your-openai-key"
 });</code></pre></div>
-<div class="glass"><div class="code-tag" style="background:rgba(52,168,83,0.12);color:#34a853">Gemini</div><pre><code>from openai import OpenAI
+<div class="glass"><div class="code-tag" style="background:rgba(52,168,83,0.12);color:#34a853">Anthropic</div><pre><code>from anthropic import Anthropic
 
-client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1/proxy/gemini",
-    api_key="YOUR_KEY:YOUR_GEMINI_API_KEY"
-)
-
-response = client.chat.completions.create(
-    model="gemini-2.0-flash",
-    messages=[{"role": "user", "content": "..."}]
+client = Anthropic(
+    base_url="https://api.agent-watch.dev/v1/proxy/anthropic",
+    api_key="YOUR_AGENTWATCH_KEY:sk-ant-your-anthropic-key"
 )</code></pre></div>
 <div class="glass"><div class="glass-label">Optional: Set a budget</div><pre><code>response = client.chat.completions.create(
     model="gpt-4",
@@ -285,12 +287,24 @@ response = client.chat.completions.create(
 <div class="flex justify-between items-center"><button class="btn btn-ghost" onclick="go(1)">&larr; Back</button><button class="btn btn-primary" onclick="go(3)">Next: Test &rarr;</button></div>
 </div>
 <div class="step" id="s3">
-<div class="step-num">3</div><h1>Test Your Integration</h1><p class="subtitle">Make a test request through AgentWatch to verify everything works.</p>
+<div class="step-num">3</div><h1>Test Your Integration</h1><p class="subtitle">Paste your provider API key below to run a live test through AgentWatch.</p>
+<div class="glass"><div class="glass-label">Your OpenAI API Key</div><div class="key-input-wrap"><input type="password" class="key-input" id="providerKey" placeholder="sk-proj-..." style="padding-right:16px"></div><p style="margin-top:12px;font-size:12px;color:#52525b">Your key is sent directly to OpenAI — AgentWatch never stores it.</p></div>
 <div class="glass test-box"><button class="btn btn-primary btn-full" onclick="testRequest()" id="testBtn">Run Test Request</button><div id="testResult"></div></div>
+<div class="flex justify-between items-center"><button class="btn btn-ghost" onclick="go(2)">&larr; Back</button><button class="btn btn-primary" onclick="go(4)">Next: You're Ready &rarr;</button></div>
+</div>
+<div class="step" id="s4">
+<div class="step-num">4</div><h1>You're All Set!</h1><p class="subtitle">AgentWatch is now protecting your LLM spending. Here's what to do next.</p>
+<div class="glass"><div class="glass-label">Quick Next Steps</div><ul class="next-steps">
+<li>Open your <a href="/v1/dashboard" style="color:#58A6FF">Dashboard</a> to see real-time usage</li>
+<li>Set budget limits with <code style="color:#60a5fa">x-agentwatch-budget-usd</code> header</li>
+<li>Add your team members under the <a href="/v1/dashboard" style="color:#58A6FF">Keys page</a></li>
+<li>Read the <a href="https://docs.agent-watch.dev" style="color:#58A6FF">Docs</a> for advanced features</li>
+</ul></div>
+<div class="glass"><div class="glass-label">Your AgentWatch Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="finalKey" value="${keyParam.replace(/"/g, '&quot;')}" readonly><button class="copy-btn" onclick="copyFinalKey(this)">Copy</button></div></div>
 <div class="mt-6" style="text-align:center"><a href="/v1/dashboard" onclick="localStorage.setItem('agentwatch_onboarding_done','1')" class="btn btn-primary">Go to Dashboard &rarr;</a></div>
 </div>
 </div>
-<script>function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));const step=document.getElementById('s'+n);step.classList.add('active');for(let i=1;i<=3;i++){const bar=document.getElementById('p'+i);bar.className='progress-bar'+(i<=n?' done':'');}}function copyKey(btn){const input=document.getElementById('apiKey');navigator.clipboard.writeText(input.value);btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);}async function testRequest(){const btn=document.getElementById('testBtn');const res=document.getElementById('testResult');btn.innerHTML='<span class="spinner"></span>Sending...';btn.disabled=true;res.style.display='none';try{const key=document.getElementById('apiKey').value;const r=await fetch('https://api.agent-watch.dev/v1/proxy/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:'Say hello in one word'}],max_tokens:10})});const d=await r.json();res.style.display='block';if(r.ok){res.innerHTML='<div class="success-msg">&#10003; Integration successful!</div><pre style="margin-top:12px">'+JSON.stringify(d,null,2)+'</pre>';}else{res.textContent=JSON.stringify(d,null,2);}}catch(e){res.style.display='block';res.textContent='Error: '+e.message;}btn.innerHTML='Run Test Request';btn.disabled=false;}</script></body></html>`;
+<script>function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));const step=document.getElementById('s'+n);step.classList.add('active');for(let i=1;i<=4;i++){const bar=document.getElementById('p'+i);bar.className='progress-bar'+(i<=n?' done':'');}}function copyKey(btn){const input=document.getElementById('apiKey');navigator.clipboard.writeText(input.value);btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);}function copyFinalKey(btn){const input=document.getElementById('finalKey');navigator.clipboard.writeText(input.value);btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);}async function testRequest(){const btn=document.getElementById('testBtn');const res=document.getElementById('testResult');const providerKey=document.getElementById('providerKey').value.trim();if(!providerKey){res.style.display='block';res.textContent='Please enter your OpenAI API key to run the test.';return;}btn.innerHTML='<span class="spinner"></span>Sending...';btn.disabled=true;res.style.display='none';try{const awKey=document.getElementById('apiKey').value;const r=await fetch('/v1/proxy/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+awKey+':'+providerKey},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:'Say hello in one word'}],max_tokens:10})});const d=await r.json();res.style.display='block';if(r.ok){res.innerHTML='<div class="success-msg">&#10003; Integration successful!</div><pre style="margin-top:12px">'+JSON.stringify(d,null,2)+'<\/pre>';}else{res.textContent=JSON.stringify(d,null,2);}}catch(e){res.style.display='block';res.textContent='Error: '+e.message;}btn.innerHTML='Run Test Request';btn.disabled=false;}</script></body></html>`;
       return new Response(onboardingHtml, {
         headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
       });
@@ -405,6 +419,19 @@ response = client.chat.completions.create(
               headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
               body: JSON.stringify({ from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>", to: body.email, subject: "Welcome to AgentWatch — Your API Key", html: welcomeHtml })
             }).catch(e => console.error("Failed to send welcome email:", e))
+          );
+
+          // Store signup info for email drip sequence
+          ctx.waitUntil(
+            env.KV.put(`drip:${tenantId}`, JSON.stringify({
+              email: body.email,
+              tenantId,
+              rawToken,
+              signedUpAt: new Date().toISOString(),
+              dripDay1Sent: false,
+              dripDay3Sent: false,
+              dripDay7Sent: false,
+            }), { expirationTtl: 30 * 24 * 60 * 60 }) // 30 days TTL
           );
         }
 
@@ -2736,10 +2763,6 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
   const awToken = colonIndex >= 0 ? rawToken.slice(0, colonIndex) : rawToken;
   const customerApiKey = colonIndex >= 0 ? rawToken.slice(colonIndex + 1) : null;
 
-  if (awToken === "demo_mode") {
-    return { tenantId: "tenant_demo", customerApiKey: null, plan: "enterprise", fallbackPolicy: "fail_open" };
-  }
-
   // Global Kill Switch check
   const tokenPrefix = awToken.substring(0, 12) + "...";
   const isRevoked = await env.KV.get(`revoked:${tokenPrefix}`);
@@ -4456,6 +4479,109 @@ function buildWelcomeEmail(apiKey: string): string {
 <strong style="color:#d4d4d8;">3.</strong> Ship with confidence. Your budget is enforced.
 </p>
 <a href="https://agent-watch.dev/v1/dashboard" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Open Dashboard →</a>
+</td></tr>
+<tr><td style="padding:0 40px 40px;">
+<p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
+function buildDripDay1Email(apiKey: string): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="background-color:#050505;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#050505;padding:40px 20px;">
+<tr><td align="center">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;background-color:#0a0a0a;border:1px solid #1f1f22;border-radius:16px;overflow:hidden;">
+<tr><td align="center" style="padding:48px 40px 32px;background:linear-gradient(180deg,#111115 0%,#0a0a0a 100%);border-bottom:1px solid #1f1f22;">
+<h1 style="margin:0;font-size:24px;font-weight:700;color:#ffffff;">AgentWatch</h1>
+</td></tr>
+<tr><td align="left" style="padding:40px;">
+<h2 style="margin:0 0 24px;font-size:20px;font-weight:600;color:#f4f4f5;">Did you make your first API call?</h2>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#a1a1aa;">You signed up yesterday. If you haven't connected your app yet, here's the fastest way:</p>
+<div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:24px;margin-bottom:32px;">
+<p style="margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;color:#71717a;">2-Line Setup</p>
+<pre style="background:#000000;border:1px solid #3f3f46;border-radius:8px;padding:16px;margin:0;font-family:ui-monospace,monospace;font-size:13px;color:#a1a1aa;overflow-x:auto;"><code>import openai
+openai.base_url = "https://api.agent-watch.dev/v1"
+openai.api_key = "${apiKey}:sk-proj-your-key"</code></pre>
+</div>
+<p style="margin:0 0 24px;font-size:15px;color:#a1a1aa;line-height:1.6;">That's it. Every request is now tracked, budgeted, and protected from runaway loops.</p>
+<a href="https://agent-watch.dev/v1/dashboard" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Open Dashboard →</a>
+</td></tr>
+<tr><td style="padding:0 40px 40px;">
+<p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
+function buildDripDay3Email(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="background-color:#050505;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#050505;padding:40px 20px;">
+<tr><td align="center">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;background-color:#0a0a0a;border:1px solid #1f1f22;border-radius:16px;overflow:hidden;">
+<tr><td align="center" style="padding:48px 40px 32px;background:linear-gradient(180deg,#111115 0%,#0a0a0a 100%);border-bottom:1px solid #1f1f22;">
+<h1 style="margin:0;font-size:24px;font-weight:700;color:#ffffff;">AgentWatch</h1>
+</td></tr>
+<tr><td align="left" style="padding:40px;">
+<h2 style="margin:0 0 24px;font-size:20px;font-weight:600;color:#f4f4f5;">3 features you might be missing</h2>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#a1a1aa;">You're using AgentWatch — nice. Here are 3 features that power users love:</p>
+<div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:20px;margin-bottom:16px;">
+<h3 style="margin:0 0 8px;font-size:15px;font-weight:600;color:#60a5fa;">1. Budget Caps</h3>
+<p style="margin:0;font-size:14px;color:#a1a1aa;line-height:1.5;">Set a hard dollar limit per session. If an agent goes rogue, it stops before burning your budget.</p>
+</div>
+<div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:20px;margin-bottom:16px;">
+<h3 style="margin:0 0 8px;font-size:15px;font-weight:600;color:#60a5fa;">2. Provider Failover</h3>
+<p style="margin:0;font-size:14px;color:#a1a1aa;line-height:1.5;">If OpenAI goes down, AgentWatch automatically reroutes to Anthropic or Groq. Zero downtime.</p>
+</div>
+<div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:20px;margin-bottom:24px;">
+<h3 style="margin:0 0 8px;font-size:15px;font-weight:600;color:#60a5fa;">3. Edge Caching</h3>
+<p style="margin:0;font-size:14px;color:#a1a1aa;line-height:1.5;">Exact prompt matches are cached at the edge. Same request = instant response, zero cost.</p>
+</div>
+<a href="https://docs.agent-watch.dev" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Read the Docs →</a>
+</td></tr>
+<tr><td style="padding:0 40px 40px;">
+<p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
+function buildDripDay7Email(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+<body style="background-color:#050505;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Inter',sans-serif;">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#050505;padding:40px 20px;">
+<tr><td align="center">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;background-color:#0a0a0a;border:1px solid #1f1f22;border-radius:16px;overflow:hidden;">
+<tr><td align="center" style="padding:48px 40px 32px;background:linear-gradient(180deg,#111115 0%,#0a0a0a 100%);border-bottom:1px solid #1f1f22;">
+<h1 style="margin:0;font-size:24px;font-weight:700;color:#ffffff;">AgentWatch</h1>
+</td></tr>
+<tr><td align="left" style="padding:40px;">
+<h2 style="margin:0 0 24px;font-size:20px;font-weight:600;color:#f4f4f5;">Ready to go Pro?</h2>
+<p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#a1a1aa;">You've been using AgentWatch for a week. Here's what Pro unlocks:</p>
+<div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:20px;margin-bottom:16px;">
+<h3 style="margin:0 0 8px;font-size:15px;font-weight:600;color:#22c55e;">Pro Plan — $99/mo</h3>
+<ul style="margin:0;padding-left:20px;font-size:14px;color:#a1a1aa;line-height:1.8;">
+<li>500K requests/month (10x free tier)</li>
+<li>Edge prompt caching (instant responses)</li>
+<li>Automatic provider failover</li>
+<li>Team-based cost attribution</li>
+<li>Advanced analytics dashboard</li>
+<li>Slack webhook alerts</li>
+</ul>
+</div>
+<p style="margin:0 0 24px;font-size:15px;color:#a1a1aa;line-height:1.6;">Most teams break even within the first month by catching just one runaway loop.</p>
+<a href="https://agent-watch.dev/pricing" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Upgrade to Pro →</a>
 </td></tr>
 <tr><td style="padding:0 40px 40px;">
 <p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>

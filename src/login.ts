@@ -205,7 +205,9 @@ export const loginHtml = `<!DOCTYPE html>
     </div>
 
     <script>
-    let isSignup = false;
+    // Default to signup mode if coming from "Get API Key" link
+    const urlParams = new URLSearchParams(window.location.search);
+    let isSignup = urlParams.get('mode') === 'signup' || window.location.pathname === '/signup';
 
     function toggleAuthMode(e) {
         e.preventDefault();
@@ -294,6 +296,13 @@ export const loginHtml = `<!DOCTYPE html>
             btn.disabled = false;
         }
         return false;
+    }
+
+    // Set initial UI state based on mode
+    if (isSignup) {
+        document.getElementById('submitBtn').textContent = 'Create Account';
+        document.getElementById('toggleModeBtn').textContent = 'Already have an account? Sign in';
+        document.querySelector('.logo p').textContent = 'Create your tenant namespace';
     }
 
     // Focus the input on load

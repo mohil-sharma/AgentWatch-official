@@ -1,0 +1,5 @@
+Contact: mailto:security@agent-watch.dev
+Expires: 2027-06-26T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://agent-watch.dev/.well-known/security.txt
+Policy: https://agent-watch.dev/privacy

@@ -1,0 +1,164 @@
+---
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Base title="AgentWatch vs Helicone vs Portkey: Choosing an AI Gateway in 2026">
+    <Nav />
+    <main style="background:var(--bg);min-height:100vh;padding-top:100px;">
+        <article style="max-width:760px;margin:0 auto;padding:0 24px 80px;">
+            <div style="margin-bottom:40px;">
+                <p style="font-size:13px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:12px;">Comparisons</p>
+                <h1 style="font-size:2.5rem;font-weight:800;line-height:1.15;letter-spacing:-0.03em;margin-bottom:16px;">AgentWatch vs Helicone vs Portkey</h1>
+                <p style="font-size:18px;color:var(--text-dim);line-height:1.6;">A practical guide to choosing the right AI gateway for your stack — based on what actually matters for production AI agents.</p>
+                <div style="display:flex;gap:16px;margin-top:20px;font-size:13px;color:var(--text-muted);">
+                    <span>AgentWatch Team</span>
+                    <span>·</span>
+                    <span>8 min read</span>
+                    <span>·</span>
+                    <span>June 2026</span>
+                </div>
+            </div>
+
+            <div style="font-size:16px;line-height:1.8;color:var(--text-dim);">
+                <p>If you're building autonomous AI agents, you need more than just an API key. You need cost governance, budget enforcement, and visibility into what your agents are actually doing with your money.</p>
+
+                <p>Three tools dominate this space in 2026: <strong style="color:var(--text);">AgentWatch</strong>, <strong style="color:var(--text);">Helicone</strong>, and <strong style="color:var(--text);">Portkey</strong>. Each takes a different approach. Here's how they compare — and which one fits your use case.</p>
+
+                <h2 style="font-size:1.5rem;font-weight:700;color:var(--text);margin:48px 0 20px;">The Quick Comparison</h2>
+
+                <div style="overflow-x:auto;margin-bottom:32px;">
+                    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+                        <thead>
+                            <tr style="border-bottom:2px solid var(--border);">
+                                <th style="padding:12px 16px;text-align:left;font-weight:600;color:var(--text);">Feature</th>
+                                <th style="padding:12px 16px;text-align:left;font-weight:600;color:var(--blue);">AgentWatch</th>
+                                <th style="padding:12px 16px;text-align:left;font-weight:600;color:var(--text);">Helicone</th>
+                                <th style="padding:12px 16px;text-align:left;font-weight:600;color:var(--text);">Portkey</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:12px 16px;color:var(--text);">Pre-call budget enforcement</td>
+                                <td style="padding:12px 16px;color:var(--green);">Hard block before API call</td>
+                                <td style="padding:12px 16px;color:var(--red);">Post-hoc tracking only</td>
+                                <td style="padding:12px 16px;color:var(--yellow);">Soft limits</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:12px 16px;color:var(--text);">Runaway loop detection</td>
+                                <td style="padding:12px 16px;color:var(--green);">Yes (unique)</td>
+                                <td style="padding:12px 16px;color:var(--red);">No</td>
+                                <td style="padding:12px 16px;color:var(--red);">No</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:12px 16px;color:var(--text);">Edge proxy latency</td>
+                                <td style="padding:12px 16px;color:var(--green);">&lt;10ms overhead</td>
+                                <td style="padding:12px 16px;color:var(--yellow);">50-200ms (cloud)</td>
+                                <td style="padding:12px 16px;color:var(--yellow);">50-200ms (cloud)</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:12px 16px;color:var(--text);">BYOK model</td>
+                                <td style="padding:12px 16px;color:var(--green);">Full key ownership</td>
+                                <td style="padding:12px 16px;color:var(--yellow);">Partial</td>
+                                <td style="padding:12px 16px;color:var(--yellow);">Partial</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:12px 16px;color:var(--text);">Streaming budget cutoff</td>
+                                <td style="padding:12px 16px;color:var(--green);">Yes</td>
+                                <td style="padding:12px 16px;color:var(--red);">No</td>
+                                <td style="padding:12px 16px;color:var(--red);">No</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:12px 16px;color:var(--text);">Multi-provider failover</td>
+                                <td style="padding:12px 16px;color:var(--green);">10 providers</td>
+                                <td style="padding:12px 16px;color:var(--yellow);">Limited</td>
+                                <td style="padding:12px 16px;color:var(--green);">Yes</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:12px 16px;color:var(--text);">Edge prompt caching</td>
+                                <td style="padding:12px 16px;color:var(--green);">Yes</td>
+                                <td style="padding:12px 16px;color:var(--red);">No</td>
+                                <td style="padding:12px 16px;color:var(--green);">Yes</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td style="padding:12px 16px;color:var(--text);">Open source</td>
+                                <td style="padding:12px 16px;color:var(--red);">No</td>
+                                <td style="padding:12px 16px;color:var(--green);">Yes</td>
+                                <td style="padding:12px 16px;color:var(--green);">Yes</td>
+                            </tr>
+                            <tr>
+                                <td style="padding:12px 16px;color:var(--text);">Pricing</td>
+                                <td style="padding:12px 16px;color:var(--text);">Free / $99/mo</td>
+                                <td style="padding:12px 16px;color:var(--text);">Free / $20/mo</td>
+                                <td style="padding:12px 16px;color:var(--text);">Free / $49/mo</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h2 style="font-size:1.5rem;font-weight:700;color:var(--text);margin:48px 0 20px;">The Fundamental Difference</h2>
+
+                <p>Here's the key insight: <strong style="color:var(--text);">Helicone and Portkey are observability tools. AgentWatch is a governance tool.</strong></p>
+
+                <p>Helicone tells you <em>after the fact</em> how much you spent. Portkey helps you <em>route</em> between providers. But neither stops a runaway agent from burning $10,000 in a weekend.</p>
+
+                <p>AgentWatch sits in the request path and enforces budget limits <em>before</em> the API call reaches OpenAI. If your agent has exceeded its budget, the request never happens. No token cost. No API call. No surprise bill.</p>
+
+                <h2 style="font-size:1.5rem;font-weight:700;color:var(--text);margin:48px 0 20px;">When to Use Each</h2>
+
+                <h3 style="font-size:1.1rem;font-weight:600;color:var(--blue);margin:32px 0 12px;">Choose AgentWatch if:</h3>
+                <ul style="margin:0 0 24px;padding-left:24px;color:var(--text-dim);">
+                    <li style="margin-bottom:8px;">You're building autonomous AI agents that make 50-200+ API calls per task</li>
+                    <li style="margin-bottom:8px;">Budget enforcement is non-negotiable (you can't afford a $10K surprise)</li>
+                    <li style="margin-bottom:8px;">You need sub-10ms latency for real-time agent loops</li>
+                    <li style="margin-bottom:8px;">You want streaming budget cutoff (kill mid-generation)</li>
+                    <li style="margin-bottom:8px;">You need multi-provider failover with automatic routing</li>
+                </ul>
+
+                <h3 style="font-size:1.1rem;font-weight:600;color:var(--text);margin:32px 0 12px;">Choose Helicone if:</h3>
+                <ul style="margin:0 0 24px;padding-left:24px;color:var(--text-dim);">
+                    <li style="margin-bottom:8px;">You need detailed analytics and cost breakdowns</li>
+                    <li style="margin-bottom:8px;">You want open-source and self-hosting options</li>
+                    <li style="margin-bottom:8px;">Budget enforcement is secondary to observability</li>
+                    <li style="margin-bottom:8px;">You're a smaller team with predictable usage</li>
+                </ul>
+
+                <h3 style="font-size:1.1rem;font-weight:600;color:var(--text);margin:32px 0 12px;">Choose Portkey if:</h3>
+                <ul style="margin:0 0 24px;padding-left:24px;color:var(--text-dim);">
+                    <li style="margin-bottom:8px;">You need a full-featured AI gateway with routing, guardrails, and governance</li>
+                    <li style="margin-bottom:8px;">You're an enterprise team that needs SSO, RBAC, and audit logs</li>
+                    <li style="margin-bottom:8px;">You want a managed solution with minimal infrastructure overhead</li>
+                    <li style="margin-bottom:8px;">Budget enforcement is important but not the primary concern</li>
+                </ul>
+
+                <h2 style="font-size:1.5rem;font-weight:700;color:var(--text);margin:48px 0 20px;">The Real Cost</h2>
+
+                <p>Let's do the math. Say you have 100 agents, each making 100 API calls per day at $0.005 per call:</p>
+
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;margin:24px 0;">
+                    <p style="margin:0 0 8px;font-size:14px;color:var(--text-dim);">Daily cost: 100 agents × 100 calls × $0.005 = <strong style="color:var(--text);">$50/day</strong></p>
+                    <p style="margin:0 0 8px;font-size:14px;color:var(--text-dim);">Monthly cost: <strong style="color:var(--text);">$1,500/month</strong></p>
+                    <p style="margin:0;font-size:14px;color:var(--red);">If one agent gets stuck in a loop: +$500-5,000 in surprise costs</p>
+                </div>
+
+                <p>AgentWatch costs $99/month for Pro. It prevents the surprise costs. Helicone costs $20/month but can't prevent them. Portkey costs $49/month and offers soft limits.</p>
+
+                <p>The question isn't "which tool is cheapest?" It's "which tool saves me the most money?"</p>
+
+                <h2 style="font-size:1.5rem;font-weight:700;color:var(--text);margin:48px 0 20px;">Conclusion</h2>
+
+                <p>These tools aren't really competitors — they solve different problems. Helicone is great for observability. Portkey is great for routing. AgentWatch is great for governance.</p>
+
+                <p>If you're building autonomous agents and budget risk is your primary concern, AgentWatch is the only tool that stops the problem before it happens.</p>
+
+                <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:32px;margin:40px 0;text-align:center;">
+                    <h3 style="margin:0 0 12px;font-size:1.2rem;font-weight:600;color:var(--text);">Ready to protect your agents?</h3>
+                    <p style="margin:0 0 24px;font-size:14px;color:var(--text-dim);">Start with 100K free tokens. No credit card required.</p>
+                    <a href="/login?mode=signup" style="display:inline-block;background:var(--blue);color:#000;padding:12px 32px;border-radius:8px;font-weight:600;text-decoration:none;">Get Started Free →</a>
+                </div>
+            </div>
+        </article>
+    </main>
+    <Footer />
+</Base>
