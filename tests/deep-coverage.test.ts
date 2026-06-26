@@ -223,9 +223,9 @@ describe("Proxy Route Matching", () => {
     expect(res.status).toBe(404);
   });
 
-  it("should return 404 for proxy with no upstream path", async () => {
+  it("should return 402 for proxy with no credits", async () => {
     const res = await call("/v1/proxy/openai", { token: "aw_test_token_1" });
-    expect(res.status).toBe(500);
+    expect(res.status).toBe(402);
   });
 });
 

@@ -160,7 +160,7 @@ Combine your AgentWatch token with your real API key using a colon separator:
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_your_token:sk-proj-your-real-openai-key"
 )
 
@@ -178,7 +178,7 @@ response = client.chat.completions.create(
 import OpenAI from 'openai';
 
 const client = new OpenAI({
-    baseURL: "https://api.agent-watch.dev/v1",
+    baseURL: "https://api.agent-watch.dev/v1/proxy/openai",
     apiKey: "aw_live_your_token:sk-proj-your-real-openai-key"
 });
 
@@ -196,13 +196,13 @@ For CLI-based AI tools (like Cursor, Claude Code, Antigravity, AutoGPT), simply 
 
 **OpenAI-based tools:**
 ```bash
-export OPENAI_BASE_URL="https://api.agent-watch.dev/v1"
+export OPENAI_BASE_URL="https://api.agent-watch.dev/v1/proxy/openai"
 export OPENAI_API_KEY="aw_live_your_token:sk-proj-your-real-openai-key"
 ```
 
 **Anthropic-based tools:**
 ```bash
-export ANTHROPIC_BASE_URL="https://api.agent-watch.dev/v1"
+export ANTHROPIC_BASE_URL="https://api.agent-watch.dev/v1/proxy/anthropic"
 export ANTHROPIC_API_KEY="aw_live_your_token:sk-proj-your-real-anthropic-key"
 ```
 

@@ -122,18 +122,31 @@ describe("Promo Code System", () => {
       expect(body.success).toBe(true);
     });
 
-    it("should increment KV counter", async () => {
-      // Redeem twice
-      for (let i = 0; i < 2; i++) {
-        const req = makeRequest("POST", "/v1/promos/redeem", {
-          token: "aw_test_token_1",
-          body: { promo_code: "PH50", discount_amount: 49.50 },
-        });
-        await worker.fetch(req, env, ctx);
-      }
+    it("should call increment_promo_count RPC", async () => {
+      const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request, init?: RequestInit) => {
+        const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
+        if (urlStr.includes("increment_promo_count")) {
+          return new Response(JSON.stringify(1), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        return new Response("ok", { status: 200 });
+      });
 
-      const count = await env.KV.get("promo:PH50:count");
-      expect(parseInt(count || "0")).toBe(2);
+      const req = makeRequest("POST", "/v1/promos/redeem", {
+        token: "aw_test_token_1",
+        body: { promo_code: "PH50", discount_amount: 49.50 },
+      });
+      const res = await worker.fetch(req, env, ctx);
+      expect(res.status).toBe(200);
+
+      // Verify increment_promo_count was called
+      const calls = spy.mock.calls;
+      const promoCall = calls.find((c: any) => {
+        const url = typeof c[0] === 'string' ? c[0] : '';
+        return url.includes("increment_promo_count");
+      });
+      expect(promoCall).toBeTruthy();
+
+      vi.restoreAllMocks();
     });
 
     it("should require promo_code", async () => {

@@ -7,6 +7,11 @@ export class SessionTracker extends DurableObject {
    * no two concurrent calls can interleave and lose an increment.
    */
   async incrementTokensAndUsd(tokens: number, usd: number): Promise<{ tokens: number, usd: number, runaway_detected: boolean, request_count: number }> {
+    // Validate inputs — reject negative values
+    if (tokens < 0 || usd < 0) {
+      throw new Error("Invalid token/usd values: must be non-negative");
+    }
+
     return this.ctx.blockConcurrencyWhile(async () => {
       let currentTokens: number = (await this.ctx.storage.get("tokens")) || 0;
       let currentUsd: number = (await this.ctx.storage.get("usd")) || 0;
@@ -32,6 +37,10 @@ export class SessionTracker extends DurableObject {
   }
 
   async incrementTokens(amount: number): Promise<number> {
+    if (amount < 0) {
+      throw new Error("Invalid amount: must be non-negative");
+    }
+
     return this.ctx.blockConcurrencyWhile(async () => {
       let current: number = (await this.ctx.storage.get("tokens")) || 0;
       current += amount;

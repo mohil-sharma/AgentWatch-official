@@ -43,7 +43,7 @@ AgentWatch parses this key, uses the left half for identity and budget enforceme
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_your_token:sk-proj-your-real-key"
 )
 ```
@@ -54,7 +54,7 @@ client = OpenAI(
 import OpenAI from 'openai';
 
 const client = new OpenAI({
-    baseURL: "https://api.agent-watch.dev/v1",
+    baseURL: "https://api.agent-watch.dev/v1/proxy/openai",
     apiKey: "aw_live_your_token:sk-proj-your-real-key"
 });
 ```

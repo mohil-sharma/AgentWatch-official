@@ -26,7 +26,7 @@ Because AgentWatch is zero-dependency, you configure budgets by passing custom h
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_xxx:sk-proj-yyy",
     default_headers={
         "X-AgentWatch-Session-Id": "ci-run-123",
@@ -81,7 +81,7 @@ Because the Developer Key is strictly bound to the team on the backend, **no cod
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_xxx:sk-proj-yyy"
     # No team headers needed! The proxy knows the team from the aw_live_xxx key.
 )

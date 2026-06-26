@@ -168,16 +168,16 @@ describe("SAML Response parsing", () => {
 });
 
 describe("Tenant mapping", () => {
-  it("maps subject to configured tenant", () => {
-    const config = makeSamlConfig({ tenant_id: "tenant_acme" });
+  it("maps subject to configured tenant when subject matches tenant_id", () => {
+    const config = makeSamlConfig({ tenant_id: "user@acme.com" });
     const tenant = mapSubjectToTenant("user@acme.com", config);
-    expect(tenant).toBe("tenant_acme");
+    expect(tenant).toBe("user@acme.com");
   });
 
-  it("returns configured tenant regardless of subject", () => {
+  it("rejects subject that does not match tenant_id and has no domain map", () => {
     const config = makeSamlConfig({ tenant_id: "tenant_fixed" });
-    expect(mapSubjectToTenant("anyone@example.com", config)).toBe("tenant_fixed");
-    expect(mapSubjectToTenant("different@example.com", config)).toBe("tenant_fixed");
+    expect(mapSubjectToTenant("anyone@example.com", config)).toBeNull();
+    expect(mapSubjectToTenant("different@example.com", config)).toBeNull();
   });
 
   it("maps email domain to tenant via tenant_domain_map", () => {
@@ -189,20 +189,20 @@ describe("Tenant mapping", () => {
     expect(mapSubjectToTenant("admin@globex.com", config)).toBe("tenant_globex");
   });
 
-  it("falls back to tenant_id for unmapped domains", () => {
+  it("rejects unmapped domains (no fallback)", () => {
     const config = makeSamlConfig({
       tenant_id: "default_tenant",
       tenant_domain_map: { "acme.com": "tenant_acme" },
     });
-    expect(mapSubjectToTenant("user@unknown.com", config)).toBe("default_tenant");
+    expect(mapSubjectToTenant("user@unknown.com", config)).toBeNull();
   });
 
-  it("falls back to tenant_id for subjects without @", () => {
+  it("rejects subjects without @ when no domain map match", () => {
     const config = makeSamlConfig({
       tenant_id: "default_tenant",
       tenant_domain_map: { "acme.com": "tenant_acme" },
     });
-    expect(mapSubjectToTenant("no-email-subject", config)).toBe("default_tenant");
+    expect(mapSubjectToTenant("no-email-subject", config)).toBeNull();
   });
 });
 
@@ -300,7 +300,7 @@ describe("SAML Worker Endpoints", () => {
       return new Response("ok", { status: 200 });
     });
 
-    const xml = `<saml:Assertion><saml:Subject><saml:NameID>user@test.com</saml:NameID></saml:Subject></saml:Assertion>`;
+    const xml = `<saml:Assertion><saml:Subject><saml:NameID>tenant_mapped</saml:NameID></saml:Subject></saml:Assertion>`;
     
     const formData = new FormData();
     formData.append("SAMLResponse", btoa(xml));

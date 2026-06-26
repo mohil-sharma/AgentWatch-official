@@ -40,7 +40,7 @@ crons = ["0 8 * * 1"]
 [vars]
 ANTHROPIC_VERSION = "2023-06-01"
 REPORT_FROM_EMAIL = "reports@agent-watch.dev"
-REPORT_RECIPIENT_MAP = "{\"client_01\":\"your_email@company.com\"}"
+REPORT_RECIPIENT_MAP = "{}"
 # TENANT_TOKEN_MAP must be set via: wrangler secret put TENANT_TOKEN_MAP
 # ADMIN_SECRET must be set via: wrangler secret put ADMIN_SECRET
 

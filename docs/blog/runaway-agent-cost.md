@@ -73,7 +73,7 @@ After this incident, we built AgentWatch — a budget enforcement layer that sit
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_your_token:sk-proj-your-real-key"
 )
 

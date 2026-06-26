@@ -37,3 +37,29 @@ RETURNS VOID AS $$
 $$ LANGUAGE sql;
 
 GRANT EXECUTE ON FUNCTION public.record_promo_redemption(TEXT, TEXT, TEXT, NUMERIC) TO service_role;
+
+-- RPC: Atomically increment promo redemption count and return new count
+CREATE OR REPLACE FUNCTION public.increment_promo_count(p_promo_code TEXT)
+RETURNS INTEGER AS $$
+DECLARE
+  new_count INTEGER;
+BEGIN
+  -- Upsert: create row if not exists, then increment
+  INSERT INTO public.promo_counts (promo_code, count)
+  VALUES (p_promo_code, 1)
+  ON CONFLICT (promo_code) DO UPDATE
+    SET count = promo_counts.count + 1;
+  
+  SELECT count INTO new_count FROM public.promo_counts WHERE promo_code = p_promo_code;
+  RETURN new_count;
+END;
+$$ LANGUAGE plpgsql;
+
+GRANT EXECUTE ON FUNCTION public.increment_promo_count(TEXT) TO service_role;
+
+-- Promo counts table (atomic counter)
+CREATE TABLE IF NOT EXISTS public.promo_counts (
+  promo_code TEXT PRIMARY KEY,
+  count INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

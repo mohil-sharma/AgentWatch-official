@@ -13,7 +13,7 @@ Before running your agent in the terminal, export the custom base URL and combin
 ### OpenAI-based Tools
 
 ```bash
-export OPENAI_BASE_URL="https://api.agent-watch.dev/v1"
+export OPENAI_BASE_URL="https://api.agent-watch.dev/v1/proxy/openai"
 export OPENAI_API_KEY="aw_live_your_token:sk-proj-your-real-openai-key"
 
 # Now run your agent normally!

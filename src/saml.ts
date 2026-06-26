@@ -48,13 +48,14 @@ import { SignedXml } from "xml-crypto";
 export function parseSamlResponse(
   samlResponseBase64: string,
   idpCertificate: string,
-): { success: boolean; subject: string | null; sessionIndex: string | null; error: string | null } {
+  expectedRequestId?: string,
+): { success: boolean; subject: string | null; sessionIndex: string | null; inResponseTo: string | null; error: string | null } {
   try {
     const xml = atob(samlResponseBase64.replace(/-/g, "+").replace(/_/g, "/"));
 
     // Basic structure check
     if (!xml.includes("saml:Assertion") && !xml.includes("Assertion")) {
-      return { success: false, subject: null, sessionIndex: null, error: "Missing SAML Assertion" };
+      return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Missing SAML Assertion" };
     }
 
     // Verify XML signature
@@ -64,10 +65,10 @@ export function parseSamlResponse(
       const cert = "-----BEGIN CERTIFICATE-----\n" + idpCertificate + "\n-----END CERTIFICATE-----";
       const valid = sig.checkSignature(cert);
       if (!valid) {
-        return { success: false, subject: null, sessionIndex: null, error: "Invalid SAML signature" };
+        return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Invalid SAML signature" };
       }
     } catch (sigErr) {
-      return { success: false, subject: null, sessionIndex: null, error: "Signature verification failed: " + (sigErr instanceof Error ? sigErr.message : String(sigErr)) };
+      return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Signature verification failed: " + (sigErr instanceof Error ? sigErr.message : String(sigErr)) };
     }
 
     // Extract NameID
@@ -76,19 +77,28 @@ export function parseSamlResponse(
     const subject = nameIdMatch ? nameIdMatch[1] : null;
 
     if (!subject) {
-      return { success: false, subject: null, sessionIndex: null, error: "Missing NameID in SAML Response" };
+      return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Missing NameID in SAML Response" };
     }
 
     // Extract SessionIndex
     const sessionMatch = xml.match(/SessionIndex="([^"]+)"/);
     const sessionIndex = sessionMatch ? sessionMatch[1] : null;
 
+    // Extract InResponseTo
+    const inResponseToMatch = xml.match(/InResponseTo="([^"]+)"/);
+    const inResponseTo = inResponseToMatch ? inResponseToMatch[1] : null;
+
+    // Validate InResponseTo matches expected request ID (replay protection)
+    if (expectedRequestId && inResponseTo !== expectedRequestId) {
+      return { success: false, subject: null, sessionIndex: null, inResponseTo, error: "InResponseTo does not match expected RequestId" };
+    }
+
     // Validate NotOnOrAfter
     const notOnOrAfterMatch = xml.match(/NotOnOrAfter="([^"]+)"/);
     if (notOnOrAfterMatch) {
       const expiry = new Date(notOnOrAfterMatch[1]);
       if (expiry < new Date()) {
-        return { success: false, subject: null, sessionIndex: null, error: "SAML Assertion expired" };
+        return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "SAML Assertion expired" };
       }
     }
 
@@ -97,13 +107,13 @@ export function parseSamlResponse(
     if (notBeforeMatch) {
       const notBefore = new Date(notBeforeMatch[1]);
       if (notBefore > new Date()) {
-        return { success: false, subject: null, sessionIndex: null, error: "SAML Assertion not yet valid" };
+        return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "SAML Assertion not yet valid" };
       }
     }
 
-    return { success: true, subject, sessionIndex, error: null };
+    return { success: true, subject, sessionIndex, inResponseTo, error: null };
   } catch (err) {
-    return { success: false, subject: null, sessionIndex: null, error: "Failed to parse SAML Response: " + (err instanceof Error ? err.message : String(err)) };
+    return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Failed to parse SAML Response: " + (err instanceof Error ? err.message : String(err)) };
   }
 }
 
@@ -118,8 +128,8 @@ export function mapSubjectToTenant(subject: string, config: SamlConfig): string 
   // If subject matches the configured tenant_id directly, return it
   if (subject === config.tenant_id) return config.tenant_id;
 
-  // If no mapping matches, fall back to configured tenant_id for SSO-enabled tenants
-  return config.tenant_id;
+  // No mapping found — reject the user (do NOT fall back to config.tenant_id)
+  return null;
 }
 
 export function buildSamlResponseHtml(acsUrl: string, samlResponse: string, relayState: string): string {

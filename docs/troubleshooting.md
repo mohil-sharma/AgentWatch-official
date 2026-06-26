@@ -22,7 +22,7 @@ description: "Common issues and their solutions."
 import openai
 
 client = openai.OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_xxx:sk-proj-xxx",
 )
 ```
@@ -39,7 +39,7 @@ client = openai.OpenAI(
 ```python
 # Pass budget headers with your requests
 client = openai.OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_xxx:sk-proj-xxx",
     default_headers={
         "X-AgentWatch-Session-Id": "consistent-id",

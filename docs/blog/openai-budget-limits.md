@@ -51,7 +51,7 @@ AgentWatch solves this by sitting between your app and OpenAI:
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_token:sk-proj-your-real-key"
 )
 
@@ -97,7 +97,7 @@ client = OpenAI(api_key="sk-...")
 
 # After
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_token:sk-..."
 )
 ```

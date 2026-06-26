@@ -252,30 +252,25 @@ code{color:#e4e4e7}
 <div class="progress-wrap"><div class="progress-bar done" id="p1"></div><div class="progress-bar" id="p2"></div><div class="progress-bar" id="p3"></div><div class="progress-bar" id="p4"></div></div>
 <div class="step active" id="s1">
 <div class="step-num">1</div><h1>Your API Key</h1><p class="subtitle">Copy this key — you'll need it to connect your app to AgentWatch.</p>
-<div class="glass"><div class="glass-label">API Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="apiKey" value="${keyParam.replace(/"/g, '&quot;')}" readonly><button class="copy-btn" onclick="copyKey(this)">Copy</button></div><p style="margin-top:12px;font-size:12px;color:#52525b">Shown once. Save it somewhere safe.</p></div>
+<div class="glass"><div class="glass-label">API Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="apiKey" value="${escapeHtml(keyParam)}" readonly><button class="copy-btn" onclick="copyKey(this)">Copy</button></div><p style="margin-top:12px;font-size:12px;color:#52525b">Shown once. Save it somewhere safe.</p></div>
 <div class="warning-box"><p><strong>You also need a provider API key</strong> (OpenAI, Anthropic, etc.) to use AgentWatch. AgentWatch proxies your requests — you pay your own provider bill directly.</p></div>
 <div class="flex justify-between items-center"><a href="/" class="skip-link" onclick="localStorage.setItem('agentwatch_onboarding_done','1')">Skip for now</a><button class="btn btn-primary" onclick="go(2)">Next: Configure &rarr;</button></div>
 </div>
 <div class="step" id="s2">
 <div class="step-num">2</div><h1>Configure Your App</h1><p class="subtitle">Change your base URL and combine your keys. No SDK needed.</p>
-<div class="glass"><div class="code-tag py">Python</div><pre><code>from openai import OpenAI
+<div class="glass"><div class="code-tag py">Python (OpenAI)</div><pre><code>from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="YOUR_AGENTWATCH_KEY:sk-proj-your-openai-key"
 )</code></pre></div>
-<div class="glass"><div class="code-tag ts">TypeScript</div><pre><code>import OpenAI from 'openai';
+<div class="glass"><div class="code-tag ts">TypeScript (OpenAI)</div><pre><code>import OpenAI from 'openai';
 
 const client = new OpenAI({
-    baseURL: "https://api.agent-watch.dev/v1",
+    baseURL: "https://api.agent-watch.dev/v1/proxy/openai",
     apiKey: "YOUR_AGENTWATCH_KEY:sk-proj-your-openai-key"
 });</code></pre></div>
-<div class="glass"><div class="code-tag" style="background:rgba(52,168,83,0.12);color:#34a853">Anthropic</div><pre><code>from anthropic import Anthropic
 
-client = Anthropic(
-    base_url="https://api.agent-watch.dev/v1/proxy/anthropic",
-    api_key="YOUR_AGENTWATCH_KEY:sk-ant-your-anthropic-key"
-)</code></pre></div>
 <div class="glass"><div class="glass-label">Optional: Set a budget</div><pre><code>response = client.chat.completions.create(
     model="gpt-4",
     messages=[{"role": "user", "content": "..."}],
@@ -300,7 +295,7 @@ client = Anthropic(
 <li>Add your team members under the <a href="/v1/dashboard" style="color:#58A6FF">Keys page</a></li>
 <li>Read the <a href="https://docs.agent-watch.dev" style="color:#58A6FF">Docs</a> for advanced features</li>
 </ul></div>
-<div class="glass"><div class="glass-label">Your AgentWatch Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="finalKey" value="${keyParam.replace(/"/g, '&quot;')}" readonly><button class="copy-btn" onclick="copyFinalKey(this)">Copy</button></div></div>
+<div class="glass"><div class="glass-label">Your AgentWatch Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="finalKey" value="${escapeHtml(keyParam)}" readonly><button class="copy-btn" onclick="copyFinalKey(this)">Copy</button></div></div>
 <div class="mt-6" style="text-align:center"><a href="/v1/dashboard" onclick="localStorage.setItem('agentwatch_onboarding_done','1')" class="btn btn-primary">Go to Dashboard &rarr;</a></div>
 </div>
 </div>
@@ -433,29 +428,6 @@ client = Anthropic(
               dripDay7Sent: false,
             }), { expirationTtl: 30 * 24 * 60 * 60 }) // 30 days TTL
           );
-        }
-
-        // Check for referral (validate referrer exists, rate limit credits)
-        const referrerTenantId = body.referrer;
-        if (referrerTenantId && typeof referrerTenantId === "string" && referrerTenantId.startsWith("tenant_")) {
-          try {
-            // Verify referrer exists by checking if they have a token in KV
-            const referrerKeys = await env.KV.list({ prefix: `tenant:token:` });
-            const referrerExists = referrerKeys.keys.some(k => {
-              try {
-                const v = JSON.parse(k.name.replace("tenant:token:", ""));
-                return false; // key names don't contain tenantId directly
-              } catch { return false; }
-            });
-            // Rate limit: max 10 referral credits per referrer
-            const referralKey = `referral_count:${referrerTenantId}`;
-            const referralCount = parseInt(await env.KV.get(referralKey) || "0", 10);
-            if (referralCount < 10) {
-              const referrerStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(referrerTenantId));
-              await referrerStub.addCredits(0.05, referrerTenantId);
-              await env.KV.put(referralKey, (referralCount + 1).toString(), { expirationTtl: 90 * 24 * 60 * 60 });
-            }
-          } catch (e) { console.error("Failed to credit referrer:", e); }
         }
 
         return Response.json({ rawToken, tenantId }, { status: 200, headers: corsHeaders(env) });
@@ -1027,7 +999,10 @@ client = Anthropic(
       const signatureBuffer = await crypto.subtle.sign("HMAC", key, data);
       const signatureHex = Array.from(new Uint8Array(signatureBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
 
-      if (signatureHex !== razorpay_signature) {
+      // Constant-time comparison to prevent timing attacks
+      const sigBuf = encoder.encode(signatureHex);
+      const expectedBuf = encoder.encode(razorpay_signature);
+      if (sigBuf.length !== expectedBuf.length || !(crypto.subtle as any).timingSafeEqual(sigBuf, expectedBuf)) {
         return jsonError(400, "Signature mismatch");
       }
 
@@ -1099,10 +1074,10 @@ client = Anthropic(
         await callRpc(env, "record_promo_redemption", tenantId, promoCode, subscriptionId, discountAmount);
       }
 
-      // Increment KV counter atomically
-      const countKey = `promo:${promoCode}:count`;
-      const currentCount = parseInt(await env.KV.get(countKey) || "0");
-      await env.KV.put(countKey, (currentCount + 1).toString(), { expirationTtl: 90 * 24 * 60 * 60 });
+      // Increment counter atomically via Supabase RPC
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        await callRpc(env, "increment_promo_count", promoCode);
+      }
 
       ctx.waitUntil(logApiAccess(env, tenantId, "promo_redeem", "/v1/promos/redeem", "POST", request, 200, { promo_code: promoCode }));
 
@@ -1526,10 +1501,13 @@ client = Anthropic(
 
       const config = samlConfig as unknown as SamlConfig;
       const acsUrl = config.sp_acs_url || `${url.origin}/v1/sso/saml/acs`;
-      const { redirectUrl } = generateAuthnRequest(config.sp_entity_id || `agentwatch-${tenantId}`, acsUrl);
+      const { redirectUrl, requestId } = generateAuthnRequest(config.sp_entity_id || `agentwatch-${tenantId}`, acsUrl);
+
+      // Store requestId in KV for InResponseTo validation (5-min TTL)
+      await env.KV.put(`saml_request:${requestId}`, tenantId, { expirationTtl: 300 });
 
       // Log auth request event
-      ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_request", null, request, { idp_sso_url: config.idp_sso_url }));
+      ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_request", null, request, { idp_sso_url: config.idp_sso_url, request_id: requestId }));
 
       // Redirect to IdP
       return Response.redirect(`${config.idp_sso_url}${config.idp_sso_url.includes("?") ? "&" : "?"}SAMLRequest=${encodeURIComponent(redirectUrl.replace("?SAMLRequest=", ""))}`, 302);
@@ -1560,7 +1538,18 @@ client = Anthropic(
       }
 
       const samlCfg = samlConfigRaw as unknown as SamlConfig;
-      const { success, subject, sessionIndex, error } = parseSamlResponse(samlResponse, samlCfg.idp_certificate);
+      const { success, subject, sessionIndex, inResponseTo, error } = parseSamlResponse(samlResponse, samlCfg.idp_certificate);
+
+      // Validate InResponseTo against stored requestId (replay protection)
+      if (inResponseTo) {
+        const storedTenantId = await env.KV.get(`saml_request:${inResponseTo}`);
+        if (!storedTenantId) {
+          ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error: "InResponseTo not found or expired" }));
+          return jsonError(401, "SSO authentication failed: Invalid or expired request");
+        }
+        // Delete used requestId (single-use)
+        await env.KV.delete(`saml_request:${inResponseTo}`);
+      }
 
       if (!success) {
         ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error }));
@@ -4396,7 +4385,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                               <td style="padding-bottom: 20px; font-size: 15px; color: #a1a1aa; line-height: 1.5;">
                                 <strong style="color: #d4d4d8;">Route Traffic to the Proxy</strong><br>
                                 Point your SDK or CLI tool's base URL to the AgentWatch edge.<br>
-                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">export OPENAI_BASE_URL="https://api.agent-watch.dev/v1"</code>
+                                <code style="display: inline-block; background: #18181b; padding: 4px 8px; border-radius: 6px; margin-top: 8px; border: 1px solid #27272a; font-size: 13px; color: #e4e4e7;">export OPENAI_BASE_URL="https://api.agent-watch.dev/v1/proxy/openai"</code>
                               </td>
                             </tr>
                             <tr>
@@ -4505,7 +4494,7 @@ function buildDripDay1Email(apiKey: string): string {
 <div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:24px;margin-bottom:32px;">
 <p style="margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;color:#71717a;">2-Line Setup</p>
 <pre style="background:#000000;border:1px solid #3f3f46;border-radius:8px;padding:16px;margin:0;font-family:ui-monospace,monospace;font-size:13px;color:#a1a1aa;overflow-x:auto;"><code>import openai
-openai.base_url = "https://api.agent-watch.dev/v1"
+openai.base_url = "https://api.agent-watch.dev/v1/proxy/openai"
 openai.api_key = "${apiKey}:sk-proj-your-key"</code></pre>
 </div>
 <p style="margin:0 0 24px;font-size:15px;color:#a1a1aa;line-height:1.6;">That's it. Every request is now tracked, budgeted, and protected from runaway loops.</p>

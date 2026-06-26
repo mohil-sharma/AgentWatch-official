@@ -39,7 +39,7 @@ Change your base URL. Combine your keys. That's it. No SDK, no library, no vendo
 
 ```python
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_token:sk-proj-your-real-openai-key"
 )
 ```

@@ -213,6 +213,7 @@ as $$
       l.prompt_tokens,
       l.completion_tokens,
       l.total_latency_ms,
+      l.proxy_overhead_ms,
       l.error,
       ((l.prompt_tokens::numeric * coalesce(p.prompt_cost_per_million, 1.0) / 1000000) + 
        (l.completion_tokens::numeric * coalesce(p.completion_cost_per_million, 1.0) / 1000000)) as cost_usd

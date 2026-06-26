@@ -38,7 +38,7 @@ When your application makes an LLM call via the AgentWatch proxy, AgentWatch per
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://api.agent-watch.dev/v1",
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
     api_key="aw_live_xxx:sk-proj-yyy",
     default_headers={
         "X-AgentWatch-Session-Budget-Usd": "2.00",
