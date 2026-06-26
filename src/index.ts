@@ -186,9 +186,7 @@ const worker: ExportedHandler<Env> = {
       return new Response(logoSocialSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
     }
 
-    if (request.method === "GET" && pathname === "/favicon.svg") {
-      return new Response(faviconSvg, { status: 200, headers: { "Content-Type": "image/svg+xml; charset=utf-8" } });
-    }    if (request.method === "GET" && pathname === "/login") {
+    if (request.method === "GET" && pathname === "/login") {
       return new Response(loginHtml, {
         headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
       });
