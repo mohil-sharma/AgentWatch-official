@@ -358,11 +358,12 @@ export const dashboardHtml = `<!DOCTYPE html>
                             <th onclick="sortTable('providersTable',2,'num')">Total Cost</th>
                             <th onclick="sortTable('providersTable',3,'num')">Requests</th>
                             <th onclick="sortTable('providersTable',4,'num')">Avg Latency</th>
-                            <th onclick="sortTable('providersTable',5,'num')">Errors</th>
+                            <th onclick="sortTable('providersTable',5,'num')">Avg Proxy Overhead</th>
+                            <th onclick="sortTable('providersTable',6,'num')">Errors</th>
                         </tr>
                     </thead>
                     <tbody id="providersBody">
-                        <tr><td colspan="6" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
+                        <tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1118,7 +1119,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             const providers = Array.isArray(data) ? data : [];
             const tbody = document.getElementById('providersBody');
             if (!providers.length) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8" style="color:var(--text-muted);">No provider data</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">No provider data</td></tr>';
                 return;
             }
             tbody.innerHTML = providers.map(p => '<tr>'
@@ -1127,6 +1128,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 + '<td><span class="font-mono text-xs font-semibold" style="color:var(--green);">$' + (p.estimated_cost_usd || 0).toFixed(4) + '</span></td>'
                 + '<td><span class="font-mono text-sm">' + (p.request_count || 0) + '</span></td>'
                 + '<td><span class="font-mono text-sm">' + (p.avg_latency_ms || 0) + 'ms</span></td>'
+                + '<td><span class="font-mono text-sm">' + (p.avg_proxy_overhead_ms || 0) + 'ms</span></td>'
                 + '<td><span class="font-mono text-sm" style="color:' + ((p.error_count || 0) > 0 ? 'var(--red)' : 'var(--green)') + ';">' + (p.error_count || 0) + '</span></td>'
                 + '</tr>').join('');
         });

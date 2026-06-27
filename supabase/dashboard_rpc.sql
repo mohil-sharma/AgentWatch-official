@@ -229,7 +229,8 @@ as $$
       count(*) as request_count,
       sum(prompt_tokens) as total_prompt_tokens,
       sum(completion_tokens) as total_completion_tokens,
-      avg(proxy_overhead_ms) as avg_latency_ms,
+      avg(total_latency_ms) as avg_latency_ms,
+      avg(proxy_overhead_ms) as avg_proxy_overhead_ms,
       sum(case when error is not null then 1 else 0 end) as error_count,
       sum(cost_usd) as estimated_cost_usd
     from priced_logs
@@ -243,6 +244,7 @@ as $$
       'total_prompt_tokens', pd.total_prompt_tokens,
       'total_completion_tokens', pd.total_completion_tokens,
       'avg_latency_ms', round(pd.avg_latency_ms::numeric, 2),
+      'avg_proxy_overhead_ms', round(pd.avg_proxy_overhead_ms::numeric, 2),
       'error_count', pd.error_count,
       'estimated_cost_usd', round(pd.estimated_cost_usd, 4)
     ) order by pd.estimated_cost_usd desc
