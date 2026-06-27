@@ -2144,7 +2144,34 @@ const client = new OpenAI({
         requestCount,
         requestLimit: limit,
         requestsRemaining: limit === Infinity ? -1 : Math.max(0, limit - requestCount),
+        pricing: {
+          proPriceUsd: parseInt(env.PRO_PRICE_USD || "99"),
+          proRequestLimit: parseInt(env.PRO_REQUEST_LIMIT || "500000"),
+          freeRequestLimit: parseInt(env.FREE_REQUEST_LIMIT || "50000"),
+        },
       }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Payment History
+    if (request.method === "GET" && pathname === "/v1/dashboard/payments") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let payments: any[] = [];
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+          const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/promo_redemptions?tenant_id=eq.${tenantId}&order=created_at.desc&limit=20`, {
+            headers: {
+              "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
+              "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+            }
+          });
+          if (resp.ok) payments = await resp.json();
+        } catch (e) { /* ignore */ }
+      }
+
+      return Response.json({ payments }, { status: 200, headers: corsHeaders(env) });
     }
 
     // SOC 2 Compliance Evidence Export (Enterprise only)
@@ -2411,6 +2438,7 @@ const client = new OpenAI({
             ...corsHeaders(env)
           }
         });
+        proxyOverheadMs = Date.now() - startMs;
         upstreamTtfbMs = Date.now() - startMs;
         isCacheHit = true;
         // Tag as cache hit so telemetry knows to zero out cost

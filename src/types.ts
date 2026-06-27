@@ -40,4 +40,7 @@ export interface Env {
   PROMO_MAX_REDEMPTIONS?: string;
   PROMO_EXPIRY?: string;
   PROMO_PRO_PRICE?: string;
+  PRO_PRICE_USD?: string;
+  PRO_REQUEST_LIMIT?: string;
+  FREE_REQUEST_LIMIT?: string;
 }

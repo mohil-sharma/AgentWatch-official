@@ -44,6 +44,11 @@ REPORT_RECIPIENT_MAP = "{}"
 # TENANT_TOKEN_MAP must be set via: wrangler secret put TENANT_TOKEN_MAP
 # ADMIN_SECRET must be set via: wrangler secret put ADMIN_SECRET
 
+# Pricing Config
+PRO_PRICE_USD = 99
+PRO_REQUEST_LIMIT = 500000
+FREE_REQUEST_LIMIT = 50000
+
 # Product Hunt Launch Promo (PH50)
 PROMO_ENABLED = "true"
 PROMO_CODE = "PH50"

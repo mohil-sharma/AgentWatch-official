@@ -559,7 +559,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
                 <div class="chart-container">
                     <h3 class="text-sm font-semibold mb-4">Payment History</h3>
-                    <div class="flex flex-col items-center justify-center h-40 text-center">
+                    <div id="paymentHistoryContent" class="flex flex-col items-center justify-center h-40 text-center">
                         <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="mb-3 opacity-30">
                             <rect x="2" y="5" width="20" height="14" rx="2"></rect>
                             <line x1="2" y1="10" x2="22" y2="10"></line>
@@ -1506,6 +1506,14 @@ export const dashboardHtml = `<!DOCTYPE html>
                         \`;
                     }
                 }
+                // Update dynamic pricing if available
+                if (planData.pricing) {
+                    const priceEl = document.querySelector('#billingUpgradeContainer .text-2xl.font-bold');
+                    if (priceEl && planData.plan === 'free') priceEl.textContent = '$' + planData.pricing.proPriceUsd;
+                    const requestLimitEl = document.querySelector('#billingUpgradeContainer .space-y-2 li:first-child');
+                    if (requestLimitEl && planData.plan === 'free') requestLimitEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> ' + planData.pricing.proRequestLimit.toLocaleString() + ' Requests / mo';
+                }
+
                 const usageEl = document.getElementById('usageCount');
                 const isUnlimited = planData.requestLimit === null || planData.requestLimit === undefined || planData.requestLimit === Infinity;
                 if (usageEl) {
@@ -1564,7 +1572,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         btn.style.opacity = '0.7';
 
         try {
-            const response = await fetch(API_BASE + '/dashboard/compliance/soc2', {
+            const response = await fetch('/v1/dashboard/compliance/soc2', {
                 headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
             });
             
@@ -1590,12 +1598,33 @@ export const dashboardHtml = `<!DOCTYPE html>
         }
     }
 
+    async function loadPaymentHistory() {
+        try {
+            const data = await tryApi('/dashboard/payments');
+            if (data && data.payments && data.payments.length > 0) {
+                const container = document.getElementById('paymentHistoryContent');
+                if (container) {
+                    container.className = 'flex flex-col gap-2';
+                    container.innerHTML = data.payments.map(function(p: any) {
+                        return '<div class="flex justify-between items-center py-2 border-b border-[var(--border)]">'
+                            + '<div>'
+                            + '<p class="text-[13px] text-[var(--text)]">' + (p.promo_code || 'Payment') + '</p>'
+                            + '<p class="text-[11px] text-[var(--text-muted)]">' + new Date(p.created_at).toLocaleDateString() + '</p>'
+                            + '</div>'
+                            + '<span class="text-[13px] font-mono text-[var(--accent)]">$' + (p.discount_amount || 0) + '</span>'
+                            + '</div>';
+                    }).join('');
+                }
+            }
+        } catch (e) { /* ignore */ }
+    }
+
     async function refreshAll() {
         if (!AUTH_KEY) return;
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
         try {
             await loadPlan();
-            await Promise.all([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(), loadEnterprise()]);
+            await Promise.all([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(), loadEnterprise(), loadPaymentHistory()]);
             document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
         } catch (e) {
             document.getElementById('lastUpdated').textContent = 'Refresh failed';
