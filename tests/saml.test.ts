@@ -254,6 +254,9 @@ describe("SSO gate behavior", () => {
 
 describe("SAML Worker Endpoints", () => {
   it("GET /v1/sso/saml/init returns 302 redirect to IdP", async () => {
+    // SSO requires Enterprise plan
+    await env.KV.put("tenant:plan:tenant_a", JSON.stringify({ plan: "enterprise" }));
+
     vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
       const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
       if (urlStr.includes("supabase.co")) {

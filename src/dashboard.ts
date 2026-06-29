@@ -12,7 +12,6 @@ export const dashboardHtml = `<!DOCTYPE html>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -22,7 +21,8 @@ export const dashboardHtml = `<!DOCTYPE html>
             }
         }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"></noscript>
     <style>
         :root {
             --bg: #05070a; --surface: rgba(13, 17, 23, 0.7); --surface-2: rgba(17, 24, 32, 0.8);
@@ -509,6 +509,10 @@ export const dashboardHtml = `<!DOCTYPE html>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="chart-container relative overflow-hidden" id="billingUpgradeContainer">
+                    <div id="dashboardPromoBanner" class="hidden mb-4 p-3 rounded-lg text-[12px] flex items-center gap-2" style="background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);">
+                        <span class="text-base">🎉</span>
+                        <span class="text-[var(--text-dim)]">Product Hunt Launch — <strong class="text-[#FF6B35]">50% OFF</strong> first month with code <code class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[rgba(255,107,53,0.15)] text-[#FF6B35]">PH50</code></span>
+                    </div>
                     <h3 class="text-lg font-bold mb-2">Upgrade Plan</h3>
                     <p class="text-[13px] text-[var(--text-dim)] mb-6">Upgrade to the Pro tier for Advanced Analytics, 500,000 requests/mo, caching, and failover routing.</p>
                     
@@ -519,7 +523,9 @@ export const dashboardHtml = `<!DOCTYPE html>
                                 <p class="text-xs text-[var(--text-muted)]">Billed monthly</p>
                             </div>
                             <div class="text-right">
-                                <span class="text-2xl font-bold text-[var(--accent)]">$99</span>
+                                <span id="dashboardPromoPrice" class="hidden text-sm text-[#FF6B35] font-bold mr-2 line-through">$99</span>
+                                <span id="dashboardDiscountedPrice" class="hidden text-2xl font-bold text-[var(--green)]">$49.50</span>
+                                <span id="dashboardNormalPrice" class="text-2xl font-bold text-[var(--accent)]">$99</span>
                                 <span class="text-xs text-[var(--text-muted)]">/mo</span>
                             </div>
                         </div>
@@ -532,6 +538,14 @@ export const dashboardHtml = `<!DOCTYPE html>
                             <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Real-time Slack Webhooks</li>
                             <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Rules</li>
                         </ul>
+                    </div>
+
+                    <div id="dashboardPromoInput" class="hidden mb-4">
+                        <div class="flex gap-2">
+                            <input type="text" id="dashboardPromoCodeInput" placeholder="Promo code" class="flex-1 px-3 py-2 rounded-lg text-[13px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]">
+                            <button id="dashboardPromoApplyBtn" class="px-4 py-2 rounded-lg text-[13px] font-semibold bg-[var(--accent)] text-[#080A12] hover:opacity-90 transition-opacity">Apply</button>
+                        </div>
+                        <p id="dashboardPromoError" class="text-[12px] text-[var(--red)] mt-1 hidden"></p>
                     </div>
 
                     <div class="flex flex-col gap-3">
@@ -592,9 +606,8 @@ export const dashboardHtml = `<!DOCTYPE html>
                 </div>
                 <div class="chart-container">
                     <h3 class="text-sm font-semibold mb-4">SSO Configuration</h3>
-                    <div class="space-y-3">
-                        <div class="text-[12px] text-[var(--text-dim)]">SAML SSO with XML signature verification is enabled.</div>
-                        <div class="text-[11px] text-[var(--text-muted)]">Configure your Identity Provider (Okta, Azure AD, etc.) with the SP metadata URL.</div>
+                    <div id="ssoStatus" class="space-y-3">
+                        <div class="text-[12px] text-[var(--text-muted)]">Loading SSO config...</div>
                     </div>
                 </div>
                 <div class="chart-container">
@@ -684,6 +697,27 @@ export const dashboardHtml = `<!DOCTYPE html>
                     
                     <div class="mt-4 flex justify-end">
                         <button onclick="saveSettings('security', this)" class="px-4 py-2 rounded text-sm font-semibold transition-all" style="background:var(--accent);color:#080A12;">Save Security Policy</button>
+                    </div>
+                </div>
+
+                <!-- Performance -->
+                <div class="chart-container relative overflow-hidden">
+                    <h3 class="text-base font-bold mb-2">Performance</h3>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-4">Optimize response times with edge caching.</p>
+                    
+                    <div class="mb-4">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" id="cacheEnabled" class="w-4 h-4 accent-[var(--accent)]">
+                            <div>
+                                <span class="text-sm font-medium">Edge Prompt Caching</span>
+                                <span class="pro-badge text-[9px] font-bold px-1 py-0.5 rounded ml-2" style="background:rgba(210,153,34,0.15);color:var(--accent);border:1px solid rgba(210,153,34,0.3);">PRO</span>
+                                <p class="text-xs text-[var(--text-muted)] mt-0.5">Cache identical prompts at the edge for faster responses and lower costs.</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="mt-4 flex justify-end">
+                        <button onclick="saveSettings('performance', this)" class="px-4 py-2 rounded text-sm font-semibold transition-all" style="background:var(--accent);color:#080A12;">Save Performance Settings</button>
                     </div>
                 </div>
 
@@ -905,9 +939,13 @@ export const dashboardHtml = `<!DOCTYPE html>
         if (!AUTH_KEY) return null;
         try {
             const sep = path.includes('?') ? '&' : '?';
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 10000);
             const resp = await fetch('/v1' + path + sep + '_cb=' + Date.now(), {
-                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY },
+                signal: controller.signal
             });
+            clearTimeout(timeout);
             if (!resp.ok) {
                 if (resp.status === 401) { window.location.href = '/login'; return null; }
                 return null;
@@ -922,7 +960,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             document.getElementById('statCost').textContent = '$' + (data.total_cost || 0).toFixed(2);
             document.getElementById('statRequests').textContent = (data.total_requests || 0).toLocaleString();
             document.getElementById('statSessions').textContent = (data.total_sessions || 0).toLocaleString();
-            document.getElementById('statErrors').textContent = ((data.error_rate || 0) * 100).toFixed(2) + '%';
+            document.getElementById('statErrors').textContent = (data.error_rate || 0).toFixed(2) + '%';
             
         });
     }
@@ -945,7 +983,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 + '<span style="color:var(--text-muted);"># Python</span><br>'
                 + '<span style="color:var(--accent);">from</span> openai <span style="color:var(--accent);">import</span> OpenAI<br>'
                 + 'client = OpenAI(<br>'
-                + '&nbsp;&nbsp;base_url=<span style="color:var(--green);">"https://api.agent-watch.dev/v1"</span>,<br>'
+                + '&nbsp;&nbsp;base_url=<span style="color:var(--green);">"https://api.agent-watch.dev/v1/proxy/openai"</span>,<br>'
                 + '&nbsp;&nbsp;api_key=<span style="color:var(--green);">"' + esc(maskedKey) + ':sk-..."</span><br>'
                 + ')</div>'
                 + '</td></tr>';
@@ -1433,6 +1471,63 @@ export const dashboardHtml = `<!DOCTYPE html>
         rows.forEach(r => tbody.appendChild(r));
     }
 
+    let dashboardAppliedPromo = null;
+
+    async function checkDashboardPromo() {
+        try {
+            const resp = await fetch('/v1/promos/status');
+            const data = await resp.json();
+            if (data.enabled) {
+                const banner = document.getElementById('dashboardPromoBanner');
+                if (banner) banner.classList.remove('hidden');
+                const input = document.getElementById('dashboardPromoInput');
+                if (input) input.classList.remove('hidden');
+            }
+        } catch (err) {}
+    }
+
+    async function applyDashboardPromo() {
+        const input = document.getElementById('dashboardPromoCodeInput');
+        const btn = document.getElementById('dashboardPromoApplyBtn');
+        const errorEl = document.getElementById('dashboardPromoError');
+        const code = input.value.trim();
+        if (!code) return;
+
+        btn.textContent = 'Validating...';
+        btn.disabled = true;
+        errorEl.classList.add('hidden');
+
+        try {
+            const resp = await fetch('/v1/promos/validate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code })
+            });
+            const data = await resp.json();
+
+            if (data.valid) {
+                dashboardAppliedPromo = data;
+                document.getElementById('dashboardPromoPrice').classList.remove('hidden');
+                document.getElementById('dashboardDiscountedPrice').classList.remove('hidden');
+                document.getElementById('dashboardNormalPrice').classList.add('hidden');
+                document.getElementById('dashboardDiscountedPrice').textContent = '$' + data.discountedPrice.toFixed(2);
+                document.getElementById('dashboardPromoPrice').textContent = '$' + (parseInt(data.discount) === 50 ? '99' : '99');
+                errorEl.classList.add('hidden');
+            } else {
+                const errorMsg = typeof data.error === 'object' ? (data.error.message || 'Invalid promo code') : (data.error || 'Invalid promo code');
+                errorEl.textContent = errorMsg;
+                errorEl.classList.remove('hidden');
+                dashboardAppliedPromo = null;
+            }
+        } catch (err) {
+            errorEl.textContent = 'Failed to validate promo code';
+            errorEl.classList.remove('hidden');
+        } finally {
+            btn.textContent = 'Apply';
+            btn.disabled = false;
+        }
+    }
+
     async function loadPlan() {
         try {
             const planData = await tryApi('/dashboard/plan');
@@ -1514,6 +1609,11 @@ export const dashboardHtml = `<!DOCTYPE html>
                     if (requestLimitEl && planData.plan === 'free') requestLimitEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> ' + planData.pricing.proRequestLimit.toLocaleString() + ' Requests / mo';
                 }
 
+                // Show promo banner if enabled and user is on free plan
+                if (planData.plan === 'free') {
+                    checkDashboardPromo();
+                }
+
                 const usageEl = document.getElementById('usageCount');
                 const isUnlimited = planData.requestLimit === null || planData.requestLimit === undefined || planData.requestLimit === Infinity;
                 if (usageEl) {
@@ -1561,6 +1661,20 @@ export const dashboardHtml = `<!DOCTYPE html>
                 }
             }
         } catch {}
+        try {
+            var ssoData = await tryApi('/dashboard/sso-status');
+            var ssoEl = document.getElementById('ssoStatus');
+            if (ssoEl) {
+                if (ssoData && ssoData.configured) {
+                    ssoEl.innerHTML = '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Status</span><span style="color:var(--green);">Configured</span></div>' +
+                        '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Protocol</span><span class="text-white">SAML 2.0</span></div>' +
+                        '<div class="text-[11px] text-[var(--text-muted)]">XML signature verification enabled.</div>';
+                } else {
+                    ssoEl.innerHTML = '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Status</span><span style="color:var(--text-muted);">Not configured</span></div>' +
+                        '<div class="text-[11px] text-[var(--text-muted)]">Configure your Identity Provider (Okta, Azure AD, etc.) with the SP metadata URL.</div>';
+                }
+            }
+        } catch {}
     }
 
     async function downloadSoc2(event) {
@@ -1605,7 +1719,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 const container = document.getElementById('paymentHistoryContent');
                 if (container) {
                     container.className = 'flex flex-col gap-2';
-                    container.innerHTML = data.payments.map(function(p: any) {
+                    container.innerHTML = data.payments.map(function(p) {
                         return '<div class="flex justify-between items-center py-2 border-b border-[var(--border)]">'
                             + '<div>'
                             + '<p class="text-[13px] text-[var(--text)]">' + (p.promo_code || 'Payment') + '</p>'
@@ -1624,7 +1738,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
         try {
             await loadPlan();
-            await Promise.all([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(), loadEnterprise(), loadPaymentHistory()]);
+            await Promise.allSettled([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(), loadEnterprise(), loadPaymentHistory()]);
             document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
         } catch (e) {
             document.getElementById('lastUpdated').textContent = 'Refresh failed';
@@ -1632,23 +1746,41 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     async function payWithRazorpay() {
+        // Load Razorpay dynamically if not already loaded
+        if (!window.Razorpay) {
+            await new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
         const amountUsd = 99; // Hardcoded for Pro Plan
         
         const statusEl = document.getElementById('paymentStatus');
         statusEl.textContent = 'Initializing payment...';
         statusEl.style.color = 'var(--text-dim)';
         
-        // Use USD (cents)
+        // Use USD (cents) — discount applied by backend if promo code provided
         const amountCents = amountUsd * 100;
+        let description = 'Pro Subscription ($99/mo)';
+        if (dashboardAppliedPromo) {
+            description = 'Pro Subscription - 50% OFF first month ($49.50/mo)';
+        }
 
         try {
+            const body = { amount: amountCents, currency: 'USD' };
+            if (dashboardAppliedPromo) body.promo_code = dashboardAppliedPromo.code || 'PH50';
+
             const resp = await fetch('/v1/payments/create-order', {
                 method: 'POST',
                 headers: {
                     'Authorization': 'Bearer ' + AUTH_KEY,
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ amount: amountCents, currency: 'USD' })
+                body: JSON.stringify(body)
             });
 
             if (!resp.ok) throw new Error(await resp.text());
@@ -1659,7 +1791,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 "amount": data.amount,
                 "currency": data.currency,
                 "name": "AgentWatch",
-                "description": "Pro Subscription ($99/mo)",
+                "description": description,
                 "order_id": data.order_id,
                 "handler": async function (response) {
                     statusEl.textContent = 'Verifying payment...';
@@ -1718,6 +1850,10 @@ export const dashboardHtml = `<!DOCTYPE html>
                 } else {
                     document.getElementById('policyFailOpen').checked = true;
                 }
+
+                if (data.cacheEnabled) {
+                    document.getElementById('cacheEnabled').checked = true;
+                }
             }
         });
     }
@@ -1741,6 +1877,10 @@ export const dashboardHtml = `<!DOCTYPE html>
         } else if (type === 'security') {
             payload = {
                 fallbackPolicy: document.getElementById('policyFailClosed').checked ? 'fail_closed' : 'fail_open'
+            };
+        } else if (type === 'performance') {
+            payload = {
+                cacheEnabled: document.getElementById('cacheEnabled').checked
             };
         }
 
@@ -1883,6 +2023,11 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     if (AUTH_KEY) {
         refreshAll();
+        // Set up promo apply button
+        const promoApplyBtn = document.getElementById('dashboardPromoApplyBtn');
+        if (promoApplyBtn) {
+            promoApplyBtn.addEventListener('click', applyDashboardPromo);
+        }
     }
     setInterval(refreshAll, 60000);
     </script>

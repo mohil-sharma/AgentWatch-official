@@ -23,7 +23,7 @@ auto-gpt run
 ### Anthropic-based Tools
 
 ```bash
-export ANTHROPIC_BASE_URL="https://api.agent-watch.dev"
+export ANTHROPIC_BASE_URL="https://api.agent-watch.dev/v1/proxy/anthropic"
 export ANTHROPIC_API_KEY="aw_live_your_token:sk-ant-your-real-anthropic-key"
 
 # Now run your agent normally!
@@ -37,8 +37,8 @@ For visual agents or IDE plugins that have a settings interface, you can usually
 1. Open your extension's settings.
 2. Select **Custom OpenAI Compatible Endpoint**.
 3. Enter the following configuration:
-   - **Base URL / Endpoint:** `https://api.agent-watch.dev/v1`
+   - **Base URL / Endpoint:** `https://api.agent-watch.dev/v1/proxy/openai`
    - **API Key:** `aw_live_your_token:sk-proj-your-real-openai-key`
-   - **Model:** `gpt-5.5` (or your preferred model)
+   - **Model:** `gpt-4o` (or your preferred model)
 
 The agent will operate exactly as it did before, but now every prompt and completion is proxied through AgentWatch, protecting you from runaway loops and unexpected bills!

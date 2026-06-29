@@ -19,6 +19,12 @@ CREATE TABLE IF NOT EXISTS public.tenant_rules (
 CREATE INDEX IF NOT EXISTS idx_tenant_rules_lookup
   ON public.tenant_rules (tenant_id, enabled, priority DESC);
 
+ALTER TABLE public.tenant_rules ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY service_role_only ON public.tenant_rules
+  FOR ALL USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
+
 COMMENT ON TABLE public.tenant_rules IS
   'Per-tenant custom anomaly/policy rules. Condition is JSONB with fields: model, model_pattern, provider, team, project, prompt_tokens_min/max, completion_tokens_min/max, total_tokens_min/max, hour_min/hour_max, day_of_week. Actions: allow, block, throttle, alert, tag.';
 

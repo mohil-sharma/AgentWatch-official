@@ -308,9 +308,10 @@ describe("Onboarding page", () => {
     expect(html).toContain("Test Your Integration");
   });
 
-  it("should accept key query parameter", async () => {
-    const res = await call("/onboarding?key=aw_test_123");
+  it("should load onboarding page (key now passed via fragment, not query param)", async () => {
+    const res = await call("/onboarding");
     const html = await res.text();
-    expect(html).toContain("aw_test_123");
+    expect(html).toContain("AgentWatch");
+    expect(html).toContain("apiKey");
   });
 });

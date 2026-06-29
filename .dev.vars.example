@@ -1,18 +1,37 @@
 # Local Development Secrets for Cloudflare Wrangler
 # Replace these placeholders with your actual keys.
+# See SECRETS.md (gitignored) for full documentation.
 
-# 1. Your OpenAI API Key (used by the proxy to make the actual LLM call)
-OPENAI_API_KEY="sk-<YOUR_OPENAI_API_KEY>"
-# Optional: Set this to another provider if not using OpenAI
-# OPENAI_BASE_URL="https://api.groq.com/openai"
-
-# 2. Your Supabase Configuration (found in Supabase Dashboard -> Project Settings -> API)
+# Supabase
 SUPABASE_URL="<YOUR_SUPABASE_URL>"
 SUPABASE_SERVICE_ROLE_KEY="<YOUR_SUPABASE_SERVICE_ROLE_KEY>"
 
-# 3. AgentWatch Authentication Mapping
-# This maps the token you use in the SDK ("aw_test_token") to a tenant ID ("tenant_test")
+# Authentication
 TENANT_TOKEN_MAP='{"YOUR_TOKEN_HERE": "your_tenant_id"}'
+ADMIN_SECRET="<YOUR_ADMIN_SECRET>"
 
-# 4. Optional: Slack Webhook for Anomaly Detection Alerts
-SLACK_WEBHOOK_URL=""
+# Provider API Keys
+OPENAI_API_KEY="sk-<YOUR_OPENAI_API_KEY>"
+ANTHROPIC_API_KEY="sk-ant-<YOUR_ANTHROPIC_API_KEY>"
+XIAOMI_API_KEY="<YOUR_XIAOMI_API_KEY>"
+AZURE_OPENAI_API_KEY="<YOUR_AZURE_OPENAI_API_KEY>"
+AWS_ACCESS_KEY_ID="<YOUR_AWS_ACCESS_KEY_ID>"
+AWS_SECRET_ACCESS_KEY="<YOUR_AWS_SECRET_ACCESS_KEY>"
+AWS_REGION="us-east-1"
+GROQ_API_KEY="gsk_<YOUR_GROQ_API_KEY>"
+XAI_API_KEY="<YOUR_XAI_API_KEY>"
+GEMINI_API_KEY="<YOUR_GEMINI_API_KEY>"
+
+# Fallback Keys (Provider Failover)
+FALLBACK_OPENAI_API_KEY="sk-<YOUR_FALLBACK_OPENAI_API_KEY>"
+FALLBACK_ANTHROPIC_API_KEY="sk-ant-<YOUR_FALLBACK_ANTHROPIC_API_KEY>"
+FALLBACK_XIAOMI_API_KEY="<YOUR_FALLBACK_XIAOMI_API_KEY>"
+FALLBACK_GROQ_API_KEY="gsk_<YOUR_FALLBACK_GROQ_API_KEY>"
+FALLBACK_XAI_API_KEY="<YOUR_FALLBACK_XAI_API_KEY>"
+FALLBACK_GEMINI_API_KEY="<YOUR_FALLBACK_GEMINI_API_KEY>"
+
+# Payment & Notifications
+RAZORPAY_KEY_ID="rzp_test_<YOUR_RAZORPAY_KEY_ID>"
+RAZORPAY_KEY_SECRET="<YOUR_RAZORPAY_KEY_SECRET>"
+SLACK_WEBHOOK_URL="<YOUR_SLACK_WEBHOOK_URL>"
+RESEND_API_KEY="re_<YOUR_RESEND_API_KEY>"

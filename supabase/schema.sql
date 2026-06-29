@@ -8,7 +8,6 @@ create extension if not exists pgcrypto;
 -- ===========================================================================
 -- llm_request_logs — Core telemetry table
 -- ===========================================================================
-DROP TABLE IF EXISTS public.llm_request_logs CASCADE;
 create table if not exists public.llm_request_logs (
   id uuid primary key default gen_random_uuid(),
   tenant_id text not null,
@@ -63,7 +62,6 @@ ALTER TABLE public.llm_request_logs enable row level security;
 -- ===========================================================================
 -- developer_keys — API key management
 -- ===========================================================================
-DROP TABLE IF EXISTS public.developer_keys CASCADE;
 create table if not exists public.developer_keys (
   id uuid primary key default gen_random_uuid(),
   tenant_id text not null,
@@ -77,10 +75,15 @@ create table if not exists public.developer_keys (
 CREATE INDEX IF NOT EXISTS developer_keys_tenant_idx
   ON public.developer_keys (tenant_id);
 
+ALTER TABLE public.developer_keys ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY service_role_only ON public.developer_keys
+  FOR ALL USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');
+
 -- ===========================================================================
 -- audit_logs — Security audit trail
 -- ===========================================================================
-DROP TABLE IF EXISTS public.audit_logs CASCADE;
 create table if not exists public.audit_logs (
   id uuid primary key default gen_random_uuid(),
   tenant_id text not null,
@@ -91,3 +94,9 @@ create table if not exists public.audit_logs (
 
 CREATE INDEX IF NOT EXISTS audit_logs_tenant_created_idx
   ON public.audit_logs (tenant_id, created_at desc);
+
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY service_role_only ON public.audit_logs
+  FOR ALL USING (auth.role() = 'service_role')
+  WITH CHECK (auth.role() = 'service_role');

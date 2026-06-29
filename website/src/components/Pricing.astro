@@ -105,10 +105,21 @@
     </div>
 </section>
 
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
     // Promo code state
     let appliedPromo = null;
+
+    // Lazy-load Razorpay checkout.js
+    async function loadRazorpay() {
+        if (window.Razorpay) return;
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        });
+    }
 
     document.addEventListener("DOMContentLoaded", () => {
         // Check if promo is enabled (fetched from backend)
@@ -155,6 +166,7 @@
                             "color": "#58A6FF"
                         }
                     };
+                    await loadRazorpay();
                     const rzp = new window.Razorpay(options);
                     rzp.open();
                 } catch (err) {
@@ -195,7 +207,8 @@
                             `✓ Product Hunt Launch Offer Applied — Save $${(99 - data.discountedPrice).toFixed(2)} today`;
                         document.getElementById("promoError").classList.add("hidden");
                     } else {
-                        document.getElementById("promoError").textContent = data.error || "Invalid promo code";
+                        const errorMsg = typeof data.error === 'object' ? (data.error.message || 'Invalid promo code') : (data.error || 'Invalid promo code');
+                        document.getElementById("promoError").textContent = errorMsg;
                         document.getElementById("promoError").classList.remove("hidden");
                         appliedPromo = null;
                     }
@@ -212,16 +225,9 @@
 
     async function checkPromoEnabled() {
         try {
-            // Promo is enabled if the banner element exists and PROMO_ENABLED env var is true
-            // We check by hitting the validate endpoint with a dummy code
-            const resp = await fetch("/v1/promos/validate", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ code: "CHECK" })
-            });
+            const resp = await fetch("/v1/promos/status");
             const data = await resp.json();
-            // If we get "Promo not available", promo is disabled
-            if (data.error !== "Promo not available") {
+            if (data.enabled) {
                 document.getElementById("promo-banner").classList.remove("hidden");
                 document.getElementById("promoInput").classList.remove("hidden");
             }

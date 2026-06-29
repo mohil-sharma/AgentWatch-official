@@ -261,6 +261,9 @@ export async function handleScheduled(
 
   // Email drip sequence: send follow-up emails based on signup timing
   await sendDripEmails(env);
+
+  // Expiry reminder: notify Pro users 3 days before plan expires
+  await sendExpiryReminders(env);
 }
 
 async function sendDripEmails(env: Env): Promise<void> {
@@ -306,6 +309,62 @@ async function sendDripEmails(env: Env): Promise<void> {
   } while (cursor);
 }
 
+async function sendExpiryReminders(env: Env): Promise<void> {
+  if (!env.RESEND_API_KEY) return;
+
+  // List all plan entries from KV
+  let cursor: string | undefined;
+  do {
+    const result = await env.KV.list({ prefix: "tenant:plan:", cursor });
+    for (const key of result.keys) {
+      try {
+        const planData = JSON.parse(await env.KV.get(key.name) || "{}");
+        if (planData.plan !== "pro" || !planData.currentPeriodEnd) continue;
+
+        const expiresAt = new Date(planData.currentPeriodEnd);
+        const now = new Date();
+        const daysUntilExpiry = Math.floor((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+
+        // Send reminder 3 days before expiry
+        if (daysUntilExpiry > 0 && daysUntilExpiry <= 3) {
+          const tenantId = key.name.replace("tenant:plan:", "");
+          const reminderKey = `expiry_reminder:${tenantId}:${expiresAt.toISOString().slice(0, 10)}`;
+          const alreadySent = await env.KV.get(reminderKey);
+          if (alreadySent) continue;
+
+          // Get email from user_auth
+          const userAuthKey = `user_auth:*`;
+          // We need to find the email for this tenant — scan user_auth entries
+          let foundEmail: string | null = null;
+          let authCursor: string | undefined;
+          do {
+            const authResult = await env.KV.list({ prefix: "user_auth:", cursor: authCursor });
+            for (const authKey of authResult.keys) {
+              const authVal = await env.KV.get(authKey.name);
+              if (authVal) {
+                const authData = JSON.parse(authVal);
+                if (authData.tenantId === tenantId) {
+                  foundEmail = authKey.name.replace("user_auth:", "");
+                  break;
+                }
+              }
+            }
+            authCursor = authResult.list_complete ? undefined : authResult.cursor;
+          } while (!foundEmail && authCursor);
+
+          if (foundEmail) {
+            await sendDripEmail(env, foundEmail, "AgentWatch — Your Pro plan expires soon", buildExpiryReminderEmail(daysUntilExpiry));
+            await env.KV.put(reminderKey, "sent", { expirationTtl: 7 * 24 * 60 * 60 });
+          }
+        }
+      } catch {
+        // Best-effort: continue to next entry
+      }
+    }
+    cursor = result.list_complete ? undefined : result.cursor;
+  } while (cursor);
+}
+
 async function sendDripEmail(env: Env, to: string, subject: string, html: string): Promise<void> {
   await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -323,4 +382,4 @@ async function sendDripEmail(env: Env, to: string, subject: string, html: string
 }
 
 // Import drip email builders (defined in index.ts)
-import { buildDripDay1Email, buildDripDay3Email, buildDripDay7Email } from "./index";
+import { buildDripDay1Email, buildDripDay3Email, buildDripDay7Email, buildExpiryReminderEmail } from "./index";

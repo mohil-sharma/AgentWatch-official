@@ -42,13 +42,12 @@ client = OpenAI(
     api_key="aw_live_xxx:sk-proj-yyy",
     default_headers={
         "X-AgentWatch-Session-Budget-Usd": "2.00",
-        "X-AgentWatch-Enforcement-Mode": "true"
     }
 )
 
 try:
     response = client.chat.completions.create(
-        model="gpt-5.5",
+        model="gpt-4o",
         messages=[{"role": "user", "content": "Refactor this module..."}]
     )
 except Exception as e:
@@ -69,9 +68,9 @@ If AgentWatch infrastructure experiences downtime, budget checks silently fail o
 |---------|-------------|
 | **Session Tracking** | Global state tracked across your entire agent network via sub-1ms Cloudflare KV edge storage |
 | **Budget Enforcement** | Synchronous pre-call budget ceiling check. Drops requests instantly if limits are exceeded |
-| **Anomaly Detection** | Identifies the 1.4x consecutive context-growth signature of a stuck loop at iteration 4 |
+| **Anomaly Detection** | Identifies the 1.2x consecutive context-growth signature of a stuck loop (Pro/Enterprise) |
 | **Fail-Open** | AgentWatch downtime never causes customer outages |
-| **7 Providers** | OpenAI, Anthropic, Groq, xAI, Gemini, Azure, Bedrock — all supported |
+| **10 Providers** | OpenAI, Anthropic, Groq, xAI, Gemini, Azure, Bedrock, Xiaomi, Mistral, Cohere — all supported |
 | **SOC 2 CC6.1** | Compliance telemetry reports with audit-ready summaries |
 | **Team Budgets** | Monthly USD caps per team with hard-stop enforcement |
 
@@ -86,6 +85,9 @@ If AgentWatch infrastructure experiences downtime, budget checks silently fail o
 | Gemini | Supported |
 | Azure OpenAI | Supported |
 | AWS Bedrock | Supported |
+| Xiaomi MiMo | Supported |
+| Mistral | Supported |
+| Cohere | Supported |
 
 ## Architecture
 

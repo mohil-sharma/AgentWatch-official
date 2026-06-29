@@ -95,7 +95,7 @@ COMMENT ON TABLE public.llm_request_logs IS
 CREATE OR REPLACE FUNCTION public.purge_old_logs()
 RETURNS void
 LANGUAGE sql
-SECURITY INVOKER
+SECURITY DEFINER
 SET search_path = public
 AS $$
   DELETE FROM public.llm_request_logs

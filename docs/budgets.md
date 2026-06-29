@@ -31,13 +31,12 @@ client = OpenAI(
     default_headers={
         "X-AgentWatch-Session-Id": "ci-run-123",
         "X-AgentWatch-Session-Budget-Usd": "2.00",
-        "X-AgentWatch-Enforcement-Mode": "true"
     }
 )
 
 try:
     response = client.chat.completions.create(
-        model="gpt-5.5",
+        model="gpt-4o",
         messages=[{"role": "user", "content": "Refactor this module..."}]
     )
 except Exception as e:
@@ -49,7 +48,7 @@ except Exception as e:
 
 Unlike traditional API gateways that use flat token rates, AgentWatch calculates exact USD costs natively at the edge based on the precise model being used. 
 
-For example, if an agent uses `gpt-5.4-mini`, the edge proxy deducts precisely $0.15 per million input tokens and $0.60 per million output tokens from the `TenantBalance` Durable Object.
+For example, if an agent uses `gpt-4o-mini`, the edge proxy deducts precisely $0.15 per million input tokens and $0.60 per million output tokens from the `TenantBalance` Durable Object.
 
 If the balance drops below $0.00, the proxy instantly blocks all subsequent requests with a `402 Payment Required` HTTP error. This is evaluated synchronously in the hot path before forwarding requests upstream.
 
@@ -86,8 +85,6 @@ client = OpenAI(
     # No team headers needed! The proxy knows the team from the aw_live_xxx key.
 )
 ```
-
-*(Note: If you are using a "Global" key not assigned to any specific team, you can dynamically attribute spend by passing the `"X-AgentWatch-Team": "team-name"` default header.)*
 
 
 | Mode | Behavior |

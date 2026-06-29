@@ -188,9 +188,9 @@ export const loginHtml = `<!DOCTYPE html>
                 </p>
                 
                 <ul class="signup-feature-list">
-                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> 100K Tokens Free</li>
-                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching</li>
-                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Budget Enforcement</li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> 50,000 Requests Free</li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Session Budget Enforcement</li>
+                    <li><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Real-time Loop Detection</li>
                 </ul>
                 
                 <a href="/demo" class="btn-secondary">View Demo</a>
@@ -283,7 +283,8 @@ export const loginHtml = `<!DOCTYPE html>
             localStorage.setItem('agentwatch_key', data.rawToken);
             if (isSignup) {
                 // New user — go to onboarding (first time only)
-                window.location.href = '/onboarding?key=' + encodeURIComponent(data.rawToken);
+                // Use fragment (#) instead of query param (?) to avoid server-side logging
+                window.location.href = '/onboarding#key=' + encodeURIComponent(data.rawToken);
             } else {
                 // Existing user — go straight to dashboard
                 window.location.href = '/v1/dashboard';

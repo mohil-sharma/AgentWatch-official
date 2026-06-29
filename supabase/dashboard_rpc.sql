@@ -343,7 +343,7 @@ as $$
     'total_teams', s.total_teams,
     'total_providers', s.total_providers,
     'total_tokens', s.total_tokens,
-    'total_cost_usd', coalesce(round(s.total_cost_usd, 4), 0),
+    'total_cost', coalesce(round(s.total_cost_usd, 4), 0),
     'error_count', s.error_count,
     'error_rate', case when s.total_requests > 0 then round((s.error_count::numeric / s.total_requests) * 100, 2) else 0 end
   )

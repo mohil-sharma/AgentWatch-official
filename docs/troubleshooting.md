@@ -44,7 +44,6 @@ client = openai.OpenAI(
     default_headers={
         "X-AgentWatch-Session-Id": "consistent-id",
         "X-AgentWatch-Session-Budget-Usd": "2.00",
-        "X-AgentWatch-Enforcement-Mode": "true"
     }
 )
 ```

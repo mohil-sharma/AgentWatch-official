@@ -101,12 +101,14 @@ describe("Promo Code System", () => {
       expect(res.status).toBe(404);
     });
 
-    it("should require authentication", async () => {
+    it("should work without authentication (basic validation)", async () => {
       const req = makeRequest("POST", "/v1/promos/validate", {
         body: { code: "PH50" },
       });
       const res = await worker.fetch(req, env, ctx);
-      expect(res.status).toBe(401);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.valid).toBe(true);
     });
   });
 

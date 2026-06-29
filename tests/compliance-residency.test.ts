@@ -81,6 +81,8 @@ describe("Compliance & Residency", () => {
     });
 
     it("should return 200 for /v1/residency with auth", async () => {
+      // Residency requires Enterprise plan
+      await env.KV.put("tenant:plan:tenant_a", JSON.stringify({ plan: "enterprise" }));
       const res = await call("/v1/residency", { token: "aw_test_token_1" });
       expect(res.status).toBe(200);
       const body = await res.json();
@@ -88,6 +90,8 @@ describe("Compliance & Residency", () => {
     });
 
     it("should update residency via POST /v1/residency", async () => {
+      // Residency requires Enterprise plan
+      await env.KV.put("tenant:plan:tenant_a", JSON.stringify({ plan: "enterprise" }));
       const res = await call("/v1/residency", {
         method: "POST",
         token: "aw_test_token_1",
@@ -105,6 +109,8 @@ describe("Compliance & Residency", () => {
     });
 
     it("should return budgets for /v1/teams/budgets with auth", async () => {
+      // Budgets require Pro plan
+      await env.KV.put("tenant:plan:tenant_a", JSON.stringify({ plan: "pro" }));
       vi.stubGlobal("fetch", vi.fn(async (url: string | URL | Request) => {
         const urlStr = typeof url === "string" ? url : url.toString();
         if (urlStr.includes("supabase.co")) {

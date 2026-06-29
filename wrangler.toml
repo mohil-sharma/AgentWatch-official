@@ -10,32 +10,10 @@ routes = [
   { pattern = "api.agent-watch.dev", custom_domain = true }
 ]
 
-# Set these with `wrangler secret put`:
-# - SUPABASE_URL
-# - ANTHROPIC_API_KEY
-# - SUPABASE_SERVICE_ROLE_KEY
-# - RESEND_API_KEY
-# - TENANT_TOKEN_MAP
-# - XIAOMI_API_KEY
-# - AZURE_OPENAI_API_KEY
-# - AWS_ACCESS_KEY_ID
-# - AWS_SECRET_ACCESS_KEY
-# - AWS_REGION
-# - FALLBACK_OPENAI_API_KEY (used as feature toggle for provider failover routing)
-# - FALLBACK_ANTHROPIC_API_KEY
-# - FALLBACK_XIAOMI_API_KEY
-# - RAZORPAY_KEY_ID
-# - RAZORPAY_KEY_SECRET
-# - GROQ_API_KEY
-# - XAI_API_KEY
-# - GEMINI_API_KEY
-# - SLACK_WEBHOOK_URL
-# - FALLBACK_GROQ_API_KEY
-# - FALLBACK_XAI_API_KEY
-# - FALLBACK_GEMINI_API_KEY
+# Secrets are managed via `wrangler secret put`. See SECRETS.md (gitignored) for full inventory.
 
 [triggers]
-crons = ["0 8 * * 1"]
+crons = ["0 8 * * *"]
 
 [vars]
 ANTHROPIC_VERSION = "2023-06-01"

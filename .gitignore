@@ -33,3 +33,4 @@ test_script*.js
 demo.html.bak
 src/index.ts.orig
 tail.json
+SECRETS.md

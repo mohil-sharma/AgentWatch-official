@@ -26,7 +26,7 @@ This means that during a partial outage:
 
 ## Configuration
 
-Fail-open is the default behavior and cannot be disabled. We prioritize your application's uptime over strict budget enforcement.
+Fail-open is the default behavior. Enterprise customers can configure fail-open vs fail-closed per-tenant via the dashboard settings API.
 
 ## What Happens During an Outage
 

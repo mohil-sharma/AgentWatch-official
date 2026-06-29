@@ -17,21 +17,25 @@ When an agent gets stuck in a context-appending loop, each iteration appends the
 
 ```
 Iteration 1:  1,000 tokens
-Iteration 2:  1,400 tokens  (1.4x growth)
-Iteration 3:  1,960 tokens  (1.4x growth)
-Iteration 4:  2,744 tokens  (1.4x growth)  ← ALERT FIRED
+Iteration 2:  1,200 tokens  (1.2x growth)
+Iteration 3:  1,440 tokens  (1.2x growth)
+Iteration 4:  1,728 tokens  (1.2x growth)  ← ALERT FIRED
 ```
 
 The detection algorithm identifies this pattern when:
 1. At least 4 data points exist in the rolling window
-2. The last 3 growth ratios are all `> 1.4x`
+2. The last 3 growth ratios are all `> 1.2x` and monotonically increasing
 
-### Why 1.4x?
+### Why 1.2x?
 
-The 1.4x threshold is calibrated to distinguish between:
+The 1.2x threshold is calibrated to distinguish between:
 - **Normal variation** — Token counts fluctuate ±20% between iterations (normal)
 - **Document processing** — A one-time spike when processing a large document (not sustained)
 - **True runaway loops** — Sustained quadratic growth from context accumulation
+
+::: warning Plan Requirement
+Anomaly detection requires a **Pro or Enterprise** plan. Free plans receive basic budget enforcement only.
+:::
 
 ## Alert Channels
 
@@ -62,10 +66,10 @@ Anomaly detection is automatic for all sessions with 4+ iterations. No configura
 
 ### Custom Rules
 
-For more granular control, you can create custom anomaly rules via the Rules API:
+For more granular control, you can create custom anomaly rules via the Rules API (Pro/Enterprise only):
 
 ```bash
-curl -X POST https://agent-watch.dev/v1/rules \
+curl -X POST https://api.agent-watch.dev/v1/rules \
   -H "Authorization: Bearer aw_live_xxx" \
   -H "Content-Type: application/json" \
   -d '{

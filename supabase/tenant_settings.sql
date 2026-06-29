@@ -70,7 +70,7 @@ $$;
 CREATE OR REPLACE FUNCTION public.reset_workspace(p_tenant_id TEXT)
 RETURNS void
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 AS $$
 BEGIN
   DELETE FROM public.llm_request_logs WHERE tenant_id = p_tenant_id;
@@ -78,11 +78,13 @@ BEGIN
 END;
 $$;
 
+GRANT EXECUTE ON FUNCTION public.reset_workspace(text) TO service_role;
+
 -- Delete workspace (deletes EVERYTHING for the tenant)
 CREATE OR REPLACE FUNCTION public.delete_workspace(p_tenant_id TEXT)
 RETURNS void
 LANGUAGE plpgsql
-SECURITY INVOKER
+SECURITY DEFINER
 AS $$
 BEGIN
   DELETE FROM public.llm_request_logs WHERE tenant_id = p_tenant_id;
@@ -94,9 +96,10 @@ BEGIN
   DELETE FROM public.team_budgets WHERE tenant_id = p_tenant_id;
   DELETE FROM public.teams WHERE tenant_id = p_tenant_id;
   DELETE FROM public.tenant_rules WHERE tenant_id = p_tenant_id;
-  DELETE FROM public.model_pricing WHERE tenant_id = p_tenant_id;
   DELETE FROM public.api_access_log WHERE tenant_id = p_tenant_id;
   DELETE FROM public.tenant_saml_config WHERE tenant_id = p_tenant_id;
   DELETE FROM public.compliance_reports WHERE tenant_id = p_tenant_id;
 END;
 $$;
+
+GRANT EXECUTE ON FUNCTION public.delete_workspace(text) TO service_role;

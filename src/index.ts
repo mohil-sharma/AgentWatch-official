@@ -19,7 +19,7 @@ import { AwsClient } from "aws4fetch";
 import { type Provider, type Env } from "./types";
 export { SessionTracker } from "./session_do";
 export { TenantBalance } from "./balance_do";
-export { buildDripDay1Email, buildDripDay3Email, buildDripDay7Email };
+export { buildDripDay1Email, buildDripDay3Email, buildDripDay7Email, buildExpiryReminderEmail };
 
 async function dispatchTenantWebhook(env: Env, tenantId: string, slackPayload: string) {
   const tenantWebhook = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
@@ -35,11 +35,18 @@ async function dispatchTenantWebhook(env: Env, tenantId: string, slackPayload: s
   }
   
   if (isPro) {
-    await fetch(tenantWebhook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: slackPayload
-    }).catch(() => {});
+    try {
+      const parsed = new URL(tenantWebhook);
+      if (parsed.protocol === "https:" && parsed.hostname === "hooks.slack.com") {
+        await fetch(tenantWebhook, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: slackPayload
+        }).catch(() => {});
+      }
+    } catch {
+      // Invalid URL — skip webhook
+    }
   }
 }
 
@@ -164,7 +171,6 @@ const worker: ExportedHandler<Env> = {
     }
 
     try {
-    const url = new URL(request.url);
     const pathname = url.pathname;
 
     // Normalize pathname — strip trailing slashes (but not root "/")
@@ -194,7 +200,7 @@ const worker: ExportedHandler<Env> = {
     }
 
     if (request.method === "GET" && pathname === "/onboarding") {
-      const keyParam = url.searchParams.get("key") || "";
+      // Key is passed via URL fragment (#key=...) for security (not logged server-side)
       const onboardingHtml = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Get Started | AgentWatch</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Inter',system-ui,sans-serif;background:#080A12;color:#e4e4e7;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:40px 24px;overflow-y:auto}
@@ -252,7 +258,7 @@ code{color:#e4e4e7}
 <div class="progress-wrap"><div class="progress-bar done" id="p1"></div><div class="progress-bar" id="p2"></div><div class="progress-bar" id="p3"></div><div class="progress-bar" id="p4"></div></div>
 <div class="step active" id="s1">
 <div class="step-num">1</div><h1>Your API Key</h1><p class="subtitle">Copy this key — you'll need it to connect your app to AgentWatch.</p>
-<div class="glass"><div class="glass-label">API Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="apiKey" value="${escapeHtml(keyParam)}" readonly><button class="copy-btn" onclick="copyKey(this)">Copy</button></div><p style="margin-top:12px;font-size:12px;color:#52525b">Shown once. Save it somewhere safe.</p></div>
+<div class="glass"><div class="glass-label">API Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="apiKey" value="" readonly><button class="copy-btn" onclick="copyKey(this)">Copy</button></div><p style="margin-top:12px;font-size:12px;color:#52525b">Shown once. Save it somewhere safe.</p></div>
 <div class="warning-box"><p><strong>You also need a provider API key</strong> (OpenAI, Anthropic, etc.) to use AgentWatch. AgentWatch proxies your requests — you pay your own provider bill directly.</p></div>
 <div class="flex justify-between items-center"><a href="/" class="skip-link" onclick="localStorage.setItem('agentwatch_onboarding_done','1')">Skip for now</a><button class="btn btn-primary" onclick="go(2)">Next: Configure &rarr;</button></div>
 </div>
@@ -295,11 +301,25 @@ const client = new OpenAI({
 <li>Add your team members under the <a href="/v1/dashboard" style="color:#58A6FF">Keys page</a></li>
 <li>Read the <a href="https://docs.agent-watch.dev" style="color:#58A6FF">Docs</a> for advanced features</li>
 </ul></div>
-<div class="glass"><div class="glass-label">Your AgentWatch Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="finalKey" value="${escapeHtml(keyParam)}" readonly><button class="copy-btn" onclick="copyFinalKey(this)">Copy</button></div></div>
+<div class="glass"><div class="glass-label">Your AgentWatch Key</div><div class="key-input-wrap"><input type="text" class="key-input" id="finalKey" value="" readonly><button class="copy-btn" onclick="copyFinalKey(this)">Copy</button></div></div>
 <div class="mt-6" style="text-align:center"><a href="/v1/dashboard" onclick="localStorage.setItem('agentwatch_onboarding_done','1')" class="btn btn-primary">Go to Dashboard &rarr;</a></div>
 </div>
 </div>
-<script>function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));const step=document.getElementById('s'+n);step.classList.add('active');for(let i=1;i<=4;i++){const bar=document.getElementById('p'+i);bar.className='progress-bar'+(i<=n?' done':'');}}function copyKey(btn){const input=document.getElementById('apiKey');navigator.clipboard.writeText(input.value);btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);}function copyFinalKey(btn){const input=document.getElementById('finalKey');navigator.clipboard.writeText(input.value);btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);}async function testRequest(){const btn=document.getElementById('testBtn');const res=document.getElementById('testResult');const providerKey=document.getElementById('providerKey').value.trim();if(!providerKey){res.style.display='block';res.textContent='Please enter your OpenAI API key to run the test.';return;}btn.innerHTML='<span class="spinner"></span>Sending...';btn.disabled=true;res.style.display='none';try{const awKey=document.getElementById('apiKey').value;const r=await fetch('/v1/proxy/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+awKey+':'+providerKey},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:'Say hello in one word'}],max_tokens:10})});const d=await r.json();res.style.display='block';if(r.ok){res.innerHTML='<div class="success-msg">&#10003; Integration successful!</div><pre style="margin-top:12px">'+JSON.stringify(d,null,2)+'<\/pre>';}else{res.textContent=JSON.stringify(d,null,2);}}catch(e){res.style.display='block';res.textContent='Error: '+e.message;}btn.innerHTML='Run Test Request';btn.disabled=false;}</script></body></html>`;
+<script>
+// Read API key from URL fragment (not logged server-side)
+(function(){
+  const hash = window.location.hash;
+  if (hash && hash.startsWith('#key=')) {
+    const key = decodeURIComponent(hash.substring(5));
+    const apiKeyInput = document.getElementById('apiKey');
+    const finalKeyInput = document.getElementById('finalKey');
+    if (apiKeyInput) apiKeyInput.value = key;
+    if (finalKeyInput) finalKeyInput.value = key;
+    // Clear fragment for security
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+})();
+function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));const step=document.getElementById('s'+n);step.classList.add('active');for(let i=1;i<=4;i++){const bar=document.getElementById('p'+i);bar.className='progress-bar'+(i<=n?' done':'');}}function copyKey(btn){const input=document.getElementById('apiKey');navigator.clipboard.writeText(input.value);btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);}function copyFinalKey(btn){const input=document.getElementById('finalKey');navigator.clipboard.writeText(input.value);btn.textContent='Copied!';btn.classList.add('copied');setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);}async function testRequest(){const btn=document.getElementById('testBtn');const res=document.getElementById('testResult');const providerKey=document.getElementById('providerKey').value.trim();if(!providerKey){res.style.display='block';res.textContent='Please enter your OpenAI API key to run the test.';return;}btn.innerHTML='<span class="spinner"></span>Sending...';btn.disabled=true;res.style.display='none';try{const awKey=document.getElementById('apiKey').value;const r=await fetch('/v1/proxy/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+awKey+':'+providerKey},body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:'Say hello in one word'}],max_tokens:10})});const d=await r.json();res.style.display='block';if(r.ok){res.innerHTML='<div class="success-msg">&#10003; Integration successful!</div><pre style="margin-top:12px">'+JSON.stringify(d,null,2)+'<\/pre>';}else{res.textContent=JSON.stringify(d,null,2);}}catch(e){res.style.display='block';res.textContent='Error: '+e.message;}btn.innerHTML='Run Test Request';btn.disabled=false;}</script></body></html>`;
       return new Response(onboardingHtml, {
         headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
       });
@@ -344,6 +364,8 @@ const client = new OpenAI({
       let body: any;
       try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
       if (!body.email || !body.password) return jsonError(400, "Email and password required");
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!EMAIL_RE.test(body.email)) return jsonError(400, "Invalid email format");
 
       // Password strength validation
       const pw = String(body.password);
@@ -354,11 +376,7 @@ const client = new OpenAI({
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
           method: "POST",
-          headers: {
-            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-            "Content-Type": "application/json"
-          },
+          headers: supabaseHeaders(env),
           body: JSON.stringify({ email: body.email, password: body.password, email_confirm: true })
         });
         
@@ -380,11 +398,7 @@ const client = new OpenAI({
         // Sync to Supabase developer_keys if possible
         await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-          },
+          headers: supabaseHeaders(env),
           body: JSON.stringify({
             p_tenant_id: tenantId,
             p_name: "Master API Key",
@@ -446,14 +460,13 @@ const client = new OpenAI({
       let body: any;
       try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
       if (!body.email || !body.password) return jsonError(400, "Email and password required");
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!EMAIL_RE.test(body.email)) return jsonError(400, "Invalid email format");
 
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
           method: "POST",
-          headers: {
-            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-            "Content-Type": "application/json"
-          },
+          headers: supabaseHeaders(env),
           body: JSON.stringify({ email: body.email, password: body.password })
         });
 
@@ -478,11 +491,7 @@ const client = new OpenAI({
 
           await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
             method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-              "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-            },
+            headers: supabaseHeaders(env),
             body: JSON.stringify({
               p_tenant_id: tenantId,
               p_name: "Master API Key",
@@ -491,10 +500,11 @@ const client = new OpenAI({
             })
           }).catch(() => {});
 
-          await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }));
+          const tokenTtl = 90 * 24 * 60 * 60;
+          await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
           
           const newUserData = { tenantId, rawToken };
-          await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify(newUserData));
+          await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify(newUserData), { expirationTtl: tokenTtl });
           
           try {
             const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
@@ -598,6 +608,7 @@ const client = new OpenAI({
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Anomaly detection requires Pro plan.");
 
       const url = new URL(request.url);
       const days = safeParseInt(url.searchParams.get("days"), 7);
@@ -665,22 +676,21 @@ const client = new OpenAI({
 
       const teamName = typeof body.name === "string" && body.name.trim() !== "" ? body.name.trim() : null;
       if (!teamName) return jsonError(400, "Team name is required");
+      if (teamName.length > 255) return jsonError(400, "Team name must be under 255 characters");
 
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_team`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-          },
+          headers: supabaseHeaders(env),
           body: JSON.stringify({ p_tenant_id: tenantId, p_name: teamName })
         });
         if (resp.ok) {
           const result = await resp.json();
           return Response.json(result, { status: 200, headers: corsHeaders(env) });
         } else {
-          return jsonError(500, "Failed to create team: " + await resp.text());
+          const errText = await resp.text();
+          console.error("Supabase create_team error:", errText);
+          return jsonError(500, "Failed to create team. Please try again.");
         }
       }
       return jsonError(500, "Supabase not configured");
@@ -697,17 +707,15 @@ const client = new OpenAI({
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/delete_team`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-          },
+          headers: supabaseHeaders(env),
           body: JSON.stringify({ p_tenant_id: tenantId, p_name: teamName })
         });
         if (resp.ok) {
           return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
         } else {
-          return jsonError(500, "Failed to delete team: " + await resp.text());
+          const errText = await resp.text();
+          console.error("Supabase delete_team error:", errText);
+          return jsonError(500, "Failed to delete team. Please try again.");
         }
       }
       return jsonError(500, "Supabase not configured");
@@ -716,6 +724,7 @@ const client = new OpenAI({
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Pro plan.");
 
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_keys", tenantId)
@@ -727,11 +736,13 @@ const client = new OpenAI({
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Pro plan.");
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
 
       const keyName = typeof body.name === "string" && body.name.trim() !== "" ? body.name : "New Key";
+      if (keyName.length > 255) return jsonError(400, "Key name must be under 255 characters");
       const keyRole = body.role === "admin" ? "admin" : "developer";
       const teamId = typeof body.team_id === "string" && body.team_id.trim() !== "" ? body.team_id.trim() : null;
 
@@ -747,11 +758,7 @@ const client = new OpenAI({
         // Sync to Supabase for the dashboard
         const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-          },
+          headers: supabaseHeaders(env),
           body: JSON.stringify({
             p_tenant_id: tenantId,
             p_name: keyName,
@@ -764,7 +771,8 @@ const client = new OpenAI({
           result = await resp.json();
         } else {
           const errText = await resp.text();
-          return jsonError(500, "Failed to create key in Supabase: " + errText);
+          console.error("Supabase create_developer_key error:", errText);
+          return jsonError(500, "Failed to create key. Please try again.");
         }
       } else {
          return jsonError(500, "Supabase not configured");
@@ -797,11 +805,7 @@ const client = new OpenAI({
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/revoke_developer_key`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-          },
+          headers: supabaseHeaders(env),
           body: JSON.stringify({ p_tenant_id: tenantId, p_key_prefix: body.key_prefix })
         });
       }
@@ -818,6 +822,7 @@ const client = new OpenAI({
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Audit Logs require Pro plan.");
 
       const result = [];
       const prefix = `audit:${tenantId}:`;
@@ -843,12 +848,17 @@ const client = new OpenAI({
     }
 
     // Product Hunt Launch Promo Validation
-    if (request.method === "POST" && pathname === "/v1/promos/validate") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+    // Promo status check (unauthenticated — used by website to show/hide promo banner)
+    if (request.method === "GET" && pathname === "/v1/promos/status") {
+      const enabled = env.PROMO_ENABLED === "true" && !!env.PROMO_CODE;
+      return Response.json({ enabled }, { status: 200, headers: corsHeaders(env) });
+    }
 
-      // Check if promo is enabled
+    if (request.method === "POST" && pathname === "/v1/promos/validate") {
+      // Auth optional — basic validation works without auth, tenant-specific checks require auth
+      const tenantId = await authenticateTenantId(request, env);
+      const hasAuth = tenantId && tenantId !== "CONFIG_ERROR";
+
       if (env.PROMO_ENABLED !== "true") {
         return jsonError(404, "Promo not available");
       }
@@ -857,7 +867,8 @@ const client = new OpenAI({
       try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
 
       const inputCode = (body.code || "").trim().toUpperCase();
-      const promoCode = env.PROMO_CODE || "PH50";
+      if (!env.PROMO_CODE) return jsonError(404, "Promotions not available");
+      const promoCode = env.PROMO_CODE;
       const discount = parseInt(env.PROMO_DISCOUNT || "50");
       const maxRedemptions = parseInt(env.PROMO_MAX_REDEMPTIONS || "50");
       const expiryDate = env.PROMO_EXPIRY || "2026-07-31";
@@ -880,18 +891,21 @@ const client = new OpenAI({
         return jsonError(400, "Promotion fully claimed");
       }
 
-      // 4. Check if tenant already redeemed
-      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-        const hasRedeemed = await callRpc(env, "has_redeemed_promo", tenantId, promoCode);
-        if (hasRedeemed === true) {
-          return jsonError(400, "Already redeemed");
+      // 4. Tenant-specific checks (require auth)
+      if (hasAuth && tenantId) {
+        // Check if tenant already redeemed
+        if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+          const hasRedeemed = await callRpc(env, "has_redeemed_promo", tenantId, promoCode);
+          if (hasRedeemed === true) {
+            return jsonError(400, "Already redeemed");
+          }
         }
-      }
 
-      // 5. Check if tenant already has Pro plan
-      const planData = await getTenantPlan(tenantId, env);
-      if (planData.plan === "pro" || planData.plan === "enterprise") {
-        return jsonError(400, "Promo not applicable — already on Pro or Enterprise plan");
+        // Check if tenant already has Pro plan
+        const planData = await getTenantPlan(tenantId, env);
+        if (planData.plan === "pro" || planData.plan === "enterprise") {
+          return jsonError(400, "Promo not applicable — already on Pro or Enterprise plan");
+        }
       }
 
       const discountedPrice = normalPrice * (1 - discount / 100);
@@ -924,9 +938,9 @@ const client = new OpenAI({
 
       // Apply promo discount if code provided
       let promoCode = null;
-      if (body.promo_code) {
+      if (body.promo_code && env.PROMO_CODE) {
         const inputCode = body.promo_code.trim().toUpperCase();
-        const promoConfig = env.PROMO_CODE || "PH50";
+        const promoConfig = env.PROMO_CODE;
 
         if (env.PROMO_ENABLED === "true" && inputCode === promoConfig.toUpperCase()) {
           const expiryDate = env.PROMO_EXPIRY || "2026-07-31";
@@ -1006,6 +1020,13 @@ const client = new OpenAI({
         return jsonError(400, "Signature mismatch");
       }
 
+      // Idempotency check — prevent double credits on webhook retries
+      const processedKey = `payment:${razorpay_order_id}`;
+      const alreadyProcessed = await env.KV.get(processedKey);
+      if (alreadyProcessed) {
+        return Response.json({ success: true, message: "Payment already processed." }, { status: 200, headers: corsHeaders(env) });
+      }
+
       // Securely fetch the order to determine the amount paid
       let amountUsd = 0;
       try {
@@ -1051,6 +1072,9 @@ const client = new OpenAI({
         console.error("Failed to upgrade tenant plan:", e);
       }
 
+      // Mark order as processed for idempotency
+      await env.KV.put(processedKey, "processed", { expirationTtl: 90 * 24 * 60 * 60 });
+
       return Response.json({ success: true, message: `Payment verified successfully. Added $${amountUsd.toFixed(2)} to balance.` }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1095,11 +1119,7 @@ const client = new OpenAI({
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/revoke_developer_key`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-            "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-          },
+          headers: supabaseHeaders(env),
           body: JSON.stringify({ tenant_id_param: tenantId, id_param: keyId })
         });
         
@@ -1154,8 +1174,13 @@ const client = new OpenAI({
       }
 
       if (payload.webhookUrl) {
-        if (!payload.webhookUrl.startsWith("https://hooks.slack.com/")) {
-          return jsonError(400, "Invalid Slack webhook URL. Must start with https://hooks.slack.com/");
+        try {
+          const parsed = new URL(payload.webhookUrl);
+          if (parsed.protocol !== "https:" || parsed.hostname !== "hooks.slack.com") {
+            return jsonError(400, "Invalid Slack webhook URL. Must be https://hooks.slack.com/...");
+          }
+        } catch {
+          return jsonError(400, "Invalid Slack webhook URL format.");
         }
         await env.KV.put(`tenant:slack_webhook:${tenantId}`, payload.webhookUrl);
       } else {
@@ -1181,12 +1206,16 @@ const client = new OpenAI({
 
       const planData = await getTenantPlan(tenantId, env);
 
+      const settingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
+      const tenantSettings = settingsRaw ? JSON.parse(settingsRaw) : {};
+
       return Response.json({
         webhookUrl: webhookUrl || null,
         alertEmail: dbSettings.alert_email || "",
         alertThreshold: dbSettings.alert_threshold_pct || 80,
         dataRetention: dbSettings.data_retention_days || 0,
-        fallbackPolicy: planData.fallbackPolicy
+        fallbackPolicy: planData.fallbackPolicy,
+        cacheEnabled: tenantSettings.cache_enabled === true
       }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1195,7 +1224,7 @@ const client = new OpenAI({
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, fallbackPolicy?: "fail_open" | "fail_closed" };
+      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, fallbackPolicy?: "fail_open" | "fail_closed", cacheEnabled?: boolean };
       try {
         payload = await request.json() as any;
       } catch (e) {
@@ -1220,11 +1249,7 @@ const client = new OpenAI({
         if (env.SUPABASE_URL) {
           await fetch(`${env.SUPABASE_URL}/rest/v1/tenant_settings?tenant_id=eq.${tenantId}`, {
             method: "PATCH",
-            headers: {
-              "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-              "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-              "Content-Type": "application/json"
-            },
+            headers: supabaseHeaders(env),
             body: JSON.stringify({ fallback_policy: payload.fallbackPolicy })
           });
         }
@@ -1238,6 +1263,11 @@ const client = new OpenAI({
         } else {
           await env.KV.delete(`tenant:slack_webhook:${tenantId}`);
         }
+      }
+
+      if (payload.cacheEnabled !== undefined) {
+        if (!isPro) return jsonError(403, "Caching requires Pro plan.");
+        await env.KV.put(`tenant:settings:${tenantId}`, JSON.stringify({ cache_enabled: payload.cacheEnabled }), { expirationTtl: 365 * 24 * 60 * 60 });
       }
 
       if (env.SUPABASE_URL) {
@@ -1258,8 +1288,7 @@ const client = new OpenAI({
       if (!env.SUPABASE_URL) return jsonError(500, "Database not configured");
       const res = await fetch(`${env.SUPABASE_URL}/rest/v1/llm_request_logs?tenant_id=eq.${tenantId}`, {
         headers: {
-          "apikey": env.SUPABASE_SERVICE_ROLE_KEY || "",
-          "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          ...supabaseHeaders(env),
           "Accept": "text/csv"
         }
       });
@@ -1304,6 +1333,7 @@ const client = new OpenAI({
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Team Budgets require Pro plan.");
 
       const result = env.SUPABASE_URL
         ? await callRpc(env, "check_team_budgets", tenantId)
@@ -1319,6 +1349,7 @@ const client = new OpenAI({
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Team Budgets require Pro plan.");
 
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_team_monthly_spend", tenantId, team)
@@ -1330,6 +1361,7 @@ const client = new OpenAI({
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Team Budgets require Pro plan.");
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
@@ -1391,6 +1423,7 @@ const client = new OpenAI({
       const action = typeof body.action === "string" ? body.action : null;
 
       if (!name || !condition || !action) return jsonError(400, "name, condition, and action are required");
+      if (name.length > 255) return jsonError(400, "Rule name must be under 255 characters");
       if (!["allow", "block", "throttle", "alert", "tag"].includes(action)) return jsonError(400, "action must be allow, block, throttle, alert, or tag");
       if (typeof condition !== "object" || condition === null) return jsonError(400, "condition must be an object");
 
@@ -1446,11 +1479,13 @@ const client = new OpenAI({
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
-    // Data Residency
+    // Data Residency — Enterprise only
     if (request.method === "GET" && pathname === "/v1/residency") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const residencyPlan = await getTenantPlan(tenantId, env);
+      if (residencyPlan.plan !== "enterprise") return jsonError(403, "Data Residency requires Enterprise plan.");
 
       const residencyData = env.SUPABASE_URL
         ? await callRpc(env, "get_tenant_residency", tenantId)
@@ -1466,6 +1501,8 @@ const client = new OpenAI({
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const residencyPlan2 = await getTenantPlan(tenantId, env);
+      if (residencyPlan2.plan !== "enterprise") return jsonError(403, "Data Residency requires Enterprise plan.");
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
@@ -1482,7 +1519,7 @@ const client = new OpenAI({
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
-    // SSO / SAML Authentication — GATED: requires SSO_ENABLED=true
+    // SSO / SAML Authentication — GATED: requires SSO_ENABLED=true AND Enterprise plan
     if (request.method === "GET" && pathname === "/v1/sso/saml/init") {
       if (env.SSO_ENABLED !== "true") {
         return jsonError(501, "SSO/SAML is experimental and not enabled. Set SSO_ENABLED=true to activate.");
@@ -1490,6 +1527,11 @@ const client = new OpenAI({
       const url = new URL(request.url);
       const tenantId = url.searchParams.get("tenant_id");
       if (!tenantId) return jsonError(400, "Missing tenant_id parameter");
+
+      const ssoPlanData = await getTenantPlan(tenantId, env);
+      if (ssoPlanData.plan !== "enterprise") {
+        return jsonError(403, "SSO requires Enterprise plan.");
+      }
 
       const samlConfig = env.SUPABASE_URL
         ? await callRpc(env, "get_tenant_saml_config", tenantId)
@@ -1508,6 +1550,16 @@ const client = new OpenAI({
 
       // Log auth request event
       ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_request", null, request, { idp_sso_url: config.idp_sso_url, request_id: requestId }));
+
+      // Validate IdP URL uses HTTPS to prevent open redirect
+      try {
+        const idpUrl = new URL(config.idp_sso_url);
+        if (idpUrl.protocol !== "https:") {
+          return jsonError(400, "SSO configuration error: IdP URL must use HTTPS");
+        }
+      } catch {
+        return jsonError(400, "SSO configuration error: Invalid IdP URL");
+      }
 
       // Redirect to IdP
       return Response.redirect(`${config.idp_sso_url}${config.idp_sso_url.includes("?") ? "&" : "?"}SAMLRequest=${encodeURIComponent(redirectUrl.replace("?SAMLRequest=", ""))}`, 302);
@@ -1553,8 +1605,13 @@ const client = new OpenAI({
 
       if (!success) {
         ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error }));
-        const safeError = escapeHtml(JSON.stringify(error || "Unknown error"));
-        return new Response(buildSamlResponseHtml("", "", "") + `<script>document.getElementById('error').textContent=${safeError};</script>`, {
+        const safeError = escapeHtml(error || "Unknown error");
+        const html = `<!DOCTYPE html><html><head><title>SSO Error</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body style="font-family:system-ui;max-width:600px;margin:60px auto;padding:20px;background:#080A12;color:#e4e4e7">
+<h2 style="color:#ef4444">SSO Authentication Failed</h2>
+<p style="color:#a1a1aa">${safeError}</p>
+<a href="/login" style="color:#58A6FF">Return to Login</a>
+</body></html>`;
+        return new Response(html, {
           status: 401,
           headers: { "Content-Type": "text/html", ...securityHeaders() },
         });
@@ -1874,10 +1931,10 @@ const client = new OpenAI({
       }
       
       const secret = request.headers.get("x-admin-secret");
-      if (!secret || secret.length !== env.ADMIN_SECRET.length || !(crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(
-        new TextEncoder().encode(secret),
-        new TextEncoder().encode(env.ADMIN_SECRET)
-      )) {
+      const adminKeyBuf = new TextEncoder().encode((secret || "").padEnd(256, "\0"));
+      const expectedBuf = new TextEncoder().encode(env.ADMIN_SECRET.padEnd(256, "\0"));
+      const validSecret = secret && (crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(adminKeyBuf, expectedBuf);
+      if (!validSecret) {
         return jsonError(401, "Invalid x-admin-secret header.");
       }
 
@@ -1907,10 +1964,10 @@ const client = new OpenAI({
       }
       
       const secret = request.headers.get("x-admin-secret");
-      if (!secret || secret.length !== env.ADMIN_SECRET.length || !(crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(
-        new TextEncoder().encode(secret),
-        new TextEncoder().encode(env.ADMIN_SECRET)
-      )) {
+      const adminKeyBuf2 = new TextEncoder().encode((secret || "").padEnd(256, "\0"));
+      const expectedBuf2 = new TextEncoder().encode(env.ADMIN_SECRET.padEnd(256, "\0"));
+      const validSecret2 = secret && (crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(adminKeyBuf2, expectedBuf2);
+      if (!validSecret2) {
         return jsonError(401, "Invalid x-admin-secret header.");
       }
 
@@ -2162,16 +2219,40 @@ const client = new OpenAI({
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         try {
           const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/promo_redemptions?tenant_id=eq.${tenantId}&order=created_at.desc&limit=20`, {
-            headers: {
-              "apikey": env.SUPABASE_SERVICE_ROLE_KEY,
-              "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-            }
+            headers: supabaseHeaders(env)
           });
           if (resp.ok) payments = await resp.json();
         } catch (e) { /* ignore */ }
       }
 
       return Response.json({ payments }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // SSO Status (Enterprise only)
+    if (request.method === "GET" && pathname === "/v1/dashboard/sso-status") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
+      let plan = "free";
+      if (planRaw) {
+        try { plan = JSON.parse(planRaw).plan || "free"; } catch {}
+      }
+      if (plan !== "enterprise") {
+        return jsonError(403, "SSO Status requires Enterprise plan.");
+      }
+
+      // Check if tenant has SAML config in Supabase
+      let configured = false;
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        try {
+          const samlConfig = await callRpc(env, "get_tenant_saml_config", tenantId);
+          configured = !!(samlConfig && samlConfig !== null && (samlConfig as any).idp_sso_url);
+        } catch {}
+      }
+
+      return Response.json({ configured, enabled: env.SSO_ENABLED === "true" }, { status: 200, headers: corsHeaders(env) });
     }
 
     // SOC 2 Compliance Evidence Export (Enterprise only)
@@ -2201,10 +2282,10 @@ const client = new OpenAI({
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         const [accessResp, authResp] = await Promise.all([
           fetch(`${env.SUPABASE_URL}/rest/v1/api_access_log?tenant_id=eq.${tenantId}&created_at=gte.${thirtyDaysAgo}&order=created_at.desc&limit=100`, {
-            headers: { "apikey": env.SUPABASE_SERVICE_ROLE_KEY, "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` }
+            headers: supabaseHeaders(env)
           }),
           fetch(`${env.SUPABASE_URL}/rest/v1/auth_events?tenant_id=eq.${tenantId}&created_at=gte.${thirtyDaysAgo}&order=created_at.desc&limit=100`, {
-            headers: { "apikey": env.SUPABASE_SERVICE_ROLE_KEY, "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}` }
+            headers: supabaseHeaders(env)
           })
         ]);
 
@@ -2318,8 +2399,8 @@ const client = new OpenAI({
 
     const customerApiKey = authResult.customerApiKey;
 
-    // Enterprise Governance: Strictly scope Developer keys to their assigned Team ID, overriding any client spoofing
-    const team = authResult.teamId || request.headers.get("x-agentwatch-team") || "default";
+    // Team isolation: use the team from the token record only. Ignore client header.
+    const team = authResult.teamId || "default";
     if (!(await checkRateLimit(tenantId, team, env))) {
       return jsonError(429, "Rate limit exceeded for team. Try again later.");
     }
@@ -2340,8 +2421,7 @@ const client = new OpenAI({
     const ruleCtx: RequestContext = {
       model: extractModel(payloadData.json),
       provider: route.provider,
-      team: typeof (payloadData.json as Record<string, unknown>)?.team === "string"
-        ? ((payloadData.json as Record<string, unknown>).team as string) : null,
+      team: team,
       project: typeof (payloadData.json as Record<string, unknown>)?.project === "string"
         ? ((payloadData.json as Record<string, unknown>).project as string) : null,
       prompt_tokens: estimatePromptTokens(payloadData, route.provider, extractModel(payloadData.json)),
@@ -2365,13 +2445,28 @@ const client = new OpenAI({
     let streamCumulativeTokens = 0;
 
     if (streamSessionId) {
-      streamBudgetUsd = await getTeamRemainingBudget(env, tenantId, ruleCtx.team);
+      // Per-session budget: check header first, fall back to team budget
+      const headerBudgetUsd = parseFloat(request.headers.get("x-agentwatch-budget-usd") || "NaN");
+      const sessionBudgetKey = `t:${tenantId}:s:${streamSessionId}:budget_usd`;
+
+      if (!isNaN(headerBudgetUsd) && headerBudgetUsd > 0) {
+        // Store per-session budget (first request sets it)
+        const existingBudget = await env.KV.get(sessionBudgetKey);
+        if (!existingBudget) {
+          await env.KV.put(sessionBudgetKey, String(headerBudgetUsd), { expirationTtl: 86400 });
+        }
+        streamBudgetUsd = parseFloat(existingBudget || String(headerBudgetUsd));
+      } else {
+        // Fall back to team-level monthly budget
+        streamBudgetUsd = await getTeamRemainingBudget(env, tenantId, ruleCtx.team);
+      }
+
       if (streamBudgetUsd === "ERROR") {
         if (authResult.fallbackPolicy === "fail_closed") {
           return jsonError(402, `Budget check failed due to system timeout. Hard stop active. (Policy: fail_closed)`);
         }
       } else if (streamBudgetUsd !== null && streamBudgetUsd <= 0) {
-        return jsonError(402, `Team monthly budget exceeded. Hard stop active.`);
+        return jsonError(402, `Session budget exceeded. Hard stop active.`);
       }
       
       const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${streamSessionId}`);
@@ -2421,7 +2516,10 @@ const client = new OpenAI({
 
     // Cache lookup
     const payloadRecord = payloadData.json as Record<string, any> | null;
-    const isCacheEnabled = request.headers.get("x-agentwatch-cache") === "true"
+    const headerCacheEnabled = request.headers.get("x-agentwatch-cache") === "true";
+    const settingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
+    const tenantSettings = settingsRaw ? JSON.parse(settingsRaw) : {};
+    const isCacheEnabled = (headerCacheEnabled || tenantSettings.cache_enabled === true)
       && (plan === "pro" || plan === "enterprise");
     const isStream = payloadRecord?.stream === true;
     let cacheKey: string | null = null;
@@ -2576,6 +2674,7 @@ const client = new OpenAI({
         route,
         tenantId,
         teamId: ruleCtx.team,
+        sessionId: streamSessionId,
         upstreamTtfbMs,
         startMs,
         proxyOverheadMs,
@@ -2746,6 +2845,11 @@ async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string
     } catch { return { plan: "free", fallbackPolicy: defaultPolicy }; }
   }
   return { plan: "free", fallbackPolicy: defaultPolicy };
+}
+
+async function isProOrHigher(tenantId: string, env: Env): Promise<boolean> {
+  const { plan } = await getTenantPlan(tenantId, env);
+  return plan === "pro" || plan === "enterprise";
 }
 
 async function incrementMonthlyRequests(tenantId: string, env: Env): Promise<number> {
@@ -3105,6 +3209,7 @@ async function logCompletedExchange(params: {
   route: RouteMatch;
   tenantId: string;
   teamId?: string | null;
+  sessionId?: string | null;
   upstreamTtfbMs: number;
   startMs: number;
   proxyOverheadMs: number;
@@ -3140,7 +3245,7 @@ async function logCompletedExchange(params: {
     identified_risks: identifiedRisks,
     project: null,
     team: params.teamId || null,
-    session_id: null,
+    session_id: params.sessionId || null,
     iteration_index: null,
     cumulative_tokens_in_session: null,
   });
@@ -3952,10 +4057,10 @@ let rateLimitWarningLogged = false;
 async function checkRateLimit(tenantId: string, team: string, env: Env): Promise<boolean> {
   if (!env.RATE_LIMITER) {
     if (!rateLimitWarningLogged) {
-      console.warn("AgentWatch: RATE_LIMITER binding not configured. Rate limiting is disabled. Add a [[unsafe.bindings]] rate limiter to wrangler.toml.");
+      console.warn("AgentWatch: RATE_LIMITER binding not configured. All requests are being denied. Configure a rate limiter in wrangler.toml.");
       rateLimitWarningLogged = true;
     }
-    return true;
+    return false;
   }
   const { success } = await env.RATE_LIMITER.limit({ key: `${tenantId}:${team}` });
   return success;
@@ -4298,8 +4403,17 @@ function logRequest(env: Env, method: string, pathname: string, status: number, 
   console.log(JSON.stringify(log));
 }
 
+function supabaseHeaders(env: Env): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    "apikey": env.SUPABASE_SERVICE_ROLE_KEY!,
+    "Authorization": `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
+  };
+}
+
 function corsHeaders(env: Env): Record<string, string> {
-  const origin = env.CORS_ALLOWED_ORIGIN || "https://agent-watch.dev";
+  let origin = env.CORS_ALLOWED_ORIGIN || "https://agent-watch.dev";
+  if (origin === "*") origin = "https://agent-watch.dev";
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -4492,7 +4606,7 @@ function buildWelcomeEmail(apiKey: string): string {
 <h3 style="margin:0 0 20px;font-size:16px;font-weight:600;color:#e4e4e7;">Quick Start (2 minutes)</h3>
 <p style="margin:0 0 16px;font-size:15px;color:#a1a1aa;line-height:1.6;">
 <strong style="color:#d4d4d8;">1.</strong> Combine your keys: <code style="background:#18181b;padding:4px 8px;border-radius:6px;border:1px solid #27272a;font-size:13px;color:#e4e4e7;">aw_live_...:sk-proj-...</code><br>
-<strong style="color:#d4d4d8;">2.</strong> Change your base URL to <code style="background:#18181b;padding:4px 8px;border-radius:6px;border:1px solid #27272a;font-size:13px;color:#e4e4e7;">https://api.agent-watch.dev/v1</code><br>
+<strong style="color:#d4d4d8;">2.</strong> Change your base URL to <code style="background:#18181b;padding:4px 8px;border-radius:6px;border:1px solid #27272a;font-size:13px;color:#e4e4e7;">https://api.agent-watch.dev/v1/proxy/openai</code><br>
 <strong style="color:#d4d4d8;">3.</strong> Ship with confidence. Your budget is enforced.
 </p>
 <a href="https://agent-watch.dev/v1/dashboard" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Open Dashboard →</a>
@@ -4599,6 +4713,41 @@ function buildDripDay7Email(): string {
 </div>
 <p style="margin:0 0 24px;font-size:15px;color:#a1a1aa;line-height:1.6;">Most teams break even within the first month by catching just one runaway loop.</p>
 <a href="https://agent-watch.dev/pricing" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Upgrade to Pro →</a>
+</td></tr>
+<tr><td style="padding:0 40px 40px;">
+<p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+</td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+}
+
+function buildExpiryReminderEmail(daysLeft: number): string {
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>AgentWatch — Pro Plan Expiring</title></head>
+<body style="background-color:#050505;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color:#050505;padding:40px 20px;"><tr><td align="center">
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;background-color:#0a0a0a;border:1px solid #1f1f22;border-radius:16px;overflow:hidden;box-shadow:0 25px 50px -12px rgba(0,0,0,0.7);">
+<tr><td align="center" style="padding:48px 40px 32px;background:linear-gradient(180deg,#111115 0%,#0a0a0a 100%);border-bottom:1px solid #1f1f22;">
+<h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.5px;color:#ffffff;">Agent<span style="color:#58A6FF;">Watch</span></h1>
+<p style="margin:4px 0 0 0;font-size:13px;color:#a1a1aa;text-transform:uppercase;letter-spacing:0.5px;font-weight:600;">Pro Plan Expiry Reminder</p>
+</td></tr>
+<tr><td style="padding:40px;">
+<p style="margin:0 0 24px 0;font-size:15px;color:#d4d4d8;line-height:1.6;">Your AgentWatch Pro plan expires in <strong style="color:#f87171;">${daysLeft} day${daysLeft === 1 ? "" : "s"}</strong>.</p>
+<p style="margin:0 0 24px 0;font-size:15px;color:#a1a1aa;line-height:1.6;">After expiry, you'll be downgraded to the Free tier. To keep Pro features active, resubscribe before your plan expires.</p>
+<table width="100%" cellpadding="0" cellspacing="0" style="background-color:#111115;border:1px solid #1f1f22;border-radius:12px;padding:24px;margin-bottom:24px;">
+<tr><td>
+<p style="margin:0 0 8px 0;font-size:13px;color:#a1a1aa;font-weight:500;text-transform:uppercase;letter-spacing:1px;">What you'll lose</p>
+<ul style="margin:0;padding-left:20px;font-size:14px;color:#d4d4d8;line-height:1.8;">
+<li>500,000 requests/month → 50,000</li>
+<li>Advanced analytics dashboard</li>
+<li>Edge prompt caching</li>
+<li>Provider failover routing</li>
+<li>Custom anomaly rules</li>
+<li>Slack webhook alerts</li>
+</ul>
+</td></tr>
+</table>
+<a href="https://agent-watch.dev/v1/dashboard" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Resubscribe Now →</a>
 </td></tr>
 <tr><td style="padding:0 40px 40px;">
 <p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
