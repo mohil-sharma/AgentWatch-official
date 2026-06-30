@@ -30,7 +30,6 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 │  │  ├── Rule evaluation (custom anomaly rules)         │    │
 │  │  ├── Data residency routing (EU/US/APAC)            │    │
 │  │  ├── Proxy routing (10 providers)                   │    │
-│  │  ├── Failover (automatic provider switching, Pro+)  │    │
 │  │  ├── Stream budget enforcement (mid-generation)     │    │
 │  │  └── Telemetry ingestion → Queue → Supabase         │    │
 │  └─────────────────────────────────────────────────────┘    │

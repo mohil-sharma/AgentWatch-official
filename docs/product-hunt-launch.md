@@ -44,7 +44,7 @@ client = OpenAI(
 )
 ```
 
-**Pricing:** Free tier with 50,000 requests/month. Pro at $99/mo for 500K requests with caching and failover.
+**Pricing:** Free tier with 50,000 requests/month. Pro at $99/mo for 500K requests with caching.
 
 I'd love feedback from the PH community. What would make you actually install this today?
 
