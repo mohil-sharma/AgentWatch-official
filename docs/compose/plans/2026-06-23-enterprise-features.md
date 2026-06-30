@@ -684,7 +684,7 @@ export function getResidencyForProvider(
   config: ResidencyConfig,
   provider: string,
   customEndpoints?: Record<string, string>,
-): { baseUrl: string; regionTag: string; fallbackAllowed: boolean } | null {
+): { baseUrl: string; regionTag: string } | null {
   if (config.region === "global" || !config.data_residency_enforced) {
     return null;
   }
@@ -696,7 +696,6 @@ export function getResidencyForProvider(
     return {
       baseUrl: euEndpoint,
       regionTag: "eu",
-      fallbackAllowed: config.eu_fallback_allowed,
     };
   }
 
@@ -704,7 +703,6 @@ export function getResidencyForProvider(
     return {
       baseUrl: "",
       regionTag: "eu_no_endpoint",
-      fallbackAllowed: config.eu_fallback_allowed,
     };
   }
 

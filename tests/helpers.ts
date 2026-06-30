@@ -13,11 +13,6 @@ export function makeEnv(overrides: Record<string, any> = {}): any {
     cfEnv.KV.put("tenant:plan:tenant_a", JSON.stringify({ plan: "pro" }));
     cfEnv.KV.put("tenant:plan:tenant_b", JSON.stringify({ plan: "pro" }));
   }
-  
-  if (!cfEnv.FALLBACK_ANTHROPIC_API_KEY) {
-    (cfEnv as any).FALLBACK_ANTHROPIC_API_KEY = "sk-test-fallback-anthropic";
-    (cfEnv as any).FALLBACK_OPENAI_API_KEY = "sk-test-fallback-openai";
-  }
 
   // Spy on native KV bindings
   if (!("mock" in cfEnv.KV.put)) {

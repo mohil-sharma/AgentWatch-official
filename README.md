@@ -26,7 +26,7 @@ For this machine-to-machine economy to function, there must be a trustless, low-
    We are establishing a beachhead by solving the most acute pain point for developers today: financial risk. By acting as a strict edge proxy, we prevent runaway loops and provide deterministic budget caps. We build trust by proving we can handle millions of requests with zero latency and absolute reliability.
 
 2. **Phase 2: The Routing & Optimization Layer (12–18 Months)**
-   As we capture the traffic of the top AI startups, AgentWatch becomes the universal router. Instead of static fallback routes, our edge network will dynamically route prompts to the most cost-efficient and capable model in real-time based on the semantic complexity of the task. We will pool demand across thousands of customers to negotiate bulk token rates, effectively becoming the AWS of inference routing.
+   As we capture the traffic of the top AI startups, AgentWatch becomes the universal router. Our edge network will dynamically route prompts to the most cost-efficient and capable model in real-time based on the semantic complexity of the task.
 
 3. **Phase 3: The LLM Clearinghouse & Identity Layer (2–4 Years)**
    In the fully realized Agentic Economy, agents will need identities and wallets. AgentWatch will evolve from a governance proxy into a **transactional clearinghouse**. When an agent spins up a sub-agent, it will provision a temporary "AgentWatch sub-token" with a hardcoded micro-budget (e.g., $0.05). If an agent needs to pay another API for data, the transaction will settle on our edge ledgers instantly. We will become the Visa network for AI-to-AI transactions.
@@ -88,8 +88,8 @@ For exact prompt matches, AgentWatch caches upstream LLM responses directly at t
 ### 6.5. Streaming Budget Enforcement
 AgentWatch monitors token usage in real-time during streaming responses. If a stream exceeds the session budget mid-generation, AgentWatch terminates the stream cleanly with an `agentwatch_budget_cutoff` event, preventing further token consumption.
 
-### 6.6. Multi-Provider Routing & Failover
-AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, Gemini, Xiaomi (MiMo), Mistral, and Cohere. If an upstream provider experiences an outage or returns a 5xx server error, AgentWatch can automatically reroute the payload to a designated fallback model seamlessly, without the client application knowing the difference.
+### 6.6. Multi-Provider Routing
+AgentWatch natively supports OpenAI, Anthropic, Groq, xAI, Azure, Bedrock, Gemini, Xiaomi (MiMo), Mistral, and Cohere.
 
 ### 6.7. Data Residency
 Enterprise customers can append `x-agentwatch-residency: EU` to force traffic through EU-specific provider endpoints. AgentWatch routes to EU endpoints for OpenAI, Anthropic, Gemini, and Azure when available.
@@ -117,11 +117,11 @@ Our Ideal Customer Profiles (ICPs) include:
 AgentWatch relies on **bottom-up developer adoption**. Because it requires zero proprietary SDKs (developers just change their `BASE_URL`), the time-to-value is less than 30 seconds.
 - **Acquisition:** Driven through open-source communities, technical blogs detailing the horrors of "runaway loops," and SEO targeting AI infrastructure terms.
 - **Activation:** Developers sign up for the Free Tier to get instant visibility into their agent's token usage and basic rate limiting.
-- **Monetization:** As their application scales to production, they organically hit the Free Tier limits and upgrade to the Pro Tier to unlock Edge Caching, Provider Failover, and higher rate limits.
+- **Monetization:** As their application scales to production, they organically hit the Free Tier limits and upgrade to the Pro Tier to unlock Edge Caching and higher rate limits.
 
 ### 7.3. Pricing Model
 1. **Free Tier:** Aimed at solo developers and hobbyists. Includes basic proxying, anomaly detection alerts, and a strict 50,000 requests/month limit.
-2. **Pro Plan ($99/mo):** Aimed at startups in production. Includes 500,000 requests/month, Edge Prompt Caching, Provider Failover, and team-based cost attribution.
+2. **Pro Plan ($99/mo):** Aimed at startups in production. Includes 500,000 requests/month, Edge Prompt Caching, and team-based cost attribution.
 3. **Enterprise (Custom Pricing):** Dedicated proxy infrastructure, strict Data Residency controls (EU/US), SOC2 compliance reporting, SAML/SSO integration, and unlimited requests.
 
 ---

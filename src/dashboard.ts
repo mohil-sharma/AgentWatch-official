@@ -677,28 +677,6 @@ export const dashboardHtml = `<!DOCTYPE html>
                 </div>
 
                 <!-- Security & Reliability -->
-                <div class="chart-container relative overflow-hidden">
-                    <h3 class="text-base font-bold mb-2">Security & Reliability</h3>
-                    <p class="text-[13px] text-[var(--text-dim)] mb-4">Configure how AgentWatch handles infrastructure timeouts or outages.</p>
-                    
-                    <div class="mb-4">
-                        <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-2">Fallback Policy</label>
-                        <div class="flex gap-4 items-center">
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="radio" name="fallbackPolicy" id="policyFailOpen" value="fail_open" class="accent-[var(--accent)]" checked>
-                                <span class="text-sm">Fail Open <span class="text-xs text-[var(--text-dim)]">(Prioritize Uptime - Default)</span></span>
-                            </label>
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="radio" name="fallbackPolicy" id="policyFailClosed" value="fail_closed" class="accent-[var(--accent)]">
-                                <span class="text-sm">Fail Closed <span class="text-xs text-[var(--text-dim)]">(Strict Budget Enforcement)</span></span>
-                            </label>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-4 flex justify-end">
-                        <button onclick="saveSettings('security', this)" class="px-4 py-2 rounded text-sm font-semibold transition-all" style="background:var(--accent);color:#080A12;">Save Security Policy</button>
-                    </div>
-                </div>
 
                 <!-- Performance -->
                 <div class="chart-container relative overflow-hidden">
@@ -1845,11 +1823,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 document.getElementById('alertThreshold').value = data.alertThreshold || 80;
                 document.getElementById('dataRetention').value = data.dataRetention || 0;
                 
-                if (data.fallbackPolicy === 'fail_closed') {
-                    document.getElementById('policyFailClosed').checked = true;
-                } else {
-                    document.getElementById('policyFailOpen').checked = true;
-                }
+
 
                 if (data.cacheEnabled) {
                     document.getElementById('cacheEnabled').checked = true;
@@ -1874,10 +1848,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             payload = {
                 dataRetention: parseInt(document.getElementById('dataRetention').value) || 0
             };
-        } else if (type === 'security') {
-            payload = {
-                fallbackPolicy: document.getElementById('policyFailClosed').checked ? 'fail_closed' : 'fail_open'
-            };
+
         } else if (type === 'performance') {
             payload = {
                 cacheEnabled: document.getElementById('cacheEnabled').checked

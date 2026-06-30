@@ -1214,7 +1214,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         alertEmail: dbSettings.alert_email || "",
         alertThreshold: dbSettings.alert_threshold_pct || 80,
         dataRetention: dbSettings.data_retention_days || 0,
-        fallbackPolicy: planData.fallbackPolicy,
         cacheEnabled: tenantSettings.cache_enabled === true
       }, { status: 200, headers: corsHeaders(env) });
     }
@@ -1224,7 +1223,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, fallbackPolicy?: "fail_open" | "fail_closed", cacheEnabled?: boolean };
+      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, cacheEnabled?: boolean };
       try {
         payload = await request.json() as any;
       } catch (e) {
@@ -1233,7 +1232,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
       let isPro = false;
-      let planObj: any = { plan: "free", fallback_policy: "fail_open" };
+      let planObj: any = { plan: "free" };
       if (planRaw) {
         try {
           const planData = JSON.parse(planRaw);
@@ -1242,18 +1241,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         } catch (e) {}
       }
 
-      if (payload.fallbackPolicy !== undefined) {
-        planObj.fallback_policy = payload.fallbackPolicy;
-        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify(planObj));
-        
-        if (env.SUPABASE_URL) {
-          await fetch(`${env.SUPABASE_URL}/rest/v1/tenant_settings?tenant_id=eq.${tenantId}`, {
-            method: "PATCH",
-            headers: supabaseHeaders(env),
-            body: JSON.stringify({ fallback_policy: payload.fallbackPolicy })
-          });
-        }
-      }
 
       if (payload.webhookUrl !== undefined) {
         if (!isPro && payload.webhookUrl !== "") return jsonError(403, "Slack Webhook requires Pro plan.");
@@ -2192,7 +2179,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       const planData = await getTenantPlan(tenantId, env);
       const plan = planData.plan;
-      const fallbackPolicy = planData.fallbackPolicy;
       const requestCount = await getMonthlyRequestCount(tenantId, env);
       const limit = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
 
@@ -2461,11 +2447,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         streamBudgetUsd = await getTeamRemainingBudget(env, tenantId, ruleCtx.team);
       }
 
-      if (streamBudgetUsd === "ERROR") {
-        if (authResult.fallbackPolicy === "fail_closed") {
-          return jsonError(402, `Budget check failed due to system timeout. Hard stop active. (Policy: fail_closed)`);
-        }
-      } else if (streamBudgetUsd !== null && streamBudgetUsd <= 0) {
+      if (streamBudgetUsd !== "ERROR" && streamBudgetUsd !== null && streamBudgetUsd <= 0) {
         return jsonError(402, `Session budget exceeded. Hard stop active.`);
       }
       
@@ -2492,9 +2474,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
             return jsonError(429, `runaway_loop_detected: Agent exceeded maximum iteration threshold.`);
         }
       } catch {
-        if (authResult.fallbackPolicy === "fail_closed") {
-          return jsonError(402, `Session check failed due to system timeout. Hard stop active. (Policy: fail_closed)`);
-        }
         streamCumulativeTokens = 0;
       }
       
@@ -2509,10 +2488,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     let upstreamResponse: Response | null = null;
     let upstreamTtfbMs: number = 0;
-    let failoverUsed = false;
-    let failoverReason: string | null = null;
     let isCacheHit = false;
-    const requestForFailover = request.clone();
 
     // Cache lookup
     const payloadRecord = payloadData.json as Record<string, any> | null;
@@ -2565,97 +2541,21 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           upstreamResponse.headers.set("x-agentwatch-cache-status", "MISS");
         }
 
-      if (shouldFailover(upstreamResponse.status)) {
-        const fallbackRoute = (plan === "pro" || plan === "enterprise")
-          ? getFallbackRoute(requestForFailover, route, env)
-          : null;
-        if (fallbackRoute) {
-          failoverReason = `Primary returned ${upstreamResponse.status}`;
-          const fallbackModel = requestForFailover.headers.get("x-agentwatch-fallback-model");
-          const req = await prepareFallbackRequest(requestForFailover.clone(), fallbackRoute, env, fallbackModel, route.provider, customerApiKey);
-          upstreamResponse = await fetch(req);
-          upstreamTtfbMs = Date.now() - startMs;
-          failoverUsed = true;
-
-          ctx.waitUntil(logFailoverEvent(env, tenantId, route.provider, fallbackRoute.provider, failoverReason, requestStartedAt));
-
-          const failoverPayload = JSON.stringify({
-            text: `⚠️ *Provider Failover*\nPrimary \`${route.provider}\` returned ${failoverReason}.\nRouted to \`${fallbackRoute.provider}\`.`
-          });
-
-          if (env.SLACK_WEBHOOK_URL) {
-            ctx.waitUntil(
-              fetch(env.SLACK_WEBHOOK_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: failoverPayload
-              }).catch(() => {})
-            );
-          }
-          
-          ctx.waitUntil(dispatchTenantWebhook(env, tenantId, failoverPayload));
-        }
-      }
     } catch (error) {
       const totalLatencyMs = Date.now() - startMs;
 
-      const fallbackRoute = (plan === "pro" || plan === "enterprise")
-        ? getFallbackRoute(requestForFailover, route, env)
-        : null;
-      if (fallbackRoute) {
-        try {
-          failoverReason = `Primary error: ${error instanceof Error ? error.message : String(error)}`;
-          const fallbackModel = requestForFailover.headers.get("x-agentwatch-fallback-model");
-          const req = await prepareFallbackRequest(requestForFailover.clone(), fallbackRoute, env, fallbackModel, route.provider, customerApiKey);
-          upstreamResponse = await fetch(req);
-          upstreamTtfbMs = Date.now() - startMs;
-          failoverUsed = true;
-
-          ctx.waitUntil(logFailoverEvent(env, tenantId, route.provider, fallbackRoute.provider, failoverReason, requestStartedAt));
-
-          const failoverPayload = JSON.stringify({
-            text: `⚠️ *Provider Failover*\nPrimary \`${route.provider}\` failed: ${failoverReason}.\nRouted to \`${fallbackRoute.provider}\`.`
-          });
-
-          if (env.SLACK_WEBHOOK_URL) {
-            ctx.waitUntil(
-              fetch(env.SLACK_WEBHOOK_URL, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: failoverPayload
-              }).catch(() => {})
-            );
-          }
-          
-          ctx.waitUntil(dispatchTenantWebhook(env, tenantId, failoverPayload));
-        } catch (fallbackError) {
-          ctx.waitUntil(
-            logFailedExchange({
-              capturedPayload,
-              env,
-              error: `Primary: ${error instanceof Error ? error.message : String(error)}; Fallback: ${fallbackError instanceof Error ? fallbackError.message : String(fallbackError)}`,
-              requestStartedAt,
-              route,
-              tenantId,
-              totalLatencyMs: Date.now() - startMs,
-            }),
-          );
-          return jsonError(502, "Both primary and fallback providers failed.");
-        }
-      } else {
-        ctx.waitUntil(
-          logFailedExchange({
-            capturedPayload,
-            env,
-            error: error instanceof Error ? error.message : String(error),
-            requestStartedAt,
-            route,
-            tenantId,
-            totalLatencyMs,
-          }),
-        );
-        return jsonError(502, "Upstream LLM provider request failed.");
-      }
+      ctx.waitUntil(
+        logFailedExchange({
+          capturedPayload,
+          env,
+          error: error instanceof Error ? error.message : String(error),
+          requestStartedAt,
+          route,
+          tenantId,
+          totalLatencyMs,
+        }),
+      );
+      return jsonError(502, "Upstream LLM provider request failed.");
     }
     }
 
@@ -2683,25 +2583,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     ctx.waitUntil(logApiAccess(env, tenantId, "proxy_request", route.upstreamPath, "POST", request, upstreamResponse.status, { provider: route.provider }));
 
-    if (failoverUsed) {
-      const failoverHeaders = new Headers(upstreamResponse.headers);
-      failoverHeaders.set("x-agentwatch-failover", "true");
-      failoverHeaders.set("x-agentwatch-failover-reason", failoverReason || "unknown");
-      for (const [k, v] of Object.entries(corsHeaders(env))) {
-        failoverHeaders.set(k, v);
-      }
-      const body = streamSessionId && streamBudgetUsd !== null && streamBudgetUsd !== "ERROR"
-        ? wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx, authResult.fallbackPolicy || "fail_open")
-        : upstreamResponse.body;
-      return new Response(body, {
-        status: upstreamResponse.status,
-        statusText: upstreamResponse.statusText,
-        headers: failoverHeaders,
-      });
-    }
-
     if (streamSessionId && streamBudgetUsd !== null && streamBudgetUsd !== "ERROR") {
-      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx, authResult.fallbackPolicy || "fail_open");
+      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx);
       const proxyHeaders = new Headers(upstreamResponse.headers);
       for (const [k, v] of Object.entries(corsHeaders(env))) {
         proxyHeaders.set(k, v);
@@ -2828,11 +2711,9 @@ interface AuthResult {
   customerApiKey: string | null;
   teamId?: string;
   plan?: string;
-  fallbackPolicy?: "fail_open" | "fail_closed";
 }
 
-async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string, fallbackPolicy: "fail_open" | "fail_closed" }> {
-  const defaultPolicy = "fail_open";
+async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string }> {
   const cached = await env.KV.get(`tenant:plan:${tenantId}`);
   if (cached) {
     try {
@@ -2841,10 +2722,10 @@ async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string
       if (data.currentPeriodEnd && new Date(data.currentPeriodEnd) < new Date()) {
         plan = "free";
       }
-      return { plan, fallbackPolicy: data.fallback_policy || defaultPolicy };
-    } catch { return { plan: "free", fallbackPolicy: defaultPolicy }; }
+      return { plan };
+    } catch { return { plan: "free" }; }
   }
-  return { plan: "free", fallbackPolicy: defaultPolicy };
+  return { plan: "free" };
 }
 
 async function isProOrHigher(tenantId: string, env: Env): Promise<boolean> {
@@ -2901,7 +2782,7 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
       const record = JSON.parse(kvResult) as { tenantId: string, teamId?: string };
       if (typeof record.tenantId === "string" && record.tenantId.length > 0) {
         const planData = await getTenantPlan(record.tenantId, env);
-        return { tenantId: record.tenantId, customerApiKey, teamId: record.teamId, plan: planData.plan, fallbackPolicy: planData.fallbackPolicy };
+        return { tenantId: record.tenantId, customerApiKey, teamId: record.teamId, plan: planData.plan };
       }
     } catch {
       // Fall through to static map
@@ -2917,7 +2798,7 @@ async function authenticateTenant(request: Request, env: Env): Promise<AuthResul
   const tenantId = constantTimeLookup(awToken, tenantTokens);
   if (!tenantId) return null;
   const planData = await getTenantPlan(tenantId, env);
-  return { tenantId, customerApiKey, plan: planData.plan, fallbackPolicy: planData.fallbackPolicy };
+  return { tenantId, customerApiKey, plan: planData.plan };
 }
 
 // Backward-compatible helper: extracts just the tenantId string for non-proxy endpoints
@@ -3024,8 +2905,6 @@ async function buildUpstreamRequest(request: Request, route: RouteMatch, env: En
     // AgentWatch internal headers — must not reach upstream
     "x-agentwatch-session-id",
     "x-agentwatch-budget-usd",
-    "x-agentwatch-fallback-provider",
-    "x-agentwatch-fallback-model",
     // Cookies — session cookies from our domain must not leak upstream
     "cookie",
     // Transfer encoding — can cause request smuggling
@@ -3125,52 +3004,6 @@ function translateAnthropicToOpenAI(payload: Record<string, any>, model: string)
     top_p: payload.top_p,
     stream: payload.stream,
   };
-}
-
-async function prepareFallbackRequest(
-  originalRequest: any,
-  fallbackRoute: RouteMatch,
-  env: Env,
-  fallbackModel: string | null,
-  primaryProvider: Provider,
-  customerApiKey?: string | null
-): Promise<Request> {
-  let text = "";
-  try {
-    text = await originalRequest.text();
-  } catch {
-    return await buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
-  }
-
-  if (!text) {
-    return await buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
-  }
-
-  let payload: Record<string, any>;
-  try {
-    payload = JSON.parse(text) as Record<string, any>;
-  } catch {
-    return await buildUpstreamRequest(originalRequest, fallbackRoute, env, customerApiKey);
-  }
-
-  const modelToUse = fallbackModel || payload.model;
-
-  if (primaryProvider === "openai" && fallbackRoute.provider === "anthropic") {
-    payload = translateOpenAIToAnthropic(payload, modelToUse);
-  } else if (primaryProvider === "anthropic" && fallbackRoute.provider === "openai") {
-    payload = translateAnthropicToOpenAI(payload, modelToUse);
-  } else {
-    payload.model = modelToUse;
-  }
-
-  const newBody = JSON.stringify(payload);
-  const newRequest = new Request(originalRequest.url, {
-    method: originalRequest.method,
-    headers: originalRequest.headers,
-    body: newBody,
-  });
-
-  return await buildUpstreamRequest(newRequest, fallbackRoute, env, customerApiKey);
 }
 
 async function capturePayload(request: { text(): Promise<string> }): Promise<CapturedPayload> {
@@ -4116,116 +3949,6 @@ async function getTeamRemainingBudget(env: Env, tenantId: string, team: string |
   return null;
 }
 
-function shouldFailover(status: number): boolean {
-  return status === 403 || status === 429 || status >= 500;
-}
-
-function getFallbackRoute(request: any, route: RouteMatch, env: Env): RouteMatch | null {
-  // Failover provider is determined server-side only. The x-agentwatch-fallback-provider
-  // header is NOT trusted — a malicious client could use it to route to an arbitrary
-  // provider and bypass access controls. The SDK sends this header for telemetry purposes,
-  // but the Worker ignores it for routing decisions.
-  const fallbackMap: Record<Provider, Provider> = {
-    openai: "anthropic",
-    anthropic: "openai",
-    groq: "openai",
-    xai: "openai",
-    gemini: "openai",
-    azure: "openai",
-    bedrock: "openai",
-    xiaomi: "openai",
-    mistral: "openai",
-    cohere: "openai",
-  };
-  const fallbackProvider = fallbackMap[route.provider];
-
-  // If primary fallback fails, try secondary chain
-  const fallbackChain: Record<Provider, Provider[]> = {
-    openai: ["anthropic", "groq"],
-    anthropic: ["openai", "groq"],
-    groq: ["openai", "anthropic"],
-    xai: ["openai", "anthropic"],
-    gemini: ["openai", "anthropic"],
-    azure: ["openai", "anthropic"],
-    bedrock: ["openai", "anthropic"],
-    xiaomi: ["openai", "anthropic"],
-    mistral: ["openai", "anthropic"],
-    cohere: ["openai", "anthropic"],
-  };
-
-  if (!fallbackProvider) return null;
-
-  // FALLBACK_ keys serve as a feature toggle: if set, failover is enabled.
-  // buildUpstreamRequest uses the primary provider's key, so failover only
-  // avoids rate limits when routing to a DIFFERENT provider (e.g. Anthropic -> OpenAI).
-  // Same-provider failover (e.g. OpenAI primary -> OpenAI fallback) uses the same key.
-
-  const fallbackKeyMap: Record<Provider, string | undefined> = {
-    openai: env.FALLBACK_OPENAI_API_KEY,
-    anthropic: env.FALLBACK_ANTHROPIC_API_KEY || env.FALLBACK_OPENAI_API_KEY,
-    groq: env.FALLBACK_GROQ_API_KEY || env.FALLBACK_OPENAI_API_KEY,
-    xai: env.FALLBACK_XAI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
-    gemini: env.FALLBACK_GEMINI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
-    xiaomi: env.FALLBACK_XIAOMI_API_KEY || env.FALLBACK_OPENAI_API_KEY,
-    mistral: env.FALLBACK_OPENAI_API_KEY,
-    cohere: env.FALLBACK_OPENAI_API_KEY,
-    azure: env.FALLBACK_OPENAI_API_KEY,
-    bedrock: env.FALLBACK_OPENAI_API_KEY,
-  };
-
-  if (!fallbackKeyMap[fallbackProvider]) return null;
-
-  let baseUrl = OPENAI_DEFAULT_BASE_URL;
-  if (fallbackProvider === "anthropic") baseUrl = env.ANTHROPIC_BASE_URL || ANTHROPIC_DEFAULT_BASE_URL;
-  else if (fallbackProvider === "groq") baseUrl = GROQ_DEFAULT_BASE_URL;
-  else if (fallbackProvider === "xai") baseUrl = XAI_DEFAULT_BASE_URL;
-  else if (fallbackProvider === "gemini") baseUrl = GEMINI_DEFAULT_BASE_URL;
-  else if (fallbackProvider === "xiaomi") baseUrl = XIAOMI_DEFAULT_BASE_URL;
-  else if (fallbackProvider === "mistral") baseUrl = MISTRAL_DEFAULT_BASE_URL;
-  else if (fallbackProvider === "cohere") baseUrl = COHERE_DEFAULT_BASE_URL;
-  else if (fallbackProvider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
-
-  const upstreamUrl = new URL(`${baseUrl.replace(/\/+$/, "")}${route.upstreamPath}`);
-
-  return {
-    provider: fallbackProvider,
-    upstreamPath: route.upstreamPath,
-    upstreamUrl: upstreamUrl.toString(),
-  };
-}
-
-async function logFailoverEvent(
-  env: Env,
-  tenantId: string,
-  primaryProvider: Provider,
-  fallbackProvider: Provider,
-  reason: string,
-  requestStartedAt: Date,
-): Promise<void> {
-  await writeSupabaseLog(env, {
-    tenant_id: tenantId,
-    provider: fallbackProvider,
-    upstream_path: "/v1/failover",
-    model: null,
-    request_started_at: requestStartedAt.toISOString(),
-    response_status: 200,
-    is_stream: false,
-    prompt_tokens: 0,
-    completion_tokens: 0,
-    upstream_ttfb_ms: null,
-    total_latency_ms: 0,
-    proxy_overhead_ms: 0, // Failover event has no proxy overhead
-    upstream_request_id: null,
-    identified_risks: [],
-    project: null,
-    team: null,
-    session_id: null,
-    iteration_index: null,
-    cumulative_tokens_in_session: null,
-    error: `failover:${primaryProvider}->${fallbackProvider}:${reason}`,
-  });
-}
-
 // Streaming budget enforcement: wraps a response body to monitor token usage
 // and terminate the stream if the session budget is exceeded mid-response.
 //
@@ -4245,8 +3968,7 @@ function wrapStreamWithBudget(
   provider: Provider,
   model: string | null,
   env: Env,
-  ctx: ExecutionContext,
-  fallbackPolicy: "fail_open" | "fail_closed"
+  ctx: ExecutionContext
 ): ReadableStream {
   let localTokensToFlush = 0;
   let cumulativeTokens = startCumulativeTokens;
@@ -4364,22 +4086,7 @@ function wrapStreamWithBudget(
             );
             return;
           }
-        } catch {
-          if (fallbackPolicy === "fail_closed") {
-            closed = true;
-            const cutoffEvent = `data: ${JSON.stringify({
-              error: {
-                message: `Stream terminated: Session check failed due to system timeout (Policy: fail_closed)`,
-                type: "agentwatch_budget_cutoff",
-                session_id: sessionId
-              }
-            })}\n\n`;
-            controller.enqueue(encoder.encode(cutoffEvent));
-            controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-            controller.close();
-            return;
-          }
-        }
+        } catch {}
       }
 
       controller.enqueue(value);

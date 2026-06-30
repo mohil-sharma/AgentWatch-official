@@ -72,9 +72,8 @@ The Worker receives the request and executes:
 3. **Rule evaluation** — Custom anomaly rules from tenant configuration
 4. **Data residency** — Check `x-agentwatch-residency` header and route to EU endpoints if needed
 5. **Proxy routing** — Route to the correct upstream provider
-6. **Failover** — On 403/429/5xx, automatically switch to fallback provider
-7. **Response forwarding** — Stream response back to SDK
-8. **Stream monitoring** — If streaming, monitor token usage and terminate if budget exceeded
+6. **Response forwarding** — Stream response back to SDK
+7. **Stream monitoring** — If streaming, monitor token usage and terminate if budget exceeded
 
 ### 3. Asynchronous Telemetry
 
