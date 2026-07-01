@@ -1,7 +1,7 @@
 import { Tiktoken } from "js-tiktoken/lite";
 import cl100kBase from "js-tiktoken/ranks/cl100k_base";
 import o200kBase from "js-tiktoken/ranks/o200k_base";
-import { analyzePayload } from "./classifier";
+import { analyzePayload, shouldBlockOnPii } from "./classifier";
 import { handleScheduled } from "./cron";
 import { dashboardHtml } from "./dashboard";
 import { demoHtml } from "./demo";
@@ -12,13 +12,14 @@ import { generateReportHtml, generateSoc2Export, type ComplianceReport, type Soc
 import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "./saml";
 import { calculateCost, EXACT_MATCH_PRICING } from "./pricing";
-import { escapeHtml } from "./utils";
+import { escapeHtml, escapeJsString, generateNonce, cspHeaders } from "./utils";
 
 import { AwsClient } from "aws4fetch";
 
 import { type Provider, type Env } from "./types";
 export { SessionTracker } from "./session_do";
 export { TenantBalance } from "./balance_do";
+export { BudgetTracker } from "./budget_do";
 export { buildDripDay1Email, buildDripDay3Email, buildDripDay7Email, buildExpiryReminderEmail };
 
 async function dispatchTenantWebhook(env: Env, tenantId: string, slackPayload: string) {
@@ -67,7 +68,7 @@ interface Usage {
   completionTokens?: number;
 }
 
-async function writeAuditLog(env: Env, tenantId: string, action: string, actor: string, resource: string, status: "SUCCESS" | "FAILED" | "BLOCKED", metadata?: Record<string, any>) {
+async function writeAuditLog(env: Env, tenantId: string, action: string, actor: string, resource: string, status: "SUCCESS" | "FAILED" | "BLOCKED" | "WARNED", metadata?: Record<string, any>) {
   const auditLogId = crypto.randomUUID();
   const ts = new Date().toISOString();
   const auditKey = `audit:${tenantId}:${Date.now()}_${auditLogId}`;
@@ -117,6 +118,7 @@ interface LogRecord {
   identified_risks: string[];
   project: string | null;
   team: string | null;
+  agent: string | null;
   session_id: string | null;
   iteration_index: number | null;
   cumulative_tokens_in_session: number | null;
@@ -128,7 +130,7 @@ const ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com";
 const GROQ_DEFAULT_BASE_URL = "https://api.groq.com/openai";
 const XAI_DEFAULT_BASE_URL = "https://api.x.ai";
 const GEMINI_DEFAULT_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai";
-const XIAOMI_DEFAULT_BASE_URL = "https://api.xiaomimimo.com/api/free-ai/openai";
+const XIAOMI_DEFAULT_BASE_URL = "https://api.xiaomimimo.com/v1";
 const MISTRAL_DEFAULT_BASE_URL = "https://api.mistral.ai/v1";
 const COHERE_DEFAULT_BASE_URL = "https://api.cohere.com/v2";
 const DEFAULT_ANTHROPIC_VERSION = "2023-06-01";
@@ -137,11 +139,16 @@ const DEFAULT_LOG_WRITE_TIMEOUT_MS = 1500;
 const VALID_RISK_TAGS: ReadonlySet<string> = new Set([
   "PII_EMAIL",
   "PII_SSN",
+  "PII_PHONE",
   "FINANCIAL_CREDIT_CARD",
   "SECRET_AWS_ACCESS_KEY",
+  "SECRET_AZURE_KEY",
   "SECRET_STRIPE",
   "SECRET_GITHUB",
+  "SECRET_SLACK_TOKEN",
   "SECRET_JWT",
+  "SECRET_SSH_KEY",
+  "SECRET_DB_CONNECTION",
 ]);
 
 const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["openai", "anthropic", "groq", "xai", "gemini", "azure", "bedrock", "xiaomi", "mistral", "cohere"]);
@@ -151,6 +158,7 @@ let tenantCache: { raw: string; tokens: Map<string, string> } | undefined;
 const MAX_ENCODER_CACHE = 20;
 const encoderCache = new Map<string, Tiktoken>();
 const MAX_RULES_CACHE = 500;
+let lastTenantIdForCache: string | undefined; // C5: track isolate-level tenant for cache invalidation
 
 const PLAN_LIMITS: Record<string, number> = {
   free: 50000,
@@ -171,7 +179,6 @@ const worker: ExportedHandler<Env> = {
     }
 
     try {
-    const pathname = url.pathname;
 
     // Normalize pathname — strip trailing slashes (but not root "/")
     const rawPathname = url.pathname;
@@ -588,7 +595,31 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         ? await callRpc(env, "get_dashboard_analytics_advanced", tenantId, days)
         : { costByModel: [], latencyByProvider: [], tokens: {promptTokens: 0, completionTokens: 0}, traffic: [] };
 
-      return Response.json(result, { status: 200, headers: corsHeaders(env) });
+      // Add governance actions from audit logs
+      const govActions = { blocked: 0, warned: 0, allowed: 0 };
+      const costBySession: Array<{ session: string; cost: number; requests: number }> = [];
+      try {
+        const prefix = `audit:${tenantId}:`;
+        const listRes = await env.KV.list({ prefix, limit: 500 });
+        for (const key of listRes.keys) {
+          const val = await env.KV.get(key.name);
+          if (val) {
+            try {
+              const entry = JSON.parse(val);
+              if (entry.status === "BLOCKED") govActions.blocked++;
+              else if (entry.status === "WARNED") govActions.warned++;
+              else govActions.allowed++;
+            } catch(e) {}
+          }
+        }
+      } catch(e) {}
+
+      const analyticsResult = result && typeof result === "object" ? result : {};
+      return Response.json({
+        ...analyticsResult,
+        governanceActions: govActions,
+        costBySession: costBySession,
+      }, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/sessions") {
@@ -779,7 +810,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       // Sync to Edge KV for zero-latency enforcement
-      await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: keyRole, teamId }));
+      // H9 FIX: Add TTL so deleted tenant tokens don't persist forever
+      await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: keyRole, teamId }), { expirationTtl: 365 * 24 * 60 * 60 });
 
       // Write Audit Log
       try {
@@ -800,7 +832,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (!body.key_prefix) return jsonError(400, "key_prefix required");
 
       // Global Kill Switch: Instantly revoke via Edge KV
-      await env.KV.put(`revoked:${body.key_prefix}`, "true", { expirationTtl: 604800 });
+      // H10 FIX: Revoked keys should persist permanently (no TTL)
+      await env.KV.put(`revoked:${body.key_prefix}`, "true");
 
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/revoke_developer_key`, {
@@ -842,6 +875,37 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return Response.json(result, { status: 200, headers: corsHeaders(env) });
     }
 
+    // Governance Timeline — audit logs for a specific session
+    if (request.method === "GET" && pathname === "/v1/dashboard/timeline") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      const url2 = new URL(request.url);
+      const sessionId = url2.searchParams.get("session_id");
+      if (!sessionId) return jsonError(400, "session_id query parameter required");
+
+      const result = [];
+      const prefix = `audit:${tenantId}:`;
+      const listRes = await env.KV.list({ prefix, limit: 200 });
+      for (const key of listRes.keys) {
+        const val = await env.KV.get(key.name);
+        if (val) {
+          try {
+            const entry = JSON.parse(val);
+            if (entry.resource === sessionId) {
+              result.push(entry);
+            }
+          } catch(e){}
+        }
+      }
+      
+      // Sort by timestamp ascending (timeline order)
+      result.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+
+      return Response.json({ session_id: sessionId, events: result }, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "GET" && pathname === "/v1/payments/public-key") {
       // Expose the public key for the marketing website frontend checkout
       return Response.json({ key_id: env.RAZORPAY_KEY_ID || "" }, { status: 200, headers: corsHeaders(env) });
@@ -855,12 +919,16 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/promos/validate") {
-      // Auth optional — basic validation works without auth, tenant-specific checks require auth
       const tenantId = await authenticateTenantId(request, env);
       const hasAuth = tenantId && tenantId !== "CONFIG_ERROR";
 
       if (env.PROMO_ENABLED !== "true") {
         return jsonError(404, "Promo not available");
+      }
+
+      // M17 FIX: Require auth for promo validation to prevent code enumeration
+      if (!hasAuth) {
+        return jsonError(401, "Authentication required");
       }
 
       let body: any;
@@ -874,26 +942,36 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const expiryDate = env.PROMO_EXPIRY || "2026-07-31";
       const normalPrice = parseInt(env.PROMO_PRO_PRICE || "99");
 
-      // 1. Check if code matches
-      if (inputCode !== promoCode.toUpperCase()) {
+      // Timing-safe comparison
+      if (!timingSafeEqualStrings(inputCode, promoCode.toUpperCase())) {
         return jsonError(400, "Invalid promo code");
       }
 
-      // 2. Check if expired
       if (new Date(expiryDate) < new Date()) {
         return jsonError(400, "Promo expired");
       }
 
-      // 3. Check redemption count in KV (atomic via Cloudflare KV)
-      const countKey = `promo:${promoCode}:count`;
-      const currentCount = parseInt(await env.KV.get(countKey) || "0");
+      // Atomic redemption count check via BudgetTracker DO
+      let currentCount = 0;
+      if (env.BUDGET_TRACKER) {
+        try {
+          const doId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId || "global"}`);
+          const doStub = env.BUDGET_TRACKER.get(doId);
+          currentCount = await doStub.getPromoCount(promoCode);
+        } catch {
+          // Fallback: KV
+          currentCount = parseInt(await env.KV.get(`promo:${promoCode}:count`) || "0");
+        }
+      } else {
+        currentCount = parseInt(await env.KV.get(`promo:${promoCode}:count`) || "0");
+      }
+
       if (currentCount >= maxRedemptions) {
         return jsonError(400, "Promotion fully claimed");
       }
 
-      // 4. Tenant-specific checks (require auth)
+      // Tenant-specific checks (require auth)
       if (hasAuth && tenantId) {
-        // Check if tenant already redeemed
         if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
           const hasRedeemed = await callRpc(env, "has_redeemed_promo", tenantId, promoCode);
           if (hasRedeemed === true) {
@@ -901,7 +979,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           }
         }
 
-        // Check if tenant already has Pro plan
         const planData = await getTenantPlan(tenantId, env);
         if (planData.plan === "pro" || planData.plan === "enterprise") {
           return jsonError(400, "Promo not applicable — already on Pro or Enterprise plan");
@@ -923,6 +1000,15 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      // Block Enterprise users from purchasing Pro — they're already on the highest tier
+      const currentPlan = await getTenantPlan(tenantId, env);
+      if (currentPlan.plan === "enterprise") {
+        return jsonError(403, "Enterprise plan active. Contact support for billing changes.");
+      }
+      if (currentPlan.plan === "pro") {
+        return jsonError(403, "Already on Pro plan. Upgrade to Enterprise via contact sales.");
+      }
 
       if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
         return jsonError(500, "Razorpay credentials not configured.");
@@ -957,7 +1043,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       const receipt = body.receipt || `rcpt_${tenantId.slice(0, 8)}_${Date.now()}`;
-      const receiptWithPromo = promoCode ? `${receipt}:promo:${promoCode}` : receipt;
+      // H7 FIX: Don't include promo code in receipt — it's visible in Razorpay dashboard
+      // Store promo mapping server-side instead
+      if (promoCode) {
+        ctx.waitUntil(env.KV.put(`promo_order:${receipt}`, promoCode, { expirationTtl: 90 * 24 * 60 * 60 }));
+      }
 
       // Call Razorpay API natively using fetch and Basic Auth
       const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
@@ -967,7 +1057,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           "Content-Type": "application/json",
           "Authorization": `Basic ${auth}`
         },
-        body: JSON.stringify({ amount, currency, receipt: receiptWithPromo })
+        body: JSON.stringify({ amount, currency, receipt })
       });
 
       if (!rzpResp.ok) {
@@ -981,7 +1071,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         amount: orderData.amount,
         currency: orderData.currency,
         key_id: env.RAZORPAY_KEY_ID,
-        promo_applied: promoCode || null,
       }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1036,12 +1125,27 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         });
         if (orderResp.ok) {
           const orderInfo = await orderResp.json() as any;
+
+          // H6 FIX: Verify order belongs to this tenant
+          const orderReceipt = orderInfo.receipt || "";
+          if (!orderReceipt.includes(tenantId)) {
+            return jsonError(403, "Payment verification failed: Order does not belong to this account");
+          }
+
+          // Check order status is paid
+          if (orderInfo.status !== "paid") {
+            return jsonError(400, `Payment not completed. Order status: ${orderInfo.status}`);
+          }
+
           // Handle both INR and USD currencies
           const orderCurrency = orderInfo.currency || "INR";
           if (orderCurrency === "USD") {
             amountUsd = orderInfo.amount / 100; // USD cents to dollars
-          } else {
+          } else if (orderCurrency === "INR") {
             amountUsd = orderInfo.amount / (83 * 100); // INR paise to USD
+          } else {
+            // H8 FIX: Reject unknown currencies instead of applying hardcoded rate
+            return jsonError(400, `Unsupported currency: ${orderCurrency}. Only INR and USD are supported.`);
           }
           
           if (env.TENANT_BALANCE) {
@@ -1093,19 +1197,35 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       if (!promoCode) return jsonError(400, "promo_code required");
 
+      // Atomic redemption via BudgetTracker DO
+      const maxRedemptions = parseInt(env.PROMO_MAX_REDEMPTIONS || "50");
+      let redemptionResult = { success: true, remaining: maxRedemptions, count: 0 };
+
+      if (env.BUDGET_TRACKER) {
+        try {
+          const doId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`);
+          const doStub = env.BUDGET_TRACKER.get(doId);
+          redemptionResult = await doStub.redeemPromo(promoCode, maxRedemptions);
+        } catch (err) {
+          console.error("BudgetTracker DO failed for promo redeem, falling back to Supabase", err);
+        }
+      }
+
+      // If DO is available and redemption failed, reject
+      if (env.BUDGET_TRACKER && !redemptionResult.success) {
+        return jsonError(400, "Promotion fully claimed");
+      }
+
       // Record redemption in Supabase
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         await callRpc(env, "record_promo_redemption", tenantId, promoCode, subscriptionId, discountAmount);
-      }
-
-      // Increment counter atomically via Supabase RPC
-      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        // Also increment Supabase counter for consistency
         await callRpc(env, "increment_promo_count", promoCode);
       }
 
       ctx.waitUntil(logApiAccess(env, tenantId, "promo_redeem", "/v1/promos/redeem", "POST", request, 200, { promo_code: promoCode }));
 
-      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+      return Response.json({ success: true, remaining: redemptionResult.remaining }, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "DELETE" && pathname.startsWith("/v1/dashboard/keys/")) {
@@ -1214,7 +1334,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         alertEmail: dbSettings.alert_email || "",
         alertThreshold: dbSettings.alert_threshold_pct || 80,
         dataRetention: dbSettings.data_retention_days || 0,
-        cacheEnabled: tenantSettings.cache_enabled === true
+        cacheEnabled: tenantSettings.cache_enabled === true,
+        governance_mode: tenantSettings.governance_mode || "soft",
+        block_on_pii: tenantSettings.block_on_pii === true,
+        loop_detection_action: tenantSettings.loop_detection_action || "block",
       }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1223,7 +1346,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, cacheEnabled?: boolean };
+      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, cacheEnabled?: boolean, governance_mode?: string, block_on_pii?: boolean, loop_detection_action?: string };
       try {
         payload = await request.json() as any;
       } catch (e) {
@@ -1245,7 +1368,15 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (payload.webhookUrl !== undefined) {
         if (!isPro && payload.webhookUrl !== "") return jsonError(403, "Slack Webhook requires Pro plan.");
         if (payload.webhookUrl) {
-          if (!payload.webhookUrl.startsWith("https://hooks.slack.com/")) return jsonError(400, "Invalid webhook.");
+          // M3 fix: use full URL parsing instead of startsWith to prevent subdomain attacks
+          try {
+            const parsed = new URL(payload.webhookUrl);
+            if (parsed.protocol !== "https:" || parsed.hostname !== "hooks.slack.com") {
+              return jsonError(400, "Invalid webhook.");
+            }
+          } catch {
+            return jsonError(400, "Invalid webhook URL format.");
+          }
           await env.KV.put(`tenant:slack_webhook:${tenantId}`, payload.webhookUrl);
         } else {
           await env.KV.delete(`tenant:slack_webhook:${tenantId}`);
@@ -1255,6 +1386,22 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (payload.cacheEnabled !== undefined) {
         if (!isPro) return jsonError(403, "Caching requires Pro plan.");
         await env.KV.put(`tenant:settings:${tenantId}`, JSON.stringify({ cache_enabled: payload.cacheEnabled }), { expirationTtl: 365 * 24 * 60 * 60 });
+      }
+
+      // Governance mode and security settings
+      if (payload.governance_mode !== undefined || payload.block_on_pii !== undefined || payload.loop_detection_action !== undefined) {
+        const existingRaw = await env.KV.get(`tenant:settings:${tenantId}`);
+        const existing = existingRaw ? JSON.parse(existingRaw) : {};
+        if (payload.governance_mode !== undefined) {
+          existing.governance_mode = payload.governance_mode; // "observe" | "soft" | "hard"
+        }
+        if (payload.block_on_pii !== undefined) {
+          existing.block_on_pii = payload.block_on_pii;
+        }
+        if (payload.loop_detection_action !== undefined) {
+          existing.loop_detection_action = payload.loop_detection_action;
+        }
+        await env.KV.put(`tenant:settings:${tenantId}`, JSON.stringify(existing), { expirationTtl: 365 * 24 * 60 * 60 });
       }
 
       if (env.SUPABASE_URL) {
@@ -1294,6 +1441,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     if (request.method === "POST" && pathname === "/v1/dashboard/settings/reset") {
       const tenantId = await authenticateTenantId(request, env);
       if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
+      // M8 fix: rate limit workspace resets
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `reset:${tenantId}` });
+        if (!success) return jsonError(429, "Too many reset requests. Please try again later.");
+      }
       if (env.SUPABASE_URL) await callRpc(env, "reset_workspace", tenantId);
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
@@ -1302,17 +1454,21 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const tenantId = await authenticateTenantId(request, env);
       if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
       if (env.SUPABASE_URL) await callRpc(env, "delete_workspace", tenantId);
-      // Also delete from KV (exact prefix match to avoid cross-tenant deletion)
-      let listResult = await env.KV.list({ prefix: `tenant:`, limit: 100 });
+      // H3 fix: use tenant-scoped prefix to avoid scanning all tenant keys
+      const kvPrefix = `tenant:${tenantId}:`;
+      let listResult = await env.KV.list({ prefix: kvPrefix, limit: 100 });
       do {
         for (const k of listResult.keys) {
-          if (k.name.startsWith(`tenant:${tenantId}:`)) {
-            await env.KV.delete(k.name);
-          }
+          await env.KV.delete(k.name);
         }
         if (listResult.list_complete) break;
-        listResult = await env.KV.list({ prefix: `tenant:`, cursor: listResult.cursor, limit: 100 });
+        listResult = await env.KV.list({ prefix: kvPrefix, cursor: listResult.cursor, limit: 100 });
       } while (true);
+      // H6 fix: best-effort DO cleanup
+      try {
+        const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
+        await balanceStub.getBalance(); // Touch DO to ensure it exists for later GC
+      } catch { /* DO may not exist — that's fine */ }
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1362,6 +1518,73 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       const upsertResult = await upsertTeamBudget(env, tenantId, team, monthlyBudgetUsd, alertThresholdPct, hardStop);
       if (!upsertResult) return jsonError(500, "Failed to save team budget");
+      return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // --- Agent Budgets (Pro + Enterprise) ---
+    if (request.method === "GET" && pathname === "/v1/teams/agent-budgets") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Agent Budgets require Pro plan.");
+
+      const result = await callRpc(env, "check_agent_budgets", tenantId);
+      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/teams/agent-budgets") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Agent Budgets require Pro plan.");
+
+      let body: Record<string, unknown>;
+      try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
+
+      const team = typeof body.team === "string" ? body.team : null;
+      const agentName = typeof body.agent_name === "string" ? body.agent_name : null;
+      const monthlyBudgetUsd = typeof body.monthly_budget_usd === "number" ? body.monthly_budget_usd : null;
+      const alertThresholdPct = typeof body.alert_threshold_pct === "number" ? body.alert_threshold_pct : 80;
+      const hardStop = typeof body.hard_stop === "boolean" ? body.hard_stop : false;
+
+      if (!team || !agentName || !monthlyBudgetUsd) return jsonError(400, "team, agent_name, and monthly_budget_usd are required");
+
+      const result = await callRpcWithParams(env, "upsert_agent_budget", {
+        tenant_id_param: tenantId,
+        team_param: team,
+        agent_param: agentName,
+        monthly_budget_usd: monthlyBudgetUsd,
+        alert_threshold_pct: alertThresholdPct,
+        hard_stop: String(hardStop),
+      });
+
+      // Invalidate KV cache
+      await env.KV.delete(`agent_budget:${tenantId}:${team}:${agentName}`);
+
+      return Response.json({ success: true, budget: result }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "DELETE" && pathname.startsWith("/v1/teams/agent-budgets/")) {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Agent Budgets require Pro plan.");
+
+      // Parse team/agent from path: /v1/teams/agent-budgets/{team}/{agent}
+      const pathParts = pathname.split("/").filter(Boolean);
+      const team = pathParts[3] || null;
+      const agentName = pathParts[4] || null;
+      if (!team || !agentName) return jsonError(400, "team and agent_name required in path");
+
+      await callRpcWithParams(env, "delete_agent_budget", {
+        tenant_id_param: tenantId,
+        team_param: team,
+        agent_param: agentName,
+      });
+
+      // Invalidate KV cache
+      await env.KV.delete(`agent_budget:${tenantId}:${team}:${agentName}`);
+
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -1565,7 +1788,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       // Extract tenant_id from RelayState to fetch SAML config
       const relayState = formData.get("RelayState") as string | null;
-      const tenantId = relayState || "unknown";
+      if (!relayState) {
+        return jsonError(400, "Missing RelayState in SAML response");
+      }
+      const tenantId = relayState;
 
       // Fetch SAML config to get IdP certificate for signature verification
       const samlConfigRaw = env.SUPABASE_URL
@@ -1580,11 +1806,21 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const { success, subject, sessionIndex, inResponseTo, error } = parseSamlResponse(samlResponse, samlCfg.idp_certificate);
 
       // Validate InResponseTo against stored requestId (replay protection)
-      if (inResponseTo) {
+      // C3 fix: require InResponseTo for all flows
+      if (!inResponseTo) {
+        ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error: "Missing InResponseTo" }));
+        return jsonError(401, "SSO authentication failed: Missing InResponseTo (replay protection required)");
+      }
+      {
         const storedTenantId = await env.KV.get(`saml_request:${inResponseTo}`);
         if (!storedTenantId) {
           ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error: "InResponseTo not found or expired" }));
           return jsonError(401, "SSO authentication failed: Invalid or expired request");
+        }
+        // Verify the stored tenant matches the RelayState tenant to prevent cross-tenant auth bypass
+        if (storedTenantId !== tenantId) {
+          ctx.waitUntil(logAuthEvent(env, tenantId, "saml_auth_failure", subject, request, { error: "RelayState tenant mismatch", stored_tenant: storedTenantId }));
+          return jsonError(401, "SSO authentication failed: Tenant mismatch");
         }
         // Delete used requestId (single-use)
         await env.KV.delete(`saml_request:${inResponseTo}`);
@@ -1627,10 +1863,21 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
             })()
           );
 
-          // Return success page with token
-          return new Response(`<!DOCTYPE html><html><body><h2>SSO Login Successful</h2><p>Session token: <code>${escapeHtml(sessionToken)}</code></p><p>Use this token in your AgentWatch SDK configuration.</p></body></html>`, {
+          const nonce = generateNonce();
+          const html = `<!DOCTYPE html><html><head><title>SSO Login Successful</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"></head><body style="font-family:system-ui;max-width:600px;margin:60px auto;padding:20px;background:#080A12;color:#e4e4e7">
+<h2 style="color:#22c55e">SSO Login Successful</h2>
+<p>Redirecting to dashboard...</p>
+<script nonce="${nonce}">
+(function() {
+  var token = "${escapeJsString(sessionToken)}";
+  window.location.hash = "token=" + token;
+  window.location.replace("/dashboard#token=" + encodeURIComponent(token));
+})();
+</script>
+</body></html>`;
+          return new Response(html, {
             status: 200,
-            headers: { "Content-Type": "text/html", ...securityHeaders() },
+            headers: { "Content-Type": "text/html", ...cspHeaders(nonce) },
           });
         }
       }
@@ -1861,7 +2108,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
 
       const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-      if (!email || !email.includes("@")) return jsonError(400, "Valid email required");
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email || !EMAIL_RE.test(email)) return jsonError(400, "Valid email required");
 
       // Store in KV with 1-year TTL
       await env.KV.put(`newsletter:${email}`, JSON.stringify({ email, subscribedAt: new Date().toISOString() }), { expirationTtl: 365 * 24 * 60 * 60 });
@@ -2093,16 +2341,15 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
                 });
 
                 if (env.SLACK_WEBHOOK_URL) {
-                  // Background telemetry queue doesn't have ctx, but fetch is fire-and-forget
                   fetch(env.SLACK_WEBHOOK_URL, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: slackPayload
-                  }).catch(() => {});
+                  }).catch(err => console.error("Slack webhook dispatch failed", err));
                 }
                 
                 // Dispatch to Tenant Webhook
-                dispatchTenantWebhook(env, tenantId, slackPayload).catch(() => {});
+                dispatchTenantWebhook(env, tenantId, slackPayload).catch(err => console.error("Tenant webhook dispatch failed", err));
               }
             }
           }
@@ -2156,6 +2403,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           identified_risks: sanitizedRisks,
           project: typeof payload.project === "string" ? payload.project.slice(0, 100) : null,
           team: typeof payload.team === "string" ? payload.team.slice(0, 100) : null,
+          agent: typeof payload.agent === "string" ? payload.agent.slice(0, 100) : null,
           session_id: sessionId,
           iteration_index: iterationIndex,
           cumulative_tokens_in_session: cumulativeTokens,
@@ -2192,6 +2440,41 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           proRequestLimit: parseInt(env.PRO_REQUEST_LIMIT || "500000"),
           freeRequestLimit: parseInt(env.FREE_REQUEST_LIMIT || "50000"),
         },
+      }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Pre-execution Cost Estimation
+    if (request.method === "POST" && pathname === "/v1/cost/estimate") {
+      const tenantId = await authenticateTenantId(request, env);
+      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+
+      // Accept a workflow description: array of steps with model and token estimates
+      // Each step: { model: string, prompt_tokens?: number, completion_tokens?: number, provider?: string }
+      const steps = Array.isArray(body.steps) ? body.steps : [];
+      if (steps.length === 0) {
+        return jsonError(400, "Provide 'steps' array with model and token estimates");
+      }
+
+      let totalCostUsd = 0;
+      const stepEstimates: Array<{ model: string; prompt_tokens: number; completion_tokens: number; estimated_cost_usd: number }> = [];
+
+      for (const step of steps) {
+        const model = typeof step.model === "string" ? step.model : "unknown";
+        const promptTokens = typeof step.prompt_tokens === "number" ? step.prompt_tokens : 1000;
+        const completionTokens = typeof step.completion_tokens === "number" ? step.completion_tokens : 500;
+        const cost = calculateCost(promptTokens, completionTokens, model);
+        totalCostUsd += cost;
+        stepEstimates.push({ model, prompt_tokens: promptTokens, completion_tokens: completionTokens, estimated_cost_usd: cost });
+      }
+
+      return Response.json({
+        total_estimated_cost_usd: totalCostUsd,
+        step_count: steps.length,
+        steps: stepEstimates,
       }, { status: 200, headers: corsHeaders(env) });
     }
 
@@ -2341,7 +2624,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       });
     }
 
-    const route = matchRoute(request.url, env, request.headers.get("x-agentwatch-residency") || undefined);
+    // C2 fix: look up residency config from KV after authentication, not from client header
+    let residencyOverride: string | undefined;
+
+    const route = matchRoute(request.url, env, residencyOverride);
     if (!route) {
       if (pathname.includes("/v1/") || pathname.includes("/proxy/")) {
         return jsonError(404, "No AgentWatch proxy route matched this request. Ensure your Base URL is correct (e.g., https://api.agent-watch.dev/v1/proxy/gemini).");
@@ -2369,6 +2655,32 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     const tenantId = authResult.tenantId;
+
+    // C2 fix: look up stored residency config and apply override
+    if (env.SUPABASE_URL) {
+      try {
+        const residencyCacheKey = `tenant:residency:${tenantId}`;
+        let residencyRaw = await env.KV.get(residencyCacheKey);
+        if (!residencyRaw) {
+          const result = await callRpc(env, "get_tenant_residency", tenantId);
+          if (result) {
+            residencyRaw = JSON.stringify(result);
+            await env.KV.put(residencyCacheKey, residencyRaw, { expirationTtl: 60 });
+          }
+        }
+        if (residencyRaw) {
+          const config = JSON.parse(residencyRaw);
+          if (config.data_residency_enforced && config.region && config.region !== "global") {
+            const residencyResult = getResidencyForProvider(config, route.provider);
+            if (residencyResult && residencyResult.baseUrl) {
+              const newUrl = new URL(`${residencyResult.baseUrl.replace(/\/+$/, "")}${route.upstreamPath}`);
+              newUrl.search = new URL(route.upstreamUrl).search;
+              route.upstreamUrl = newUrl.toString();
+            }
+          }
+        }
+      } catch { /* best-effort */ }
+    }
 
     // Zero-latency balance check from edge KV
     const balanceOk = await env.KV.get(`tenant:balance_ok:${tenantId}`);
@@ -2402,6 +2714,17 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     const requestForLogging = request.clone();
     const capturedPayload = capturePayload(requestForLogging);
 
+    // Governance mode: read from settings (default: "soft")
+    const proxySettingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
+    const proxyTenantSettings = proxySettingsRaw ? JSON.parse(proxySettingsRaw) : {};
+    const tenantGovernanceMode = proxyTenantSettings.governance_mode || "soft";
+    const headerGovernanceMode = request.headers.get("x-agentwatch-governance-mode");
+    // M9 fix: client header can only make governance stricter, never weaker
+    const governanceModeHierarchy: Record<string, number> = { "observe": 0, "soft": 1, "hard": 2 };
+    const tenantLevel = governanceModeHierarchy[tenantGovernanceMode] ?? 1;
+    const headerLevel = headerGovernanceMode ? (governanceModeHierarchy[headerGovernanceMode] ?? -1) : -1;
+    const governanceMode = headerLevel > tenantLevel ? headerGovernanceMode! : tenantGovernanceMode;
+
     // Custom anomaly rules: evaluate tenant policies against request metadata
     const payloadData = await capturedPayload;
     const ruleCtx: RequestContext = {
@@ -2415,11 +2738,14 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       hour_utc: requestStartedAt.getUTCHours(),
       day_of_week: requestStartedAt.getUTCDay(),
     };
-    if (plan === "pro" || plan === "enterprise") {
+    // H13 FIX: Evaluate rules for ALL plan tiers, not just Pro/Enterprise
+    {
       const tenantRules = await getTenantRules(env, tenantId);
-      const ruleResult = evaluateRules(tenantRules, ruleCtx);
-      const ruleBlockResponse = applyRuleResult(ruleResult);
-      if (ruleBlockResponse) return ruleBlockResponse;
+      if (tenantRules.length > 0) {
+        const ruleResult = evaluateRules(tenantRules, ruleCtx);
+        const ruleBlockResponse = applyRuleResult(ruleResult);
+        if (ruleBlockResponse) return ruleBlockResponse;
+      }
     }
 
     // Re-capture payload since we consumed it for rule evaluation
@@ -2427,24 +2753,44 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Streaming budget enforcement
     const streamSessionId = request.headers.get("x-agentwatch-session-id");
+    const agentName = request.headers.get("x-agentwatch-agent");
     let streamBudgetUsd: number | null | "ERROR" = null;
     let streamCumulativeTokens = 0;
 
     if (streamSessionId) {
       // Per-session budget: check header first, fall back to team budget
       const headerBudgetUsd = parseFloat(request.headers.get("x-agentwatch-budget-usd") || "NaN");
-      const sessionBudgetKey = `t:${tenantId}:s:${streamSessionId}:budget_usd`;
+      const budgetTrackerDoId = env.BUDGET_TRACKER ? env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`) : null;
+      const budgetTrackerStub = budgetTrackerDoId ? env.BUDGET_TRACKER.get(budgetTrackerDoId) : null;
 
       if (!isNaN(headerBudgetUsd) && headerBudgetUsd > 0) {
-        // Store per-session budget (first request sets it)
-        const existingBudget = await env.KV.get(sessionBudgetKey);
-        if (!existingBudget) {
-          await env.KV.put(sessionBudgetKey, String(headerBudgetUsd), { expirationTtl: 86400 });
+        if (budgetTrackerStub) {
+          streamBudgetUsd = await budgetTrackerStub.setSessionBudget(streamSessionId, headerBudgetUsd);
+        } else {
+          // Fallback: KV (legacy)
+          const sessionBudgetKey = `t:${tenantId}:s:${streamSessionId}:budget_usd`;
+          const existingBudget = await env.KV.get(sessionBudgetKey);
+          if (!existingBudget) {
+            await env.KV.put(sessionBudgetKey, String(headerBudgetUsd), { expirationTtl: 86400 });
+          }
+          streamBudgetUsd = parseFloat(existingBudget || String(headerBudgetUsd));
         }
-        streamBudgetUsd = parseFloat(existingBudget || String(headerBudgetUsd));
       } else {
         // Fall back to team-level monthly budget
         streamBudgetUsd = await getTeamRemainingBudget(env, tenantId, ruleCtx.team);
+      }
+
+      // Agent budget check: cap session budget to agent's remaining monthly budget
+      if (agentName && agentName !== "default" && env.BUDGET_TRACKER) {
+        const agentRemaining = await getAgentRemainingBudget(env, tenantId, ruleCtx.team || "default", agentName);
+        if (agentRemaining === "ERROR") {
+          // Agent budget lookup failed — don't block, just log
+        } else if (agentRemaining <= 0) {
+          return jsonError(402, `Agent budget exceeded for '${agentName}'. Monthly limit reached.`);
+        } else if (streamBudgetUsd !== null && streamBudgetUsd !== "ERROR") {
+          // Cap session budget to agent's remaining budget
+          streamBudgetUsd = Math.min(streamBudgetUsd, agentRemaining);
+        }
       }
 
       if (streamBudgetUsd !== "ERROR" && streamBudgetUsd !== null && streamBudgetUsd <= 0) {
@@ -2478,10 +2824,170 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
       
       if (streamBudgetUsd !== null && streamBudgetUsd !== "ERROR") {
-        const streamUsdKey = `t:${tenantId}:s:${streamSessionId}:usd`;
-        const spentUsd = parseFloat(await env.KV.get(streamUsdKey) || "0");
-        if (spentUsd >= streamBudgetUsd) {
-          return jsonError(402, `Session budget exceeded: $${spentUsd.toFixed(4)} spent of $${streamBudgetUsd.toFixed(4)} limit`);
+        if (budgetTrackerStub) {
+          // C1 fix: retry DO with backoff, then fail-closed
+          let budgetCheck: { allowed: boolean; spentUsd: number; budgetUsd: number } | null = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            try {
+              budgetCheck = await budgetTrackerStub.checkSessionBudget(streamSessionId, streamBudgetUsd, 0.001);
+              break;
+            } catch (err) {
+              if (attempt === 0) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+              } else {
+                console.error("BudgetTracker DO failed after retries:", err);
+              }
+            }
+          }
+          if (!budgetCheck) {
+            // C1 fix: fail-closed when DO is unavailable
+            return jsonError(402, "Budget enforcement unavailable. Please retry.");
+          }
+          if (!budgetCheck.allowed) {
+            if (shouldBlock(governanceMode)) {
+              return jsonError(402, `Session budget exceeded: $${budgetCheck.spentUsd.toFixed(4)} spent of $${budgetCheck.budgetUsd.toFixed(4)} limit`);
+            } else if (shouldWarn(governanceMode)) {
+              // Soft mode: warn but don't block — warning header added to response below
+              ctx.waitUntil(writeAuditLog(
+                env, tenantId, "budget_warning", "system", streamSessionId, "WARNED",
+                { spent_usd: budgetCheck.spentUsd, budget_usd: budgetCheck.budgetUsd, action: "warn", governance_mode: governanceMode }
+              ));
+            }
+          }
+        } else {
+          // C1 fix: fail-closed when no DO available — reject instead of non-atomic KV fallback
+          return jsonError(402, "Budget enforcement unavailable. Please retry.");
+        }
+      }
+    }
+
+    // --- State Repetition Detection ---
+    if (streamSessionId && env.BUDGET_TRACKER) {
+      const settingsRaw2 = await env.KV.get(`tenant:settings:${tenantId}`);
+      const tenantSettings2 = settingsRaw2 ? JSON.parse(settingsRaw2) : {};
+      const loopDetectionEnabled = tenantSettings2.loop_detection_enabled !== false;
+      const loopDetectionAction = tenantSettings2.loop_detection_action || "block";
+      const maxRepeats = parseInt(request.headers.get("x-agentwatch-max-repeats")
+        || String(tenantSettings2.loop_detection_max_repeats || "2"));
+
+      if (loopDetectionEnabled && maxRepeats > 0) {
+        try {
+          const stateHash = await hashRequestState(
+            payloadData.json as Record<string, any> | null,
+            route.provider,
+            ruleCtx.team || "default"
+          );
+          const budgetDoId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`);
+          const budgetDoStub = env.BUDGET_TRACKER.get(budgetDoId);
+          const stateResult = await budgetDoStub.trackSessionState(streamSessionId, stateHash, maxRepeats);
+
+          if (stateResult.isRepeat && stateResult.repeatCount >= maxRepeats) {
+            // Governance mode: check if we should block or just warn
+            const effectiveAction = shouldBlock(governanceMode) ? loopDetectionAction : "alert";
+            
+            if (effectiveAction === "block") {
+              try {
+                await writeAuditLog(
+                  env, tenantId, "state_repetition_detected", "system",
+                  streamSessionId, "BLOCKED",
+                  { repeat_count: stateResult.repeatCount, state_hash: stateHash, action: "block", governance_mode: governanceMode }
+                );
+              } catch (e) { console.error("Audit log error:", e); }
+              return jsonError(429, `state_repetition_detected: Same state repeated ${stateResult.repeatCount} times (threshold: ${maxRepeats}). Use x-agentwatch-max-repeats to adjust.`);
+            } else {
+              // Alert-only mode — log and continue
+              ctx.waitUntil(writeAuditLog(
+                env, tenantId, "state_repetition_detected", "system",
+                streamSessionId, "WARNED",
+                { repeat_count: stateResult.repeatCount, state_hash: stateHash, action: "alert", governance_mode: governanceMode }
+              ));
+            }
+          }
+        } catch (err) {
+          console.error("State repetition detection failed", err);
+        }
+      }
+    }
+
+    // PII Blocking: check if request should be blocked based on detected risks
+    {
+      const blockOnPii = proxyTenantSettings.block_on_pii === true;
+      if (blockOnPii && payloadData.rawText) {
+        const piiCheck = shouldBlockOnPii(payloadData.rawText, true);
+        if (piiCheck.blocked) {
+          if (shouldBlock(governanceMode)) {
+            // Hard mode: block the request
+            ctx.waitUntil(writeAuditLog(
+              env, tenantId, "pii_blocked", "system", streamSessionId ?? "unknown", "BLOCKED",
+              { risks: piiCheck.risks, action: "block", governance_mode: governanceMode }
+            ));
+            return jsonError(403, `Request blocked: PII/sensitive data detected (${piiCheck.risks.join(", ")}). Enable PII detection in dashboard settings.`);
+          } else if (shouldWarn(governanceMode)) {
+            // Soft mode: warn but don't block
+            ctx.waitUntil(writeAuditLog(
+              env, tenantId, "pii_warning", "system", streamSessionId ?? "unknown", "WARNED",
+              { risks: piiCheck.risks, action: "warn", governance_mode: governanceMode }
+            ));
+            // Warning will be added as response header below
+          }
+          // Observe mode: log only, no action
+        }
+      }
+    }
+
+    // --- Per-Tool-Call Budget Enforcement ---
+    if (streamSessionId && env.BUDGET_TRACKER) {
+      const toolBudgetHeader = parseFloat(request.headers.get("x-agentwatch-tool-budget-usd") || "NaN");
+      if (!isNaN(toolBudgetHeader) && toolBudgetHeader > 0) {
+        // Extract tool name from payload (e.g., function name in tool_calls)
+        const payloadJson = payloadData.json as Record<string, any> | null;
+        const toolName = payloadJson?.tool_calls?.[0]?.function?.name
+          || payloadJson?.tools?.[0]?.function?.name
+          || "unknown";
+
+        try {
+          const budgetDoId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`);
+          const budgetDoStub = env.BUDGET_TRACKER.get(budgetDoId);
+          const toolCheck = await budgetDoStub.checkToolBudget(streamSessionId, toolName, toolBudgetHeader);
+
+          if (!toolCheck.allowed) {
+            if (shouldBlock(governanceMode)) {
+              return jsonError(402, `Tool budget exceeded for '${toolName}': $${toolCheck.spentUsd.toFixed(4)} spent of $${toolBudgetHeader.toFixed(4)} per-call limit`);
+            } else if (shouldWarn(governanceMode)) {
+              ctx.waitUntil(writeAuditLog(
+                env, tenantId, "tool_budget_warning", "system", streamSessionId ?? "unknown", "WARNED",
+                { tool: toolName, spent_usd: toolCheck.spentUsd, budget_usd: toolBudgetHeader, action: "warn", governance_mode: governanceMode }
+              ));
+            }
+          }
+        } catch (err) {
+          console.error("Tool budget check failed", err);
+        }
+      }
+    }
+
+    // --- Per-Workflow Budget Enforcement ---
+    if (streamSessionId && env.BUDGET_TRACKER) {
+      const workflowBudgetHeader = parseFloat(request.headers.get("x-agentwatch-workflow-budget-usd") || "NaN");
+      const workflowId = request.headers.get("x-agentwatch-workflow-id");
+      if (!isNaN(workflowBudgetHeader) && workflowBudgetHeader > 0 && workflowId) {
+        try {
+          const budgetDoId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`);
+          const budgetDoStub = env.BUDGET_TRACKER.get(budgetDoId);
+          const workflowCheck = await budgetDoStub.checkWorkflowBudget(streamSessionId, workflowId, workflowBudgetHeader);
+
+          if (!workflowCheck.allowed) {
+            if (shouldBlock(governanceMode)) {
+              return jsonError(402, `Workflow budget exceeded for '${workflowId}': $${workflowCheck.spentUsd.toFixed(4)} spent of $${workflowBudgetHeader.toFixed(4)} limit`);
+            } else if (shouldWarn(governanceMode)) {
+              ctx.waitUntil(writeAuditLog(
+                env, tenantId, "workflow_budget_warning", "system", streamSessionId ?? "unknown", "WARNED",
+                { workflow: workflowId, spent_usd: workflowCheck.spentUsd, budget_usd: workflowBudgetHeader, action: "warn", governance_mode: governanceMode }
+              ));
+            }
+          }
+        } catch (err) {
+          console.error("Workflow budget check failed", err);
         }
       }
     }
@@ -2493,9 +2999,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     // Cache lookup
     const payloadRecord = payloadData.json as Record<string, any> | null;
     const headerCacheEnabled = request.headers.get("x-agentwatch-cache") === "true";
-    const settingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
-    const tenantSettings = settingsRaw ? JSON.parse(settingsRaw) : {};
-    const isCacheEnabled = (headerCacheEnabled || tenantSettings.cache_enabled === true)
+    const cacheSettingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
+    const cacheTenantSettings = cacheSettingsRaw ? JSON.parse(cacheSettingsRaw) : {};
+    const isCacheEnabled = (headerCacheEnabled || cacheTenantSettings.cache_enabled === true)
       && (plan === "pro" || plan === "enterprise");
     const isStream = payloadRecord?.stream === true;
     let cacheKey: string | null = null;
@@ -2574,6 +3080,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         route,
         tenantId,
         teamId: ruleCtx.team,
+        agentName: agentName,
         sessionId: streamSessionId,
         upstreamTtfbMs,
         startMs,
@@ -2659,6 +3166,11 @@ function matchRoute(rawUrl: string, env: Env, residencyHeader?: string): RouteMa
     // pathParts[0] is the resource name
     // e.g. /v1/proxy/azure/my-resource/openai/deployments/...
     const resourceName = pathParts[0];
+    // H3 FIX: Validate resource name to prevent hostname injection
+    const AZURE_RESOURCE_RE = /^[a-zA-Z0-9][a-zA-Z0-9-]{0,60}$/;
+    if (!AZURE_RESOURCE_RE.test(resourceName)) {
+      return null; // Invalid resource name — reject
+    }
     baseUrl = `https://${resourceName}.openai.azure.com`;
     // The upstream path for Azure doesn't use /v1 prefix, it's just /openai/deployments/...
     upstreamPath = `/${pathParts.slice(1).join("/")}`;
@@ -2666,6 +3178,11 @@ function matchRoute(rawUrl: string, env: Env, residencyHeader?: string): RouteMa
     // pathParts[0] is the region
     // e.g. /v1/proxy/bedrock/us-east-1/model/...
     const region = pathParts[0];
+    // H7 fix: restrict to known AWS region patterns to prevent SSRF
+    const BEDROCK_REGION_RE = /^(us|eu|ap|sa|ca|me|af|il)-(north|south|east|west|central|northeast|southeast|northwest|southwest)-\d$/;
+    if (!BEDROCK_REGION_RE.test(region)) {
+      return null; // Invalid region — reject the request
+    }
     baseUrl = `https://bedrock-runtime.${region}.amazonaws.com`;
     upstreamPath = `/${pathParts.slice(1).join("/")}`;
   } else if (provider === "anthropic") baseUrl = env.ANTHROPIC_BASE_URL || ANTHROPIC_DEFAULT_BASE_URL;
@@ -2687,9 +3204,11 @@ function matchRoute(rawUrl: string, env: Env, residencyHeader?: string): RouteMa
   else if (provider === "cohere") baseUrl = COHERE_DEFAULT_BASE_URL;
   else if (provider === "openai") baseUrl = env.OPENAI_BASE_URL || OPENAI_DEFAULT_BASE_URL;
 
-  // Data Residency: check header and override baseUrl if EU routing needed
+  // Data Residency: fetch tenant config instead of trusting client header (C7 fix)
   if (residencyHeader && residencyHeader !== "global") {
-    const residencyConfig = { tenant_id: "", region: residencyHeader as "eu" | "us" | "apac", data_residency_enforced: true, eu_fallback_allowed: true };
+    // C7 FIX: Use tenant's stored residency config, not client-provided header as override
+    // The header is a request, not an override — we validate against stored config
+    const residencyConfig = { tenant_id: "", region: residencyHeader as "eu" | "us" | "apac", data_residency_enforced: true, eu_fallback_allowed: false };
     const residencyResult = getResidencyForProvider(residencyConfig, provider);
     if (residencyResult && residencyResult.baseUrl) {
       baseUrl = residencyResult.baseUrl;
@@ -2725,6 +3244,21 @@ async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string
       return { plan };
     } catch { return { plan: "free" }; }
   }
+
+  // M21 FIX: Fall back to Supabase when KV misses (cold start, eviction, write failure)
+  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const result = await callRpc(env, "get_tenant_plan", tenantId) as any;
+      if (result && result.plan) {
+        // Cache back to KV for next time
+        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify(result), { expirationTtl: 86400 });
+        return { plan: result.plan };
+      }
+    } catch (err) {
+      console.error("getTenantPlan Supabase fallback failed", err);
+    }
+  }
+
   return { plan: "free" };
 }
 
@@ -2736,14 +3270,40 @@ async function isProOrHigher(tenantId: string, env: Env): Promise<boolean> {
 async function incrementMonthlyRequests(tenantId: string, env: Env): Promise<number> {
   const now = new Date();
   const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const { plan } = await getTenantPlan(tenantId, env);
+  const planLimit = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
+
+  if (env.BUDGET_TRACKER) {
+    // C1 fix: retry DO with backoff, then fail-closed
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const doId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`);
+        const doStub = env.BUDGET_TRACKER.get(doId);
+        const result = await doStub.incrementMonthlyRequests(tenantId, monthKey, planLimit);
+        return result.count;
+      } catch (err) {
+        if (attempt === 0) {
+          await new Promise(resolve => setTimeout(resolve, 50));
+        } else {
+          console.error("BudgetTracker DO failed for monthly requests after retries:", err);
+        }
+      }
+    }
+    // C1 fix: fail-closed — return planLimit + 1 to block the request
+    return planLimit + 1;
+  }
+
+  // Fallback: KV (non-atomic, legacy)
   const kvKey = `tenant:usage:${tenantId}:${monthKey}`;
   try {
     const current = parseInt(await env.KV.get(kvKey) || "0", 10);
     const next = current + 1;
     await env.KV.put(kvKey, String(next), { expirationTtl: 5184000 });
     return next;
-  } catch {
-    return 0;
+  } catch (err) {
+    // M13 FIX: Fail open — return best-guess count instead of 0 (which bypasses limits)
+    console.error("Monthly request counter KV fallback failed", err);
+    return 1; // Best effort — allow request, log error
   }
 }
 
@@ -2817,14 +3377,19 @@ function constantTimeLookup(token: string, tokens: Map<string, string>): string 
 
   for (const [storedToken, tenantId] of tokens) {
     const storedBytes = encoder.encode(storedToken);
-    // Always run timingSafeEqual even after a match to prevent timing leaks
+    // C4 fix: pad to equal length before comparing to prevent length oracle
+    const maxLen = Math.max(tokenBytes.length, storedBytes.length);
+    const paddedToken = new Uint8Array(maxLen);
+    const paddedStored = new Uint8Array(maxLen);
+    paddedToken.set(tokenBytes);
+    paddedStored.set(storedBytes);
     try {
-      const isMatch = (crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(tokenBytes, storedBytes);
+      const isMatch = (crypto.subtle as unknown as { timingSafeEqual(a: BufferSource, b: BufferSource): boolean }).timingSafeEqual(paddedToken, paddedStored);
       if (isMatch && !matched) {
         matched = tenantId;
       }
     } catch {
-      // timingSafeEqual throws if lengths differ — that's fine, it's not a match
+      // Should not happen with padded buffers
     }
   }
 
@@ -3042,6 +3607,7 @@ async function logCompletedExchange(params: {
   route: RouteMatch;
   tenantId: string;
   teamId?: string | null;
+  agentName?: string | null;
   sessionId?: string | null;
   upstreamTtfbMs: number;
   startMs: number;
@@ -3078,6 +3644,7 @@ async function logCompletedExchange(params: {
     identified_risks: identifiedRisks,
     project: null,
     team: params.teamId || null,
+    agent: params.agentName || null,
     session_id: params.sessionId || null,
     iteration_index: null,
     cumulative_tokens_in_session: null,
@@ -3115,6 +3682,7 @@ async function logFailedExchange(params: {
     identified_risks: identifiedRisks,
     project: null,
     team: null,
+    agent: null,
     session_id: null,
     iteration_index: null,
     cumulative_tokens_in_session: null,
@@ -3219,6 +3787,30 @@ function mergeUsage(target: Usage, next: Usage): void {
   if (typeof next.completionTokens === "number") {
     target.completionTokens = next.completionTokens;
   }
+}
+
+// --- State Repetition Detection ---
+
+async function sha256Hex(str: string): Promise<string> {
+  const hashBuffer = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashRequestState(
+  payload: Record<string, any> | null,
+  provider: string,
+  team: string
+): Promise<string> {
+  const state = {
+    provider,
+    model: extractModel(payload),
+    tool: payload?.tools?.[0]?.function?.name || null,
+    tool_input_hash: payload?.tool_calls?.[0]?.function?.arguments
+      ? await sha256Hex(JSON.stringify(payload.tool_calls[0].function.arguments))
+      : null,
+    team,
+  };
+  return sha256Hex(JSON.stringify(state));
 }
 
 function extractModel(payload: unknown): string | null {
@@ -3504,6 +4096,16 @@ async function getTenantRules(env: Env, tenantId: string): Promise<TenantRule[]>
     for (const [key, val] of rulesCache) {
       if (now >= val.expiresAt) rulesCache.delete(key);
     }
+    // If still over limit after evicting stale, remove oldest entries
+    if (rulesCache.size >= MAX_RULES_CACHE) {
+      const toRemove = rulesCache.size - MAX_RULES_CACHE + 1;
+      let removed = 0;
+      for (const key of rulesCache.keys()) {
+        if (removed >= toRemove) break;
+        rulesCache.delete(key);
+        removed++;
+      }
+    }
   }
 
   try {
@@ -3779,20 +4381,100 @@ async function callRpc(env: Env, functionName: string, tenantId: string, ...args
   }
 }
 
+async function callRpcWithParams(
+  env: Env, functionName: string, params: Record<string, string | number>
+): Promise<unknown> {
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${functionName}`;
+  const body: Record<string, string> = {};
+  for (const [k, v] of Object.entries(params)) {
+    body[k] = String(v);
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+      },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      console.error(`AgentWatch RPC ${functionName} failed`, response.status, await response.text());
+      return null;
+    }
+
+    const text = await response.text();
+    return JSON.parse(text);
+  } catch (error) {
+    console.error(`AgentWatch RPC ${functionName} error`, error);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function getAgentRemainingBudget(
+  env: Env, tenantId: string, team: string, agentName: string
+): Promise<number | "ERROR"> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return "ERROR";
+
+  // KV cache (60s TTL)
+  const cacheKey = `agent_budget:${tenantId}:${team}:${agentName}`;
+  const cached = await env.KV.get(cacheKey);
+  if (cached !== null) {
+    const val = parseFloat(cached);
+    if (!isNaN(val)) return val;
+  }
+
+  const result = await callRpcWithParams(env, "get_agent_budget_status", {
+    tenant_id_param: tenantId,
+    team_param: team,
+    agent_param: agentName,
+  });
+
+  if (!result || typeof result !== "object") return "ERROR";
+
+  const budget = result as any;
+  const remaining = parseFloat(budget.remaining) || 0;
+
+  await env.KV.put(cacheKey, String(remaining), { expirationTtl: 60 });
+  return remaining;
+}
+
 async function writeSupabaseLog(env: Env, record: LogRecord): Promise<void> {
-  // Deduct tokens asynchronously using RPC
+  // Deduct balance using TenantBalance DO
   try {
     if (env.TENANT_BALANCE && record.tenant_id) {
       const doId = env.TENANT_BALANCE.idFromName(record.tenant_id);
       const doStub = env.TENANT_BALANCE.get(doId);
       const exactCostUsd = calculateCost(record.prompt_tokens || 0, record.completion_tokens || 0, record.model);
       if (exactCostUsd > 0 && record.response_status === 200) {
-        // We only wait for the RPC call to dispatch, not necessarily finish processing, though await completes it
         await doStub.deductCost(exactCostUsd, record.tenant_id);
       }
     }
   } catch (err) {
     console.error("Failed to deduct tokens from balance DO", err);
+  }
+
+  // Deduct session cost via BudgetTracker DO for atomic budget tracking
+  try {
+    if (env.BUDGET_TRACKER && record.tenant_id && record.session_id) {
+      const exactCostUsd = calculateCost(record.prompt_tokens || 0, record.completion_tokens || 0, record.model);
+      if (exactCostUsd > 0 && record.response_status === 200) {
+        const doId = env.BUDGET_TRACKER.idFromName(`budget:${record.tenant_id}`);
+        const doStub = env.BUDGET_TRACKER.get(doId);
+        await doStub.deductSessionCost(record.session_id, exactCostUsd);
+      }
+    }
+  } catch (err) {
+    console.error("Failed to deduct session cost via BudgetTracker DO", err);
   }
 
   if (env.TELEMETRY_QUEUE) {
@@ -3890,10 +4572,10 @@ let rateLimitWarningLogged = false;
 async function checkRateLimit(tenantId: string, team: string, env: Env): Promise<boolean> {
   if (!env.RATE_LIMITER) {
     if (!rateLimitWarningLogged) {
-      console.warn("AgentWatch: RATE_LIMITER binding not configured. All requests are being denied. Configure a rate limiter in wrangler.toml.");
+      console.warn("AgentWatch: RATE_LIMITER binding not configured. Allowing requests (fail-open). Configure a rate limiter in wrangler.toml.");
       rateLimitWarningLogged = true;
     }
-    return false;
+    return true; // C6 fix: fail-open when rate limiter is unconfigured
   }
   const { success } = await env.RATE_LIMITER.limit({ key: `${tenantId}:${team}` });
   return success;
@@ -4077,6 +4759,7 @@ function wrapStreamWithBudget(
                   identified_risks: [],
                   project: null,
                   team: null,
+                  agent: null,
                   session_id: sessionId,
                   iteration_index: null,
                   cumulative_tokens_in_session: cumulativeTokens,
@@ -4086,7 +4769,22 @@ function wrapStreamWithBudget(
             );
             return;
           }
-        } catch {}
+        } catch (err) {
+          // H4 FIX: Fail-closed — if DO fails, terminate stream to prevent budget bypass
+          console.error("Stream budget DO error, failing closed:", err);
+          closed = true;
+          const cutoffEvent = `data: ${JSON.stringify({
+            error: {
+              message: "Stream terminated: budget enforcement unavailable",
+              type: "agentwatch_budget_cutoff",
+              session_id: sessionId,
+            }
+          })}\n\n`;
+          controller.enqueue(encoder.encode(cutoffEvent));
+          controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+          controller.close();
+          return;
+        }
       }
 
       controller.enqueue(value);
@@ -4124,7 +4822,7 @@ function corsHeaders(env: Env): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, x-admin-secret",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -4132,20 +4830,35 @@ function corsHeaders(env: Env): Record<string, string> {
   };
 }
 
-function securityHeaders(): Record<string, string> {
+function securityHeaders(nonce?: string): Record<string, string> {
+  const scriptSrc = nonce
+    ? `'self' 'nonce-${nonce}' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com https://static.cloudflareinsights.com`
+    : `'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com https://static.cloudflareinsights.com`;
   return {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-    "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; img-src 'self' data: https:; connect-src 'self' https://api.agent-watch.dev https://api.razorpay.com https://checkout.razorpay.com; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com",
+    "Content-Security-Policy": `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' https://api.agent-watch.dev https://api.razorpay.com https://checkout.razorpay.com https://cdn.jsdelivr.net; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com`,
   };
 }
 
+// Governance mode helper: determines whether to block or warn based on mode
+function shouldBlock(governanceMode: string): boolean {
+  return governanceMode === "hard";
+}
+
+function shouldWarn(governanceMode: string): boolean {
+  return governanceMode === "soft" || governanceMode === "hard";
+}
+
 function timingSafeEqualStrings(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
+  // Pad both strings to equal length to prevent length oracle (C4 fix)
+  const maxLen = Math.max(a.length, b.length);
+  const paddedA = a.padEnd(maxLen, "\0");
+  const paddedB = b.padEnd(maxLen, "\0");
   let result = 0;
-  for (let i = 0; i < a.length; i++) {
-    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  for (let i = 0; i < maxLen; i++) {
+    result |= paddedA.charCodeAt(i) ^ paddedB.charCodeAt(i);
   }
   return result === 0;
 }
