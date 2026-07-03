@@ -633,6 +633,20 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return Response.redirect("/login?error=oauth_supabase_not_configured", 302);
     }
 
+    if (request.method === "GET" && pathname === "/v1/dashboard") {
+      return new Response(dashboardHtml, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
+      });
+    }
+
+    if (request.method === "GET" && pathname === "/demo") {
+      return new Response(demoHtml, {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, no-store, must-revalidate", ...corsHeaders(env), ...securityHeaders() },
+      });
+    }
+
     // Per-agent spend breakdown
     if (request.method === "GET" && pathname === "/v1/dashboard/agent-spend") {
       const tenantId = await authenticateTenantId(request, env);
