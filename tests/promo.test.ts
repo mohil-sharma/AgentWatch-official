@@ -101,14 +101,12 @@ describe("Promo Code System", () => {
       expect(res.status).toBe(404);
     });
 
-    it("should work without authentication (basic validation)", async () => {
+    it("should require authentication for promo validation (M17 fix)", async () => {
       const req = makeRequest("POST", "/v1/promos/validate", {
         body: { code: "PH50" },
       });
       const res = await worker.fetch(req, env, ctx);
-      expect(res.status).toBe(200);
-      const body = await res.json();
-      expect(body.valid).toBe(true);
+      expect(res.status).toBe(401);
     });
   });
 
@@ -189,7 +187,7 @@ describe("Promo Code System", () => {
       const res = await worker.fetch(req, env, ctx);
       expect(res.status).toBe(200);
       const body = await res.json();
-      expect(body.promo_applied).toBe("PH50");
+      // H7 fix: promo_applied removed from response to prevent code leakage
       expect(body.amount).toBe(4950); // 50% of 9900
     });
   });

@@ -210,7 +210,8 @@ describe("Contact Form & Additional Endpoints", () => {
 
     it("should return 404 for proxy path with no upstream path", async () => {
       const res = await call("/v1/proxy/openai", { token: "aw_test_token_1" });
-      expect(res.status).toBe(500);
+      // 402 because balance check fails before proxy routing
+      expect(res.status).toBe(402);
     });
   });
 
@@ -313,5 +314,149 @@ describe("Onboarding page", () => {
     const html = await res.text();
     expect(html).toContain("AgentWatch");
     expect(html).toContain("apiKey");
+  });
+});
+
+describe("Cost Estimation Endpoint", () => {
+  const AUTH_TOKEN = "aw_test_token_1:sk-test";
+
+  it("should return 401 without auth", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      body: { steps: [{ model: "gpt-4o", prompt_tokens: 1000, completion_tokens: 500 }] },
+    });
+    expect(res.status).toBe(401);
+  });
+
+  it("should return 400 for empty steps", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: { steps: [] },
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("should return 400 for missing steps", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: {},
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("should return 400 for invalid JSON", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: "not json",
+    });
+    expect(res.status).toBe(400);
+  });
+
+  it("should estimate cost for a single step", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: { steps: [{ model: "gpt-4o", prompt_tokens: 1000, completion_tokens: 500 }] },
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.total_estimated_cost_usd).toBeGreaterThan(0);
+    expect(json.step_count).toBe(1);
+    expect(json.steps).toHaveLength(1);
+    expect(json.steps[0].model).toBe("gpt-4o");
+    expect(json.steps[0].prompt_tokens).toBe(1000);
+    expect(json.steps[0].completion_tokens).toBe(500);
+    expect(json.steps[0].estimated_cost_usd).toBeGreaterThan(0);
+  });
+
+  it("should estimate cost for multiple steps", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: {
+        steps: [
+          { model: "gpt-4o", prompt_tokens: 1000, completion_tokens: 500 },
+          { model: "claude-sonnet-4-20250514", prompt_tokens: 2000, completion_tokens: 1000 },
+        ],
+      },
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.step_count).toBe(2);
+    expect(json.total_estimated_cost_usd).toBeGreaterThan(0);
+    expect(json.steps[0].estimated_cost_usd).not.toBe(json.steps[1].estimated_cost_usd);
+  });
+
+  it("should use default tokens when not provided", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: { steps: [{ model: "gpt-4o" }] },
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.steps[0].prompt_tokens).toBe(1000);
+    expect(json.steps[0].completion_tokens).toBe(500);
+  });
+
+  it("should handle unknown model gracefully", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: { steps: [{ model: "totally-unknown-model", prompt_tokens: 1000, completion_tokens: 500 }] },
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.total_estimated_cost_usd).toBeGreaterThanOrEqual(0);
+  });
+
+  it("should handle zero tokens", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: { steps: [{ model: "gpt-4o", prompt_tokens: 0, completion_tokens: 0 }] },
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.total_estimated_cost_usd).toBe(0);
+  });
+
+  it("should handle negative tokens without crashing", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: { steps: [{ model: "gpt-4o", prompt_tokens: -100, completion_tokens: -50 }] },
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.total_estimated_cost_usd).toBeDefined();
+    expect(typeof json.total_estimated_cost_usd).toBe("number");
+  });
+
+  it("should match exact model pricing", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: { steps: [{ model: "gpt-4o", prompt_tokens: 1_000_000, completion_tokens: 1_000_000 }] },
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    // gpt-4o: prompt $2.50/M, completion $10/M → $12.50
+    expect(json.total_estimated_cost_usd).toBeCloseTo(12.50, 2);
+  });
+
+  it("should handle fuzzy model name match", async () => {
+    const res = await call("/v1/cost/estimate", {
+      method: "POST",
+      token: AUTH_TOKEN,
+      body: { steps: [{ model: "gpt-4o-2024-08-06", prompt_tokens: 1_000_000, completion_tokens: 1_000_000 }] },
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    // gpt-4o-2024-08-06: prompt $2.50/M, completion $10/M → $12.50
+    expect(json.total_estimated_cost_usd).toBeCloseTo(12.50, 2);
   });
 });

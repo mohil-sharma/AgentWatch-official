@@ -121,4 +121,38 @@ describe("Budget Enforcement", () => {
       expect(res.status).toBe(400);
     });
   });
+
+  describe("C1: DO failure fail-closed", () => {
+    it("should block request when BudgetTracker DO fails (fail-closed)", async () => {
+      // Seed balance to pass the balance check
+      await env.KV.put("tenant:balance_ok:tenant_a", "true");
+
+      // Make all BudgetTracker DO calls fail
+      const { BUDGET_TRACKER } = env;
+      vi.spyOn(BUDGET_TRACKER, "get").mockReturnValue({
+        incrementTokensAndUsd: vi.fn().mockRejectedValue(new Error("DO timeout")),
+        checkSessionBudget: vi.fn().mockRejectedValue(new Error("DO timeout")),
+        deductSessionCost: vi.fn().mockRejectedValue(new Error("DO timeout")),
+        setSessionBudget: vi.fn().mockRejectedValue(new Error("DO timeout")),
+        incrementMonthlyRequests: vi.fn().mockRejectedValue(new Error("DO timeout")),
+        trackSessionState: vi.fn().mockRejectedValue(new Error("DO timeout")),
+        getPromoCount: vi.fn().mockRejectedValue(new Error("DO timeout")),
+        redeemPromo: vi.fn().mockRejectedValue(new Error("DO timeout")),
+      });
+
+      const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
+        token: "aw_test_token_1:sk-test",
+        headers: {
+          "x-agentwatch-session-id": "test-session",
+          "x-agentwatch-budget-usd": "1.00",
+          "Content-Type": "application/json",
+        },
+        body: { model: "gpt-4", messages: [{ role: "user", content: "test" }] },
+      });
+      const res = await worker.fetch(req, env, ctx);
+      // C1 fix: fail-closed — request blocked because DO is unavailable
+      // Either 429 (monthly limit exceeded) or 402 (budget enforcement unavailable)
+      expect([402, 429]).toContain(res.status);
+    });
+  });
 });

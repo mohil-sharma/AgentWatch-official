@@ -8,8 +8,18 @@ export class TenantBalance extends DurableObject<Env> {
       current += amountUsd;
       await this.ctx.storage.put("balance_usd", current);
       
+      // M1 FIX: Best-effort KV sync with retry
       if (current > 0) {
-        await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "true");
+        try {
+          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "true");
+        } catch (err) {
+          console.error("Balance KV sync failed (retrying)", err);
+          try {
+            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "true");
+          } catch (retryErr) {
+            console.error("Balance KV sync failed permanently", retryErr);
+          }
+        }
       }
       return current;
     });
@@ -19,9 +29,17 @@ export class TenantBalance extends DurableObject<Env> {
     return this.ctx.blockConcurrencyWhile(async () => {
       let current: number = (await this.ctx.storage.get("balance_usd")) || 0;
 
-      // Refuse deduction if balance is insufficient
       if (current < costUsd) {
-        await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+        try {
+          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+        } catch (err) {
+          console.error("Balance KV sync failed (retrying)", err);
+          try {
+            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+          } catch (retryErr) {
+            console.error("Balance KV sync failed permanently", retryErr);
+          }
+        }
         return current;
       }
 
@@ -30,7 +48,16 @@ export class TenantBalance extends DurableObject<Env> {
       await this.ctx.storage.put("balance_usd", current);
 
       if (current <= 0) {
-        await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+        try {
+          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+        } catch (err) {
+          console.error("Balance KV sync failed (retrying)", err);
+          try {
+            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+          } catch (retryErr) {
+            console.error("Balance KV sync failed permanently", retryErr);
+          }
+        }
       }
       return current;
     });

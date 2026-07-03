@@ -57,4 +57,48 @@ describe("Error Handling and Resilience", () => {
       expect(res.status).toBe(200);
     });
   });
+
+  describe("M9: Governance mode cannot be downgraded", () => {
+    it("should not allow client to downgrade governance from hard to observe", async () => {
+      // Seed tenant settings with governance_mode = "hard"
+      await env.KV.put("tenant:settings:tenant_a", JSON.stringify({ governance_mode: "hard" }));
+      await env.KV.put("tenant:balance_ok:tenant_a", "true");
+
+      // Client tries to downgrade to "observe" via header
+      // The governance mode should remain "hard" — we test by checking that
+      // a request that would be blocked in hard mode IS blocked even with observe header
+      const req = makeRequest("POST", "/v1/proxy/openai/v1/chat/completions", {
+        token: "aw_test_token_1:sk-test",
+        headers: {
+          "x-agentwatch-governance-mode": "observe",
+          "x-agentwatch-session-id": "test-gov-session",
+          "x-agentwatch-budget-usd": "0.00001",
+          "Content-Type": "application/json",
+        },
+        body: { model: "gpt-4", messages: [{ role: "user", content: "test" }] },
+      });
+
+      // Mock Supabase to return success for RPC calls
+      vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
+        const urlStr = typeof url === "string" ? url : (url as Request).url || url.toString();
+        if (urlStr.includes("supabase.co")) {
+          return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        if (urlStr.includes("openai.com")) {
+          return new Response(JSON.stringify({
+            choices: [{ message: { content: "ok" } }],
+            usage: { prompt_tokens: 100, completion_tokens: 100 },
+          }), { status: 200, headers: { "content-type": "application/json" } });
+        }
+        return new Response("ok", { status: 200 });
+      });
+
+      const res = await worker.fetch(req, env, ctx);
+      // In hard mode, budget enforcement blocks. In observe mode, it would pass.
+      // If governance downgrade was blocked, this should be 402 (hard mode).
+      // If downgrade succeeded, this would be 200 (observe mode).
+      // We expect 402 because the header should NOT downgrade from hard.
+      expect(res.status).toBe(402);
+    });
+  });
 });

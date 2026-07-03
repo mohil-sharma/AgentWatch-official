@@ -6,6 +6,10 @@
 
 import { escapeHtml } from "./utils";
 
+declare class DOMParser {
+  parseFromString(string: string, mimeType: string): any;
+}
+
 export interface SamlConfig {
   tenant_id: string;
   idp_entity_id: string;
@@ -58,57 +62,118 @@ export function parseSamlResponse(
       return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Missing SAML Assertion" };
     }
 
-    // Verify XML signature
+    // Verify XML signature with algorithm restrictions (C5 fix)
+    let signedXmlContent: string | null = null;
     try {
       const sig = new SignedXml();
-      sig.loadSignature(xml);
+      (sig as any).loadSignature(xml, {
+        allowedAlgorithms: [
+          "http://www.w3.org/2001/04/xmlenc#rsa-sha256",
+          "http://www.w3.org/2001/04/xmlenc#rsa-sha384",
+          "http://www.w3.org/2001/04/xmlenc#rsa-sha512",
+          "http://www.w3.org/2000/09/xmldsig#rsa-sha256",
+          "http://www.w3.org/2000/09/xmldsig#rsa-sha384",
+          "http://www.w3.org/2000/09/xmldsig#rsa-sha512",
+        ],
+      });
       const cert = "-----BEGIN CERTIFICATE-----\n" + idpCertificate + "\n-----END CERTIFICATE-----";
       const valid = sig.checkSignature(cert);
       if (!valid) {
         return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Invalid SAML signature" };
       }
+      // Get the signed XML content for safe extraction (C2 fix)
+      signedXmlContent = sig.getSignedXml();
     } catch (sigErr) {
       return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Signature verification failed: " + (sigErr instanceof Error ? sigErr.message : String(sigErr)) };
     }
 
-    // Extract NameID
-    const nameIdMatch = xml.match(/<saml:NameID[^>]*>([^<]+)<\/saml:NameID>/)
-      || xml.match(/<NameID[^>]*>([^<]+)<\/NameID>/);
-    const subject = nameIdMatch ? nameIdMatch[1] : null;
+    // Extract NameID from the SIGNED XML to prevent XML Signature Wrapping (C2 fix)
+    const sourceXml = signedXmlContent || xml;
+    let subject: string | null = null;
+    let sessionIndex: string | null = null;
+    let inResponseTo: string | null = null;
+
+    // Use DOMParser for safe extraction from signed XML (H4 fix)
+    try {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(sourceXml, "application/xml");
+      const parserError = doc.querySelector("parsererror");
+      if (!parserError) {
+        const nameIdEl = doc.getElementsByTagName("saml:NameID")[0]
+          || doc.getElementsByTagName("NameID")[0];
+        subject = nameIdEl?.textContent || null;
+
+        const assertionEl = doc.getElementsByTagName("saml:Assertion")[0]
+          || doc.getElementsByTagName("Assertion")[0];
+        if (assertionEl) {
+          sessionIndex = assertionEl.getAttribute("SessionIndex");
+          inResponseTo = assertionEl.getAttribute("InResponseTo");
+        }
+
+        // Check AuthnRequest InResponseTo at root level
+        if (!inResponseTo) {
+          const rootEl = doc.documentElement;
+          inResponseTo = rootEl?.getAttribute("InResponseTo") || null;
+        }
+
+        // Time constraints via DOM
+        const conditionsEl = doc.getElementsByTagName("saml:Conditions")[0]
+          || doc.getElementsByTagName("Conditions")[0];
+        if (conditionsEl) {
+          const notOnOrAfter = conditionsEl.getAttribute("NotOnOrAfter");
+          if (notOnOrAfter && new Date(notOnOrAfter) < new Date()) {
+            return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "SAML Assertion expired" };
+          }
+          const notBefore = conditionsEl.getAttribute("NotBefore");
+          if (notBefore && new Date(notBefore) > new Date()) {
+            return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "SAML Assertion not yet valid" };
+          }
+        }
+      }
+    } catch {
+      // DOMParser failed — fall through to regex fallback
+    }
+
+    // Regex fallback if DOMParser extraction failed
+    if (!subject) {
+      const nameIdMatch = sourceXml.match(/<saml:NameID[^>]*>([^<]+)<\/saml:NameID>/)
+        || sourceXml.match(/<NameID[^>]*>([^<]+)<\/NameID>/);
+      subject = nameIdMatch ? nameIdMatch[1] : null;
+    }
+    if (!sessionIndex) {
+      const sessionMatch = sourceXml.match(/SessionIndex="([^"]+)"/);
+      sessionIndex = sessionMatch ? sessionMatch[1] : null;
+    }
+    if (!inResponseTo) {
+      const inResponseToMatch = sourceXml.match(/InResponseTo="([^"]+)"/);
+      inResponseTo = inResponseToMatch ? inResponseToMatch[1] : null;
+    }
+
+    // Regex fallback for time constraints if DOMParser didn't handle them
+    if (!sourceXml.includes("NotOnOrAfter") || !subject) {
+      const notOnOrAfterMatch = sourceXml.match(/NotOnOrAfter="([^"]+)"/);
+      if (notOnOrAfterMatch) {
+        const expiry = new Date(notOnOrAfterMatch[1]);
+        if (expiry < new Date()) {
+          return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "SAML Assertion expired" };
+        }
+      }
+      const notBeforeMatch = sourceXml.match(/NotBefore="([^"]+)"/);
+      if (notBeforeMatch) {
+        const notBefore = new Date(notBeforeMatch[1]);
+        if (notBefore > new Date()) {
+          return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "SAML Assertion not yet valid" };
+        }
+      }
+    }
 
     if (!subject) {
       return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "Missing NameID in SAML Response" };
     }
 
-    // Extract SessionIndex
-    const sessionMatch = xml.match(/SessionIndex="([^"]+)"/);
-    const sessionIndex = sessionMatch ? sessionMatch[1] : null;
-
-    // Extract InResponseTo
-    const inResponseToMatch = xml.match(/InResponseTo="([^"]+)"/);
-    const inResponseTo = inResponseToMatch ? inResponseToMatch[1] : null;
-
     // Validate InResponseTo matches expected request ID (replay protection)
     if (expectedRequestId && inResponseTo !== expectedRequestId) {
       return { success: false, subject: null, sessionIndex: null, inResponseTo, error: "InResponseTo does not match expected RequestId" };
-    }
-
-    // Validate NotOnOrAfter
-    const notOnOrAfterMatch = xml.match(/NotOnOrAfter="([^"]+)"/);
-    if (notOnOrAfterMatch) {
-      const expiry = new Date(notOnOrAfterMatch[1]);
-      if (expiry < new Date()) {
-        return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "SAML Assertion expired" };
-      }
-    }
-
-    // Validate NotBefore
-    const notBeforeMatch = xml.match(/NotBefore="([^"]+)"/);
-    if (notBeforeMatch) {
-      const notBefore = new Date(notBeforeMatch[1]);
-      if (notBefore > new Date()) {
-        return { success: false, subject: null, sessionIndex: null, inResponseTo: null, error: "SAML Assertion not yet valid" };
-      }
     }
 
     return { success: true, subject, sessionIndex, inResponseTo, error: null };

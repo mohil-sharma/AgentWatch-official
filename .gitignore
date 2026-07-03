@@ -34,3 +34,18 @@ demo.html.bak
 src/index.ts.orig
 tail.json
 SECRETS.md
+# Agent scratch files
+.claude/
+.mimocode/
+SESSION_SUMMARY.md
+mimo_headers.txt
+mimo_request.txt
+mock_server.cjs
+mock_server.js
+projects/
+proxy.cjs
+proxy_headers.txt
+response.txt
+theme-preview.html
+website/test_render.cjs
+website/test_render_prod.cjs

@@ -13,10 +13,16 @@ create table if not exists sla_records (
 
 alter table sla_records enable row level security;
 
-create policy "service_role only" on sla_records
-  for all
-  using (auth.role() = 'service_role')
-  with check (auth.role() = 'service_role');
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE policyname = 'service_role only' AND tablename = 'sla_records'
+  ) THEN
+    CREATE POLICY "service_role only" ON sla_records
+      FOR ALL
+      USING (auth.role() = 'service_role')
+      WITH CHECK (auth.role() = 'service_role');
+  END IF;
+END $$;
 
 create index if not exists idx_sla_records_tenant_created on sla_records (tenant_id, created_at desc);
 

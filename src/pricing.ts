@@ -4922,6 +4922,18 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
+  "mimo-v2.5-pro": {
+    "prompt": 0,
+    "completion": 0,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "mimo-v2.5": {
+    "prompt": 0,
+    "completion": 0,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
   "default": {
     "prompt": 0.5,
     "completion": 1.5,

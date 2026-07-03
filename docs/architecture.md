@@ -35,11 +35,11 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 │  └─────────────────────────────────────────────────────┘    │
 │                                                             │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐       │
-│  │  Cloudflare   │  │  Durable     │  │  Cloudflare  │      │
-│  │  KV           │  │  Objects     │  │  Queues      │      │
-│  │  (session     │  │  (atomic     │  │  (telemetry  │      │
-│  │   state,      │  │   counters,  │  │   buffer)    │      │
-│  │   caching)    │  │   budget)    │  │              │      │
+│  │  Cloudflare  │  │  Durable     │  │  Cloudflare  │       │
+│  │  KV          │  │  Objects     │  │  Queues      │       │
+│  │  (session    │  │  (atomic     │  │  (telemetry  │       │
+│  │   state,     │  │   counters,  │  │   buffer)    │       │
+│  │   caching)   │  │   budget)    │  │              │       │
 │  └──────────────┘  └──────────────┘  └──────────────┘       │
 └─────────────────────────────────────────────────────────────┘
                             │

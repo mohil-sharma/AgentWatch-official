@@ -21,9 +21,15 @@ CREATE INDEX IF NOT EXISTS idx_tenant_rules_lookup
 
 ALTER TABLE public.tenant_rules ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY service_role_only ON public.tenant_rules
-  FOR ALL USING (auth.role() = 'service_role')
-  WITH CHECK (auth.role() = 'service_role');
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE policyname = 'service_role_only' AND tablename = 'tenant_rules'
+  ) THEN
+    CREATE POLICY service_role_only ON public.tenant_rules
+      FOR ALL USING (auth.role() = 'service_role')
+      WITH CHECK (auth.role() = 'service_role');
+  END IF;
+END $$;
 
 COMMENT ON TABLE public.tenant_rules IS
   'Per-tenant custom anomaly/policy rules. Condition is JSONB with fields: model, model_pattern, provider, team, project, prompt_tokens_min/max, completion_tokens_min/max, total_tokens_min/max, hour_min/hour_max, day_of_week. Actions: allow, block, throttle, alert, tag.';

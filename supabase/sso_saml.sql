@@ -21,9 +21,15 @@ COMMENT ON TABLE public.tenant_saml_config IS
 
 ALTER TABLE public.tenant_saml_config ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY service_role_only ON public.tenant_saml_config
-  FOR ALL USING (auth.role() = 'service_role')
-  WITH CHECK (auth.role() = 'service_role');
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE policyname = 'service_role_only' AND tablename = 'tenant_saml_config'
+  ) THEN
+    CREATE POLICY service_role_only ON public.tenant_saml_config
+      FOR ALL USING (auth.role() = 'service_role')
+      WITH CHECK (auth.role() = 'service_role');
+  END IF;
+END $$;
 
 -- Auth event audit log
 CREATE TABLE IF NOT EXISTS public.auth_events (
@@ -42,9 +48,15 @@ CREATE INDEX IF NOT EXISTS idx_auth_events_lookup
 
 ALTER TABLE public.auth_events ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY service_role_only ON public.auth_events
-  FOR ALL USING (auth.role() = 'service_role')
-  WITH CHECK (auth.role() = 'service_role');
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE policyname = 'service_role_only' AND tablename = 'auth_events'
+  ) THEN
+    CREATE POLICY service_role_only ON public.auth_events
+      FOR ALL USING (auth.role() = 'service_role')
+      WITH CHECK (auth.role() = 'service_role');
+  END IF;
+END $$;
 
 COMMENT ON TABLE public.auth_events IS
   'SSO/SAML authentication event audit log. Tracks all auth attempts for compliance.';

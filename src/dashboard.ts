@@ -59,7 +59,20 @@ export const dashboardHtml = `<!DOCTYPE html>
         .anomaly-card:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
         .anomaly-runaway { border-left: 3px solid var(--red); box-shadow: -4px 0 15px rgba(248,81,73,0.1); }
         .anomaly-warning { border-left: 3px solid var(--amber); box-shadow: -4px 0 15px rgba(210,153,34,0.1); }
-        .chart-container { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; backdrop-filter: blur(12px); box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        .chart-container { 
+            background: var(--surface); 
+            border: 1px solid var(--border); 
+            border-radius: 12px; 
+            padding: 20px; 
+            backdrop-filter: blur(12px); 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+        }
+        .chart-container:hover {
+            border-color: rgba(255,255,255,0.12);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            transform: translateY(-2px);
+        }
         .bar-chart-bar { transition: height 0.8s cubic-bezier(0.16,1,0.3,1), opacity 0.3s; }
         .bar-chart-bar:hover { opacity: 0.8; }
         .loading { opacity: 0.5; pointer-events: none; transition: opacity 0.3s; }
@@ -70,6 +83,11 @@ export const dashboardHtml = `<!DOCTYPE html>
         @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(63, 185, 80, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0); } }
         .fade-in { animation: fadeInUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
         .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulseGlow 2s infinite; }
+        @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+        .skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, rgba(255,255,255,0.04) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 6px; }
+        .skeleton-text { height: 14px; width: 80px; }
+        .skeleton-number { height: 28px; width: 60px; }
+        .skeleton-bar { height: 200px; width: 100%; }
         
         body.pro-theme {
             --accent: #D29922; /* Premium Gold */
@@ -122,9 +140,28 @@ export const dashboardHtml = `<!DOCTYPE html>
         }
         .pro-badge { display: none; }
         body:not(.pro-theme) .pro-feature { display: none !important; }
+
+        /* Toast Notifications */
+        .toast-container { position: fixed; bottom: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+        .toast { pointer-events: auto; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; backdrop-filter: blur(12px); border: 1px solid; animation: toastIn 0.3s cubic-bezier(0.16,1,0.3,1); max-width: 360px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
+        .toast.success { background: rgba(63,185,80,0.12); border-color: rgba(63,185,80,0.25); color: var(--green); }
+        .toast.error { background: rgba(248,81,73,0.12); border-color: rgba(248,81,73,0.25); color: var(--red); }
+        .toast.warning { background: rgba(210,153,34,0.12); border-color: rgba(210,153,34,0.25); color: var(--amber); }
+        .toast.info { background: rgba(88,166,255,0.12); border-color: rgba(88,166,255,0.25); color: var(--accent); }
+        .toast.exit { animation: toastOut 0.3s ease-in forwards; }
+        @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes toastOut { to { opacity: 0; transform: translateX(20px); } }
+
+        /* Unsaved changes indicator */
+        .unsaved-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; animation: pulseGlow 2s infinite; }
+
+        /* Confirmation modal */
+        .confirm-overlay { position: fixed; inset: 0; z-index: 9998; background: rgba(5,7,10,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; animation: fadeInUp 0.2s ease; }
+        .confirm-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 28px; max-width: 400px; width: 90%; box-shadow: 0 24px 64px rgba(0,0,0,0.5); }
     </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row text-[13px] bg-[var(--bg)]">
+    <div id="toastContainer" class="toast-container"></div>
     <!-- Sidebar -->
     <aside class="w-full md:w-64 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-[var(--border)] relative md:sticky top-0 md:h-screen h-auto z-40" style="background:var(--surface);">
         <div class="h-14 flex items-center justify-between px-4 border-b border-[var(--border)]">
@@ -184,8 +221,15 @@ export const dashboardHtml = `<!DOCTYPE html>
         <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--border)] sticky top-0 z-50" style="background:rgba(8,10,18,0.95);backdrop-filter:blur(12px);">
             <div class="flex items-center gap-3">
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD / <span id="currentSectionTitle">SESSIONS</span></span>
+                <span id="govModeIndicator" class="text-[10px] font-mono px-2 py-0.5 rounded hidden" style="border:1px solid;"></span>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
+                <div id="refreshCountdown" class="hidden sm:flex items-center gap-1.5">
+                    <div class="pulse-dot" style="width:6px;height:6px;"></div>
+                    <span class="text-[10px] font-mono" style="color:var(--text-muted);">Live</span>
+                    <span id="countdownTimer" class="text-[10px] font-mono" style="color:var(--text-muted);">30s</span>
+                </div>
+                <span id="unsavedDot" class="unsaved-dot" style="display:none;" title="Unsaved changes"></span>
                 <span id="lastUpdated" class="hidden sm:inline text-[11px] font-mono" style="color:var(--text-muted);"></span>
                 <span id="keyDisplay" class="hidden sm:inline text-[11px] font-mono px-2 py-1 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-muted);"></span>
                 <button id="logoutBtn" onclick="logout()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.2);color:var(--red);cursor:pointer;">Sign Out</button>
@@ -197,20 +241,36 @@ export const dashboardHtml = `<!DOCTYPE html>
             <!-- Summary Stats -->
             <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 fade-in">
                 <div class="stat-card">
-                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Spend</div>
-                    <div class="text-2xl font-bold" style="color:var(--text);" id="statCost">--</div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2 stat-label" style="color:var(--text-muted);">Total Spend</div>
+                    <div class="flex items-end justify-between gap-2">
+                        <div class="text-2xl font-bold stat-value" style="color:var(--text);" id="statCost">--</div>
+                        <div id="sparkCost" class="opacity-60"></div>
+                    </div>
+                    <div id="trendCost" class="text-[10px] font-mono mt-1" style="color:var(--text-muted);"></div>
                 </div>
                 <div class="stat-card">
-                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests</div>
-                    <div class="text-2xl font-bold" style="color:var(--text);" id="statRequests">--</div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2 stat-label" style="color:var(--text-muted);">Requests</div>
+                    <div class="flex items-end justify-between gap-2">
+                        <div class="text-2xl font-bold stat-value" style="color:var(--text);" id="statRequests">--</div>
+                        <div id="sparkRequests" class="opacity-60"></div>
+                    </div>
+                    <div id="trendRequests" class="text-[10px] font-mono mt-1" style="color:var(--text-muted);"></div>
                 </div>
                 <div class="stat-card">
-                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Sessions</div>
-                    <div class="text-2xl font-bold" style="color:var(--text);" id="statSessions">--</div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2 stat-label" style="color:var(--text-muted);">Sessions</div>
+                    <div class="flex items-end justify-between gap-2">
+                        <div class="text-2xl font-bold stat-value" style="color:var(--text);" id="statSessions">--</div>
+                        <div id="sparkSessions" class="opacity-60"></div>
+                    </div>
+                    <div id="trendSessions" class="text-[10px] font-mono mt-1" style="color:var(--text-muted);"></div>
                 </div>
                 <div class="stat-card">
-                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Error Rate</div>
-                    <div class="text-2xl font-bold" style="color:var(--text);" id="statErrors">--</div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2 stat-label" style="color:var(--text-muted);">Error Rate</div>
+                    <div class="flex items-end justify-between gap-2">
+                        <div class="text-2xl font-bold stat-value" style="color:var(--text);" id="statErrors">--</div>
+                        <div id="sparkErrors" class="opacity-60"></div>
+                    </div>
+                    <div id="trendErrors" class="text-[10px] font-mono mt-1" style="color:var(--text-muted);"></div>
                 </div>
             </div>
 
@@ -237,6 +297,20 @@ export const dashboardHtml = `<!DOCTYPE html>
                         <tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">Loading...</td></tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Governance Timeline -->
+            <div class="chart-container overflow-x-auto mt-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="text-sm font-semibold">Governance Timeline</div>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="timelineSessionId" placeholder="Session ID" class="bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-1.5 text-[11px] font-mono focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);width:200px;">
+                        <button onclick="loadTimeline()" class="px-3 py-1.5 rounded text-[11px] font-semibold" style="background:var(--accent);color:#080A12;">Load Timeline</button>
+                    </div>
+                </div>
+                <div id="timelineContent" class="text-[13px]" style="color:var(--text-dim);">
+                    <p>Enter a session ID above to see the governance timeline — what was allowed, warned, and blocked.</p>
+                </div>
             </div>
         </div>
 
@@ -436,6 +510,29 @@ export const dashboardHtml = `<!DOCTYPE html>
                     </tbody>
                 </table>
             </div>
+
+            <div class="flex justify-between items-center mb-4 mt-8">
+                <div class="text-sm font-semibold">Agent Budgets ✦</div>
+                <button onclick="document.getElementById('agentBudgetModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">+ Set Agent Budget</button>
+            </div>
+            <div class="chart-container overflow-x-auto">
+                <table class="data-table" id="agentBudgetsTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable('agentBudgetsTable',0)">Team</th>
+                            <th onclick="sortTable('agentBudgetsTable',1)">Agent</th>
+                            <th onclick="sortTable('agentBudgetsTable',2,'num')">Budget (USD)</th>
+                            <th onclick="sortTable('agentBudgetsTable',3,'num')">Current Spend</th>
+                            <th onclick="sortTable('agentBudgetsTable',4,'num')">% Used</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="agentBudgetsBody">
+                        <tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">No agent budgets configured</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
 
 
@@ -624,33 +721,78 @@ export const dashboardHtml = `<!DOCTYPE html>
             <div id="advancedPaywall" class="absolute inset-0 z-10 hidden flex flex-col items-center justify-center" style="background:rgba(8,10,18,0.7);backdrop-filter:blur(8px);">
                 <div class="text-center p-8 max-w-md">
                     <h3 class="text-2xl font-bold mb-3" style="color:var(--accent);">Upgrade to Pro</h3>
-                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Unlock deep insights into your agent's cost by model, latency tracking, and prompt vs completion token efficiency.</p>
+                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Unlock deep insights into your agent's cost by model, latency tracking, governance actions, and token efficiency.</p>
                     <a href="/#pricing" class="px-6 py-3 rounded-lg text-sm font-bold shadow-lg" style="background:var(--accent);color:#080A12;text-decoration:none;">View Plans</a>
                 </div>
             </div>
             
             <div class="flex justify-between items-center mb-6">
                 <div class="text-sm font-semibold">Advanced Analytics ✦</div>
+                <div class="flex gap-2">
+                    <button onclick="loadAnalyticsForDays(7)" class="px-3 py-1.5 rounded text-[11px] font-semibold analytics-range-btn" data-days="7" style="background:var(--accent);color:#080A12;">7D</button>
+                    <button onclick="loadAnalyticsForDays(14)" class="px-3 py-1.5 rounded text-[11px] font-semibold analytics-range-btn" data-days="14" style="background:rgba(255,255,255,0.05);color:var(--text-dim);border:1px solid var(--border);">14D</button>
+                    <button onclick="loadAnalyticsForDays(30)" class="px-3 py-1.5 rounded text-[11px] font-semibold analytics-range-btn" data-days="30" style="background:rgba(255,255,255,0.05);color:var(--text-dim);border:1px solid var(--border);">30D</button>
+                </div>
             </div>
-            
+
+            <!-- Governance Actions Summary -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4" id="govCardsRow">
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests Allowed</div>
+                    <div class="text-2xl font-bold stat-value" id="govAllowed" style="color:var(--accent);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests Warned</div>
+                    <div class="text-2xl font-bold stat-value" id="govWarned" style="color:var(--accent);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests Blocked</div>
+                    <div class="text-2xl font-bold stat-value" id="govBlocked" style="color:var(--accent);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Cost per Session</div>
+                    <div class="text-2xl font-bold stat-value" id="costPerSession" style="color:var(--accent);">-</div>
+                </div>
+            </div>
+
+            <!-- Charts Row 1 -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div class="chart-container">
                     <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Daily Request Traffic</h3>
-                    <div style="height:200px;"><canvas id="chartTraffic"></canvas></div>
+                    <div style="height:220px;"><canvas id="chartTraffic"></canvas></div>
                 </div>
                 <div class="chart-container">
                     <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Cost by Model (USD)</h3>
-                    <div style="height:200px;"><canvas id="chartCostByModel"></canvas></div>
+                    <div style="height:220px;"><canvas id="chartCostByModel"></canvas></div>
                 </div>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Charts Row 2 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div class="chart-container">
                     <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Avg Latency by Provider (ms)</h3>
-                    <div style="height:200px;"><canvas id="chartLatency"></canvas></div>
+                    <div style="height:220px;"><canvas id="chartLatency"></canvas></div>
                 </div>
                 <div class="chart-container">
                     <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Token Efficiency</h3>
-                    <div style="height:200px;"><canvas id="chartTokens"></canvas></div>
+                    <div style="height:220px;"><canvas id="chartTokens"></canvas></div>
+                </div>
+            </div>
+            <!-- Charts Row 3 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Governance Actions</h3>
+                    <div style="height:220px;"><canvas id="chartGovernance"></canvas></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Cost by Team (USD)</h3>
+                    <div style="height:220px;"><canvas id="chartCostByTeam"></canvas></div>
+                </div>
+            </div>
+            <!-- Enterprise-only: Cost by Agent -->
+            <div class="grid grid-cols-1 gap-4 mt-4" id="chartCostByAgentContainer" style="display:none;">
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Cost by Agent (USD)</h3>
+                    <div style="height:220px;"><canvas id="chartCostByAgent"></canvas></div>
                 </div>
             </div>
         </div>
@@ -748,6 +890,61 @@ export const dashboardHtml = `<!DOCTYPE html>
                     </div>
                 </div>
 
+                <!-- Security & Governance -->
+                <div class="chart-container relative overflow-hidden">
+                    <h3 class="text-base font-bold mb-2">Security & Governance</h3>
+                    <p class="text-[13px] text-[var(--text-dim)] mb-4">Configure how AgentWatch handles policy violations. Start with Soft mode to see warnings before enabling blocking.</p>
+                    
+                    <div class="mb-4">
+                        <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-2">Governance Mode</label>
+                        <div class="flex flex-col gap-2">
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-[var(--surface-2)]">
+                                <input type="radio" name="governanceMode" value="observe" class="w-4 h-4 accent-[var(--accent)]">
+                                <div>
+                                    <span class="text-sm font-medium">Observe</span>
+                                    <p class="text-xs text-[var(--text-muted)]">Log everything, block nothing. See what would be blocked.</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-[var(--surface-2)]" style="background:rgba(255,255,255,0.02);">
+                                <input type="radio" name="governanceMode" value="soft" checked class="w-4 h-4 accent-[var(--accent)]">
+                                <div>
+                                    <span class="text-sm font-medium">Soft <span class="text-[10px] px-1 py-0.5 rounded" style="background:rgba(52,211,153,0.15);color:var(--green);">DEFAULT</span></span>
+                                    <p class="text-xs text-[var(--text-muted)]">Warn agent via context + alert human. Nothing blocked until you enable Hard.</p>
+                                </div>
+                            </label>
+                            <label class="flex items-center gap-3 cursor-pointer p-2 rounded hover:bg-[var(--surface-2)]">
+                                <input type="radio" name="governanceMode" value="hard" class="w-4 h-4 accent-[var(--accent)]">
+                                <div>
+                                    <span class="text-sm font-medium">Hard</span>
+                                    <p class="text-xs text-[var(--text-muted)]">Block requests that exceed policies. Use after validating detection accuracy.</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" id="blockOnPii" class="w-4 h-4 accent-[var(--accent)]">
+                            <div>
+                                <span class="text-sm font-medium">Block on PII Detection</span>
+                                <p class="text-xs text-[var(--text-muted)] mt-0.5">Reject requests containing emails, SSNs, credit cards, API keys. Only active in Hard mode.</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Loop Detection Action</label>
+                        <select id="loopDetectionAction" class="w-full md:w-1/2 bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                            <option value="block">Block (reject request with 429)</option>
+                            <option value="alert">Alert Only (log and continue)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="saveSettings('security', this)" class="px-4 py-2 rounded text-sm font-semibold transition-all" style="background:var(--accent);color:#080A12;">Save Security Settings</button>
+                    </div>
+                </div>
+
                 <!-- Danger Zone -->
                 <div class="chart-container relative overflow-hidden border-red-900/30">
                     <h3 class="text-base font-bold mb-2" style="color:var(--red);">Danger Zone</h3>
@@ -834,6 +1031,39 @@ export const dashboardHtml = `<!DOCTYPE html>
             </div>
         </div>
     </div>
+
+    <!-- Agent Budget Modal -->
+    <div id="agentBudgetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center" style="background:rgba(8,10,18,0.8);backdrop-filter:blur(4px);">
+        <div class="stat-card w-full max-w-md">
+            <h3 class="text-lg font-bold mb-4">Set Agent Budget</h3>
+            <div class="mb-4">
+                <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Team</label>
+                <select id="abTeamName" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
+                    <option value="" disabled selected>Select a team...</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Agent Name</label>
+                <input type="text" id="abAgentName" placeholder="e.g., code-assistant" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
+            </div>
+            <div class="mb-4">
+                <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Monthly Budget (USD)</label>
+                <input type="number" id="abMonthlyUsd" placeholder="50.00" step="0.01" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
+            </div>
+            <div class="mb-4">
+                <label class="block text-[12px] font-mono text-[var(--text-muted)] mb-1">Alert Threshold (%)</label>
+                <input type="number" id="abAlertPct" placeholder="80" value="80" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]">
+            </div>
+            <div class="mb-6 flex items-center gap-2">
+                <input type="checkbox" id="abHardStop" class="rounded bg-[var(--surface-2)] border border-[var(--border)]">
+                <label for="abHardStop" class="text-[12px] font-mono text-[var(--text-muted)]">Enable Hard Stop (Enforce limit at edge)</label>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button onclick="document.getElementById('agentBudgetModal').classList.add('hidden')" class="px-4 py-2 rounded text-sm text-[var(--text-dim)] hover:text-[var(--text)]">Cancel</button>
+                <button onclick="saveAgentBudget()" class="px-4 py-2 rounded text-sm font-semibold" style="background:var(--accent);color:#080A12;">Save Budget</button>
+            </div>
+        </div>
+    </div>
     
     <!-- Token Display Modal -->
     <div id="tokenModal" class="hidden fixed inset-0 z-50 flex items-center justify-center" style="background:rgba(8,10,18,0.8);backdrop-filter:blur(4px);">
@@ -862,6 +1092,60 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
     let sessionsData = [];
     let AUTH_KEY = localStorage.getItem('agentwatch_key') || '';
+
+    // Toast notification system
+    function showToast(message, type, duration) {
+        type = type || 'info'; duration = duration || 4000;
+        var container = document.getElementById('toastContainer');
+        if (!container) return;
+        var toast = document.createElement('div'); toast.className = 'toast ' + type;
+        var icons = { success: '✓', error: '✗', warning: '⚠', info: 'ℹ' };
+        toast.innerHTML = '<span style="font-size:15px;">' + (icons[type] || '') + '</span><span>' + esc(message) + '</span>';
+        container.appendChild(toast);
+        setTimeout(function() { toast.classList.add('exit'); setTimeout(function() { toast.remove(); }, 300); }, duration);
+    }
+
+    // Confirmation modal
+    function confirmAction(message, onConfirm) {
+        const overlay = document.createElement('div'); overlay.className = 'confirm-overlay';
+        overlay.innerHTML = '<div class="confirm-box"><p class="text-sm mb-6" style="color:var(--text-dim);line-height:1.6;">' + esc(message) + '</p><div class="flex justify-end gap-3"><button class="cancel-btn px-4 py-2 rounded text-sm" style="color:var(--text-muted);border:1px solid var(--border);">Cancel</button><button class="confirm-btn px-4 py-2 rounded text-sm font-semibold" style="background:var(--red);color:#fff;">Confirm</button></div></div>';
+        document.body.appendChild(overlay);
+        overlay.querySelector('.cancel-btn').onclick = () => overlay.remove();
+        overlay.querySelector('.confirm-btn').onclick = () => { overlay.remove(); onConfirm(); };
+        overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
+    }
+
+    // Sparkline SVG generator
+    function sparkline(data, color, width, height) {
+        color = color || 'var(--accent)'; width = width || 80; height = height || 24;
+        if (!data || data.length < 2) return '';
+        var max = Math.max.apply(null, data), min = Math.min.apply(null, data);
+        var range = max - min || 1;
+        var points = data.map(function(v, i) { return ((i / (data.length - 1)) * width) + ',' + (height - ((v - min) / range) * height); }).join(' ');
+        return '<svg width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" style="overflow:visible;"><polyline points="' + points + '" fill="none" stroke="' + color + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+
+    // Auto-refresh with countdown
+    let refreshCountdown = 30;
+    let refreshTimer = null;
+    function startAutoRefresh() {
+        if (refreshTimer) clearInterval(refreshTimer);
+        refreshCountdown = 30;
+        refreshTimer = setInterval(function() {
+            refreshCountdown--;
+            var el = document.getElementById('countdownTimer');
+            if (el) el.textContent = refreshCountdown + 's';
+            if (refreshCountdown <= 0) {
+                refreshCountdown = 30;
+                refreshAll();
+            }
+        }, 1000);
+    }
+
+    // Unsaved changes tracking
+    let hasUnsavedChanges = false;
+    function markUnsaved() { hasUnsavedChanges = true; var dot = document.getElementById('unsavedDot'); if (dot) dot.style.display = 'inline-block'; }
+    function clearUnsaved() { hasUnsavedChanges = false; var dot = document.getElementById('unsavedDot'); if (dot) dot.style.display = 'none'; }
 
     // Redirect to /login if no key
     if (!AUTH_KEY) {
@@ -929,17 +1213,55 @@ export const dashboardHtml = `<!DOCTYPE html>
                 return null;
             }
             return await resp.json();
-        } catch { return null; }
+        } catch (e) { return null; }
     }
 
     function loadSummary() {
-        return tryApi('/dashboard/summary?days=30').then(data => {
+        return Promise.all([
+            tryApi('/dashboard/summary?days=30'),
+            tryApi('/dashboard/spend-trend')
+        ]).then(function(results) {
+            var data = results[0];
+            var trend = results[1];
             if (!data) return;
-            document.getElementById('statCost').textContent = '$' + (data.total_cost || 0).toFixed(2);
-            document.getElementById('statRequests').textContent = (data.total_requests || 0).toLocaleString();
-            document.getElementById('statSessions').textContent = (data.total_sessions || 0).toLocaleString();
-            document.getElementById('statErrors').textContent = (data.error_rate || 0).toFixed(2) + '%';
+            var costEl = document.getElementById('statCost');
+            var requestsEl = document.getElementById('statRequests');
+            var sessionsEl = document.getElementById('statSessions');
+            var errorsEl = document.getElementById('statErrors');
             
+            var cost = data.total_cost || 0;
+            var requests = data.total_requests || 0;
+            var sessions = data.total_sessions || 0;
+            var errors = data.error_rate || 0;
+            
+            animateCounter(costEl, cost, '$', '', 2);
+            animateCounter(requestsEl, requests, '', '', 0);
+            animateCounter(sessionsEl, sessions, '', '', 0);
+            animateCounter(errorsEl, errors, '', '%', 2);
+
+            // Sparklines and trend badges
+            if (Array.isArray(trend) && trend.length > 1) {
+                var costData = trend.map(function(t) { return t.total_cost || t.cost || 0; });
+                var reqData = trend.map(function(t) { return t.request_count || t.requests || 0; });
+                document.getElementById('sparkCost').innerHTML = sparkline(costData, 'var(--green)');
+                document.getElementById('sparkRequests').innerHTML = sparkline(reqData, 'var(--accent)');
+
+                // Trend badges (compare last 7 days vs previous 7 days)
+                if (costData.length >= 14) {
+                    var recentCost = costData.slice(-7).reduce(function(a, b) { return a + b; }, 0);
+                    var prevCost = costData.slice(-14, -7).reduce(function(a, b) { return a + b; }, 0);
+                    var costChange = prevCost > 0 ? ((recentCost - prevCost) / prevCost * 100) : 0;
+                    var costColor = costChange > 10 ? 'var(--red)' : costChange < -5 ? 'var(--green)' : 'var(--text-muted)';
+                    document.getElementById('trendCost').innerHTML = '<span style="color:' + costColor + ';">' + (costChange >= 0 ? '+' : '') + costChange.toFixed(1) + '%</span> vs prior 7d';
+                }
+                if (reqData.length >= 14) {
+                    var recentReq = reqData.slice(-7).reduce(function(a, b) { return a + b; }, 0);
+                    var prevReq = reqData.slice(-14, -7).reduce(function(a, b) { return a + b; }, 0);
+                    var reqChange = prevReq > 0 ? ((recentReq - prevReq) / prevReq * 100) : 0;
+                    var reqColor = reqChange > 10 ? 'var(--green)' : reqChange < -10 ? 'var(--red)' : 'var(--text-muted)';
+                    document.getElementById('trendRequests').innerHTML = '<span style="color:' + reqColor + ';">' + (reqChange >= 0 ? '+' : '') + reqChange.toFixed(1) + '%</span> vs prior 7d';
+                }
+            }
         });
     }
 
@@ -991,7 +1313,12 @@ export const dashboardHtml = `<!DOCTYPE html>
             const list = Array.isArray(data) ? data : [];
             const tbody = document.getElementById('policiesBody');
             if (!list.length) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">No policies configured</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:40px 20px;text-align:center;">'
+                    + '<div style="margin-bottom:12px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" style="opacity:0.4;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg></div>'
+                    + '<div style="font-size:14px;font-weight:600;margin-bottom:4px;color:var(--text-dim);">No policies configured</div>'
+                    + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Create rules to block or alert on specific requests.</div>'
+                    + '<button onclick="document.getElementById(&#39;createPolicyModal&#39;).classList.remove(&#39;hidden&#39;)" class="px-4 py-2 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">Create your first policy</button>'
+                    + '</td></tr>';
                 return;
             }
             tbody.innerHTML = list.map(r => '<tr>'
@@ -1008,7 +1335,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         const name = document.getElementById('newPolicyName').value.trim();
         const model = document.getElementById('newPolicyModel').value.trim();
         const action = document.getElementById('newPolicyAction').value;
-        if (!name) return alert('Policy name is required');
+        if (!name) return showToast('Policy name is required', 'warning');
         
         try {
             const resp = await fetch('/v1/rules', {
@@ -1027,27 +1354,29 @@ export const dashboardHtml = `<!DOCTYPE html>
             document.getElementById('createPolicyModal').classList.add('hidden');
             document.getElementById('newPolicyName').value = '';
             document.getElementById('newPolicyModel').value = '';
-            
+            showToast('Policy created successfully', 'success');
             loadPolicies();
             loadAuditLogs();
         } catch(err) {
-            alert('Failed to create policy: ' + err.message);
+            showToast('Failed to create policy: ' + err.message, 'error');
         }
     };
 
     window.deletePolicy = async function(id) {
-        if (!confirm('Are you sure you want to delete this policy?')) return;
+        confirmAction('Are you sure you want to delete this policy?', async function() {
         try {
             const resp = await fetch('/v1/rules?id=' + id, {
                 method: 'DELETE',
                 headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
             });
             if (!resp.ok) throw new Error(await resp.text());
+            showToast('Policy deleted', 'success');
             loadPolicies();
             loadAuditLogs();
         } catch(err) {
-            alert('Failed to delete policy: ' + err.message);
+            showToast('Failed to delete policy: ' + err.message, 'error');
         }
+    });
     };
 
     function loadAnomalies() {
@@ -1064,7 +1393,11 @@ export const dashboardHtml = `<!DOCTYPE html>
             const list = Array.isArray(data) ? data : [];
             const el = document.getElementById('anomaliesList');
             if (!list.length) {
-                el.innerHTML = '<div class="text-center py-8" style="color:var(--text-muted);">No anomalies detected</div>';
+                el.innerHTML = '<div class="flex flex-col items-center justify-center py-12 text-center">'
+                    + '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" class="mb-3" style="opacity:0.4;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+                    + '<div style="font-size:14px;font-weight:600;margin-bottom:4px;color:var(--green);">No anomalies detected</div>'
+                    + '<div style="font-size:12px;color:var(--text-muted);">Your agents are running smoothly. Anomalies will appear here when detected.</div>'
+                    + '</div>';
                 return;
             }
             el.innerHTML = list.map(a => '<div class="anomaly-card anomaly-' + (a.alert_type === 'runaway_detected' ? 'runaway' : 'warning') + '">'
@@ -1192,7 +1525,12 @@ export const dashboardHtml = `<!DOCTYPE html>
             const budgets = Array.isArray(data) ? data : [];
             const tbody = document.getElementById('budgetsBody');
             if (!budgets.length) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">No budgets configured</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:40px 20px;text-align:center;">'
+                    + '<div style="margin-bottom:12px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" style="opacity:0.4;"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div>'
+                    + '<div style="font-size:14px;font-weight:600;margin-bottom:4px;color:var(--text-dim);">No budgets configured</div>'
+                    + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Set spending limits for teams and agents to prevent overruns.</div>'
+                    + '<button onclick="document.getElementById(&#39;budgetModal&#39;).classList.remove(&#39;hidden&#39;)" class="px-4 py-2 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">Set a budget</button>'
+                    + '</td></tr>';
                 return;
             }
             tbody.innerHTML = budgets.map(b => {
@@ -1222,7 +1560,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         const hardStop = document.getElementById('bHardStop').checked;
 
         if (!team || isNaN(monthlyUsd)) {
-            alert('Team name and monthly budget are required.');
+            showToast('Team name and monthly budget are required.', 'warning');
             return;
         }
 
@@ -1243,9 +1581,148 @@ export const dashboardHtml = `<!DOCTYPE html>
             
             loadBudgets();
         } catch (e) {
-            alert('Error saving budget: ' + e.message);
+            showToast('Error saving budget: ' + e.message, 'error');
         }
     }
+
+    // --- Governance Timeline ---
+    window.loadTimeline = async function() {
+        var sessionId = document.getElementById('timelineSessionId').value.trim();
+        if (!sessionId) {
+            document.getElementById('timelineContent').innerHTML = '<p style="color:var(--red);">Please enter a session ID.</p>';
+            return;
+        }
+
+        document.getElementById('timelineContent').innerHTML = '<p>Loading timeline...</p>';
+
+        try {
+            var resp = await fetch('/v1/dashboard/timeline?session_id=' + encodeURIComponent(sessionId), {
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) throw new Error('Failed to load timeline');
+            var data = await resp.json();
+            var events = data.events || [];
+
+            if (events.length === 0) {
+                document.getElementById('timelineContent').innerHTML = '<p>No governance events found for this session.</p>';
+                return;
+            }
+
+            var html = '<div class="space-y-2">';
+            events.forEach(function(evt) {
+                var icon = evt.status === 'BLOCKED' ? '<span style="color:var(--red);">\\u{1F6AB}</span>'
+                    : evt.status === 'WARNED' ? '<span style="color:var(--amber);">\\u26A0\\uFE0F</span>'
+                    : '<span style="color:var(--green);">\\u2705</span>';
+                var time = new Date(evt.timestamp).toLocaleTimeString();
+                var action = evt.action || evt.action_taken || evt.action_type || 'log';
+                var details = evt.metadata ? JSON.stringify(evt.metadata) : '';
+                html += '<div class="flex items-start gap-3 p-2 rounded" style="background:var(--surface-2);">'
+                    + '<span class="text-base mt-0.5">' + icon + '</span>'
+                    + '<div class="flex-1">'
+                    + '<div class="flex items-center gap-2"><span class="font-mono text-[11px]" style="color:var(--text-muted);">' + time + '</span>'
+                    + '<span class="text-[11px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(255,255,255,0.05);">' + action.toUpperCase() + '</span></div>'
+                    + (details ? '<div class="text-[11px] mt-1 font-mono" style="color:var(--text-muted);word-break:break-all;">' + esc(details) + '</div>' : '')
+                    + '</div></div>';
+            });
+            html += '</div>';
+            document.getElementById('timelineContent').innerHTML = html;
+        } catch (e) {
+            document.getElementById('timelineContent').innerHTML = '<p style="color:var(--red);">Error: ' + e.message + '</p>';
+        }
+    };
+
+    // --- Agent Budget Handlers ---
+    window.loadAgentBudgets = async function() {
+        try {
+            const resp = await fetch('/v1/teams/agent-budgets', {
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) return;
+            const data = await resp.json();
+            const tbody = document.getElementById('agentBudgetsBody');
+            if (!data || !Array.isArray(data) || data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">No agent budgets configured</td></tr>';
+                return;
+            }
+            tbody.innerHTML = data.map(function(b) {
+                var statusHtml = '';
+                if (b.status === 'exceeded') statusHtml = '<span class="text-xs font-bold px-2 py-0.5 rounded" style="background:rgba(248,113,113,0.1);color:var(--red);">EXCEEDED</span>';
+                else if (b.status === 'warning') statusHtml = '<span class="text-xs font-bold px-2 py-0.5 rounded" style="background:rgba(251,191,36,0.1);color:var(--amber);">WARNING</span>';
+                else statusHtml = '<span class="text-xs font-bold px-2 py-0.5 rounded" style="background:rgba(52,211,153,0.1);color:var(--green);">OK</span>';
+
+                var pct = Math.min(b.pct_used || 0, 100);
+                var barColor = b.status === 'exceeded' ? 'var(--red)' : b.status === 'warning' ? 'var(--amber)' : 'var(--green)';
+
+                return '<tr>'
+                    + '<td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">' + esc(b.team) + '</span></td>'
+                    + '<td><span class="font-mono text-xs">' + esc(b.agent_name) + '</span></td>'
+                    + '<td><span class="font-mono text-sm">$' + (b.monthly_budget_usd || 0).toFixed(2) + '</span></td>'
+                    + '<td><span class="font-mono text-sm">$' + (b.current_spend || 0).toFixed(4) + '</span></td>'
+                    + '<td><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-[var(--surface-2)] rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:' + pct + '%;background:' + barColor + ';"></div></div><span class="font-mono text-[11px]" style="color:' + barColor + ';">' + pct.toFixed(1) + '%</span></div></td>'
+                    + '<td>' + statusHtml + '</td>'
+                    + '<td><button onclick="deleteAgentBudget(this.dataset.team, this.dataset.agent)" data-team="' + esc(b.team) + '" data-agent="' + esc(b.agent_name) + '" class="text-[11px] text-[var(--red)] hover:underline">Delete</button></td>'
+                    + '</tr>';
+            }).join('');
+        } catch (e) {
+            console.error('Failed to load agent budgets', e);
+        }
+    };
+
+    window.showAgentBudgetModal = function() {
+        var select = document.getElementById('abTeamName');
+        select.innerHTML = '<option value="" disabled selected>Select a team...</option>';
+        (window.availableTeams || []).forEach(function(t) {
+            select.innerHTML += '<option value="' + esc(t) + '">' + esc(t) + '</option>';
+        });
+        document.getElementById('agentBudgetModal').classList.remove('hidden');
+    };
+
+    window.saveAgentBudget = async function() {
+        var team = document.getElementById('abTeamName').value;
+        var agentName = document.getElementById('abAgentName').value.trim();
+        var monthlyUsd = parseFloat(document.getElementById('abMonthlyUsd').value);
+        var alertPct = parseInt(document.getElementById('abAlertPct').value, 10);
+        var hardStop = document.getElementById('abHardStop').checked;
+
+        if (!team || !agentName || isNaN(monthlyUsd)) {
+            showToast('Team, agent name, and monthly budget are required.', 'warning');
+            return;
+        }
+
+        try {
+            var resp = await fetch('/v1/teams/agent-budgets', {
+                method: 'POST',
+                headers: {
+                    'Authorization': 'Bearer ' + AUTH_KEY,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ team: team, agent_name: agentName, monthly_budget_usd: monthlyUsd, alert_threshold_pct: alertPct || 80, hard_stop: hardStop })
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+
+            document.getElementById('agentBudgetModal').classList.add('hidden');
+            document.getElementById('abAgentName').value = '';
+            document.getElementById('abMonthlyUsd').value = '';
+
+            loadAgentBudgets();
+        } catch (e) {
+            showToast('Error saving agent budget: ' + e.message, 'error');
+        }
+    };
+
+    window.deleteAgentBudget = async function(team, agentName) {
+        if (!confirm('Delete budget for agent "' + agentName + '" in team "' + team + '"?')) return;
+        try {
+            var resp = await fetch('/v1/teams/agent-budgets/' + encodeURIComponent(team) + '/' + encodeURIComponent(agentName), {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) throw new Error(await resp.text());
+            loadAgentBudgets();
+        } catch (e) {
+            showToast('Error deleting agent budget: ' + e.message, 'error');
+        }
+    };
 
     window.createTeam = async function() {
         const teamName = document.getElementById('newExplicitTeamName').value;
@@ -1266,28 +1743,29 @@ export const dashboardHtml = `<!DOCTYPE html>
             loadExplicitTeams();
             loadAuditLogs();
         } catch (err) {
-            alert('Failed to create team: ' + err.message);
+            showToast('Failed to create team: ' + err.message, 'error');
         }
     };
 
     window.deleteTeam = async function(teamName) {
-        if (!confirm("Are you sure you want to delete team '" + teamName + "'?")) return;
-        try {
-            const resp = await fetch('/v1/dashboard/manage-teams/' + encodeURIComponent(teamName), {
-                method: 'DELETE',
-                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
-            });
-            if (!resp.ok) throw new Error(await resp.text());
-            
-            // Remove from local set
-            window.availableTeams.delete(teamName);
-            if (window.updateTeamDropdown) window.updateTeamDropdown();
-            
-            loadExplicitTeams();
-            loadAuditLogs();
-        } catch (err) {
-            alert('Failed to delete team: ' + err.message);
-        }
+        confirmAction("Are you sure you want to delete team '" + teamName + "'?", async function() {
+            try {
+                const resp = await fetch('/v1/dashboard/manage-teams/' + encodeURIComponent(teamName), {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+                });
+                if (!resp.ok) throw new Error(await resp.text());
+                
+                // Remove from local set
+                window.availableTeams.delete(teamName);
+                if (window.updateTeamDropdown) window.updateTeamDropdown();
+                
+                loadExplicitTeams();
+                loadAuditLogs();
+            } catch (err) {
+                showToast('Failed to delete team: ' + err.message, 'error');
+            }
+        });
     };
 
     function loadExplicitTeams() {
@@ -1298,13 +1776,18 @@ export const dashboardHtml = `<!DOCTYPE html>
             
             const tbody = document.getElementById('manageTeamsBody');
             if (!teams.length) {
-                tbody.innerHTML = '<tr><td colspan="3" class="text-center py-8" style="color:var(--text-muted);">No teams configured</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="3" style="padding:40px 20px;text-align:center;">'
+                    + '<div style="margin-bottom:12px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" style="opacity:0.4;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></div>'
+                    + '<div style="font-size:14px;font-weight:600;margin-bottom:4px;color:var(--text-dim);">No teams configured</div>'
+                    + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">Create teams to organize agents and set per-team budgets.</div>'
+                    + '<button onclick="document.getElementById(&#39;createTeamModal&#39;).classList.remove(&#39;hidden&#39;)" class="px-4 py-2 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">Create a team</button>'
+                    + '</td></tr>';
                 return;
             }
             tbody.innerHTML = teams.map(t => '<tr>'
                 + '<td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">' + esc(t.name) + '</span></td>'
                 + '<td><span class="text-xs text-[var(--text-muted)]">' + new Date(t.created_at).toLocaleDateString() + '</span></td>'
-                + '<td><button onclick="window.deleteTeam(\\'' + esc(t.name).replace(/'/g, "\\'") + '\\')" class="text-xs text-red-500 hover:text-red-400">Delete</button></td>'
+                + '<td><button onclick="window.deleteTeam(this.dataset.name)" data-name="' + esc(t.name) + '" class="text-xs text-red-500 hover:text-red-400">Delete</button></td>'
                 + '</tr>').join('');
         }).catch(err => console.error("Failed to load explicit teams:", err));
     }
@@ -1326,7 +1809,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             
             const tbody = document.getElementById('keysBody');
             if (keys.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center py-8" style="color:var(--text-muted);">No developer keys found</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">No developer keys found</td></tr>';
                 return;
             }
             tbody.innerHTML = keys.map(k => '<tr>'
@@ -1350,11 +1833,12 @@ export const dashboardHtml = `<!DOCTYPE html>
                 body: JSON.stringify({ key_prefix: prefix })
             });
             if (resp.ok) {
+                showToast('Key revoked', 'success');
                 loadKeys();
                 loadAuditLogs();
-            } else alert('Failed to revoke key');
+            } else showToast('Failed to revoke key', 'error');
         } catch (e) {
-            alert('Error: ' + e.message);
+            showToast('Error: ' + e.message, 'error');
         }
     }
 
@@ -1376,6 +1860,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             
             document.getElementById('keyModal').classList.add('hidden');
             document.getElementById('newKeyName').value = '';
+            showToast('Key generated — copy it now', 'success');
             
             const tokenEl = document.getElementById('newTokenDisplay');
             tokenEl.textContent = data.token;
@@ -1384,7 +1869,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             loadKeys();
             loadAuditLogs();
         } catch (err) {
-            alert('Failed to generate key: ' + err.message);
+            showToast('Failed to generate key: ' + err.message, 'error');
         }
     }
 
@@ -1403,7 +1888,11 @@ export const dashboardHtml = `<!DOCTYPE html>
             const logs = Array.isArray(data) ? data : [];
             const tbody = document.getElementById('auditBody');
             if (logs.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8" style="color:var(--text-muted);">No audit logs found</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" style="padding:40px 20px;text-align:center;">'
+                    + '<div style="margin-bottom:12px;"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" style="opacity:0.4;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></div>'
+                    + '<div style="font-size:14px;font-weight:600;margin-bottom:4px;color:var(--text-dim);">No audit logs found</div>'
+                    + '<div style="font-size:12px;color:var(--text-muted);">Events will appear here as they occur — key creation, policy changes, and security events.</div>'
+                    + '</td></tr>';
                 return;
             }
             tbody.innerHTML = logs.map(l => '<tr>'
@@ -1426,6 +1915,35 @@ export const dashboardHtml = `<!DOCTYPE html>
         if (titleEl && el) {
             titleEl.textContent = el.textContent.trim().toUpperCase().replace(' ✦', '');
         }
+    }
+
+    // --- Animated Number Counter ---
+    function animateCounter(el, target, prefix, suffix, decimals) {
+        prefix = prefix || '';
+        suffix = suffix || '';
+        decimals = decimals || 0;
+        var start = 0;
+        var duration = 800;
+        var startTime = null;
+        function step(timestamp) {
+            if (!startTime) startTime = timestamp;
+            var progress = Math.min((timestamp - startTime) / duration, 1);
+            var eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+            var current = start + (target - start) * eased;
+            el.textContent = prefix + current.toFixed(decimals) + suffix;
+            if (progress < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+    }
+
+    // --- Skeleton Loading ---
+    function showSkeletons() {
+        document.querySelectorAll('.stat-value').forEach(function(el) {
+            el.innerHTML = '<div class="skeleton skeleton-number"></div>';
+        });
+        document.querySelectorAll('.stat-label').forEach(function(el) {
+            el.innerHTML = '<div class="skeleton skeleton-text"></div>';
+        });
     }
 
     function sortTable(tableId, colIdx, type) {
@@ -1489,7 +2007,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 document.getElementById('dashboardDiscountedPrice').classList.remove('hidden');
                 document.getElementById('dashboardNormalPrice').classList.add('hidden');
                 document.getElementById('dashboardDiscountedPrice').textContent = '$' + data.discountedPrice.toFixed(2);
-                document.getElementById('dashboardPromoPrice').textContent = '$' + (parseInt(data.discount) === 50 ? '99' : '99');
+                document.getElementById('dashboardPromoPrice').textContent = '$99';
                 errorEl.classList.add('hidden');
             } else {
                 const errorMsg = typeof data.error === 'object' ? (data.error.message || 'Invalid promo code') : (data.error || 'Invalid promo code');
@@ -1592,6 +2110,10 @@ export const dashboardHtml = `<!DOCTYPE html>
                     checkDashboardPromo();
                 }
 
+                // Governance mode indicator
+                updateGovModeIndicator();
+
+                // Usage bar
                 const usageEl = document.getElementById('usageCount');
                 const isUnlimited = planData.requestLimit === null || planData.requestLimit === undefined || planData.requestLimit === Infinity;
                 if (usageEl) {
@@ -1605,7 +2127,35 @@ export const dashboardHtml = `<!DOCTYPE html>
                     barEl.style.width = '100%';
                 }
             }
-        } catch {}
+        } catch (e) {
+            console.error('Failed to load plan', e);
+        }
+    }
+
+    // --- Governance Mode Indicator ---
+    function updateGovModeIndicator() {
+        tryApi('/dashboard/settings').then(function(data) {
+            var indicator = document.getElementById('govModeIndicator');
+            if (!indicator || !data) return;
+            var mode = data.governance_mode || 'soft';
+            indicator.classList.remove('hidden');
+            if (mode === 'observe') {
+                indicator.textContent = 'OBSERVE';
+                indicator.style.background = 'rgba(57,210,192,0.1)';
+                indicator.style.borderColor = 'rgba(57,210,192,0.3)';
+                indicator.style.color = 'var(--cyan)';
+            } else if (mode === 'soft') {
+                indicator.textContent = 'SOFT';
+                indicator.style.background = 'rgba(63,185,80,0.1)';
+                indicator.style.borderColor = 'rgba(63,185,80,0.3)';
+                indicator.style.color = 'var(--green)';
+            } else if (mode === 'hard') {
+                indicator.textContent = 'HARD';
+                indicator.style.background = 'rgba(248,81,73,0.1)';
+                indicator.style.borderColor = 'rgba(248,81,73,0.3)';
+                indicator.style.color = 'var(--red)';
+            }
+        });
     }
 
     async function loadEnterprise() {
@@ -1628,7 +2178,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                         '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Downtime</span><span style="color:' + (isBreached ? 'var(--red)' : 'var(--green)') + ';">' + downtime + ' min</span></div>';
                 }
             }
-        } catch {}
+        } catch (e) {}
         try {
             var residencyData = await tryApi('/residency');
             if (residencyData) {
@@ -1638,7 +2188,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                         '<div class="flex justify-between text-[12px]"><span class="text-[var(--text-dim)]">Enforced</span><span style="color:' + (residencyData.data_residency_enforced ? 'var(--green)' : 'var(--text-muted)') + ';">' + (residencyData.data_residency_enforced ? 'Yes' : 'No') + '</span></div>';
                 }
             }
-        } catch {}
+        } catch (e) {}
         try {
             var ssoData = await tryApi('/dashboard/sso-status');
             var ssoEl = document.getElementById('ssoStatus');
@@ -1652,7 +2202,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                         '<div class="text-[11px] text-[var(--text-muted)]">Configure your Identity Provider (Okta, Azure AD, etc.) with the SP metadata URL.</div>';
                 }
             }
-        } catch {}
+        } catch (e) {}
     }
 
     async function downloadSoc2(event) {
@@ -1682,7 +2232,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
         } catch (e) {
-            alert('Error generating SOC 2 export. Please try again.');
+            showToast('Error generating SOC 2 export. Please try again.', 'error');
         } finally {
             btn.textContent = originalText;
             btn.style.pointerEvents = 'auto';
@@ -1716,8 +2266,9 @@ export const dashboardHtml = `<!DOCTYPE html>
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
         try {
             await loadPlan();
-            await Promise.allSettled([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(), loadEnterprise(), loadPaymentHistory()]);
+            await Promise.allSettled([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadAgentBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(14), loadEnterprise(), loadPaymentHistory()]);
             document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+            refreshCountdown = 30; // Reset countdown after refresh
         } catch (e) {
             document.getElementById('lastUpdated').textContent = 'Refresh failed';
         }
@@ -1828,6 +2379,16 @@ export const dashboardHtml = `<!DOCTYPE html>
                 if (data.cacheEnabled) {
                     document.getElementById('cacheEnabled').checked = true;
                 }
+                if (data.block_on_pii) {
+                    document.getElementById('blockOnPii').checked = true;
+                }
+                if (data.loop_detection_action) {
+                    document.getElementById('loopDetectionAction').value = data.loop_detection_action;
+                }
+                if (data.governance_mode) {
+                    var govModeEl = document.querySelector('input[name="governanceMode"][value="' + data.governance_mode + '"]');
+                    if (govModeEl) govModeEl.checked = true;
+                }
             }
         });
     }
@@ -1853,6 +2414,13 @@ export const dashboardHtml = `<!DOCTYPE html>
             payload = {
                 cacheEnabled: document.getElementById('cacheEnabled').checked
             };
+        } else if (type === 'security') {
+            var governanceModeEl = document.querySelector('input[name="governanceMode"]:checked');
+            payload = {
+                governance_mode: governanceModeEl ? governanceModeEl.value : 'soft',
+                block_on_pii: document.getElementById('blockOnPii').checked,
+                loop_detection_action: document.getElementById('loopDetectionAction').value
+            };
         }
 
         try {
@@ -1866,9 +2434,13 @@ export const dashboardHtml = `<!DOCTYPE html>
                 throw new Error(err.error || err.message || 'Failed to save');
             }
             btn.textContent = 'Saved!';
+            showToast('Settings saved', 'success');
+            clearUnsaved();
             statusEl.textContent = 'Settings updated successfully.';
             statusEl.style.color = 'var(--green)';
             setTimeout(() => { btn.textContent = originalText; statusEl.textContent = ''; }, 2000);
+            // Update governance mode indicator if security settings were saved
+            if (type === 'security') updateGovModeIndicator();
         } catch (e) {
             btn.textContent = originalText;
             statusEl.textContent = e.message;
@@ -1955,52 +2527,642 @@ export const dashboardHtml = `<!DOCTYPE html>
         chartsInstance[id] = new Chart(ctx, { type, data, options });
     }
 
-    function loadAdvancedAnalytics() {
-        tryApi('/dashboard/analytics/advanced').then(data => {
+    function loadAdvancedAnalytics(days) {
+        days = days || 14;
+
+        // Tier-based feature gating
+        var isPro = document.body.classList.contains('pro-theme');
+        var isEnt = document.body.classList.contains('enterprise-theme');
+
+        // Time range: Free=7D only, Pro=7/14/30D, Enterprise=all
+        if (!isPro && days > 7) days = 7;
+        document.querySelectorAll('.analytics-range-btn').forEach(function(btn) {
+            var btnDays = parseInt(btn.getAttribute('data-days'));
+            if (!isPro && btnDays > 7) {
+                btn.style.opacity = '0.3';
+                btn.style.pointerEvents = 'none';
+                btn.title = 'Upgrade to Pro for extended time ranges';
+            } else {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = 'auto';
+                btn.title = '';
+            }
+        });
+
+        // Hide Pro/Enterprise features for Free users
+        var govCards = document.getElementById('govCardsRow');
+        var govChart = document.getElementById('chartGovernance');
+        var teamChart = document.getElementById('chartCostByTeam');
+        var agentContainer = document.getElementById('chartCostByAgentContainer');
+        if (govCards) govCards.style.display = isPro ? 'grid' : 'none';
+        if (govChart) govChart.closest('.chart-container').style.display = isPro ? 'block' : 'none';
+        if (teamChart) teamChart.closest('.chart-container').style.display = isPro ? 'block' : 'none';
+        if (agentContainer) agentContainer.style.display = isEnt ? 'block' : 'none';
+        document.querySelectorAll('.analytics-range-btn').forEach(function(btn) {
+            if (parseInt(btn.getAttribute('data-days')) === days) {
+                btn.style.background = 'var(--accent)';
+                btn.style.color = '#080A12';
+                btn.style.border = 'none';
+            } else {
+                btn.style.background = 'rgba(255,255,255,0.05)';
+                btn.style.color = 'var(--text-dim)';
+                btn.style.border = '1px solid var(--border)';
+            }
+        });
+
+        tryApi('/dashboard/analytics/advanced?days=' + days).then(data => {
             const paywall = document.getElementById('advancedPaywall');
             if (!data || data.error) {
                 paywall.classList.remove('hidden');
-                // Mock chart data for background
-                initOrUpdateChart('chartTraffic', 'line', { labels:['','','','',''], datasets:[{data:[10,20,15,30,25],borderColor:'#484F58'}] }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
-                initOrUpdateChart('chartCostByModel', 'bar', { labels:['A','B','C'], datasets:[{data:[10,20,15],backgroundColor:'#484F58'}] }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
-                initOrUpdateChart('chartLatency', 'bar', { labels:['X','Y'], datasets:[{data:[100,200],backgroundColor:'#484F58'}] }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
-                initOrUpdateChart('chartTokens', 'doughnut', { labels:['P','C'], datasets:[{data:[70,30],backgroundColor:['#484F58','#2a2f35'],borderWidth:0}] }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}});
+                // Use muted colors for paywall placeholders
+                var mutedColor = '#2a2f35';
+                var mutedBorder = '#3a3f45';
+                initOrUpdateChart('chartTraffic', 'line', { 
+                    labels:['','','','',''], 
+                    datasets:[{
+                        data:[10,20,15,30,25],
+                        borderColor: mutedBorder,
+                        backgroundColor: 'rgba(42,47,53,0.3)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
+                initOrUpdateChart('chartCostByModel', 'bar', { 
+                    labels:['A','B','C'], 
+                    datasets:[{
+                        data:[10,20,15],
+                        backgroundColor: mutedColor,
+                        borderColor: mutedBorder,
+                        borderWidth: 1
+                    }]
+                }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
+                initOrUpdateChart('chartLatency', 'bar', { 
+                    labels:['X','Y'], 
+                    datasets:[{
+                        data:[100,200],
+                        backgroundColor: mutedColor,
+                        borderColor: mutedBorder,
+                        borderWidth: 1
+                    }]
+                }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{display:false},y:{display:false}}});
+                initOrUpdateChart('chartTokens', 'doughnut', { 
+                    labels:['P','C'], 
+                    datasets:[{
+                        data:[70,30],
+                        backgroundColor:[mutedColor, '#1a1f25'],
+                        borderColor: [mutedBorder, '#2a2f35'],
+                        borderWidth: 1
+                    }]
+                }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}});
+                initOrUpdateChart('chartGovernance', 'bar', { 
+                    labels:['Allowed','Warned','Blocked'], 
+                    datasets:[{
+                        data:[100,5,2],
+                        backgroundColor:[mutedColor, mutedColor, mutedColor],
+                        borderColor: [mutedBorder, mutedBorder, mutedBorder],
+                        borderWidth: 1
+                    }]
+                }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}});
+                initOrUpdateChart('chartCostByTeam', 'bar', { 
+                    labels:['Team A','Team B'], 
+                    datasets:[{
+                        data:[0.5,0.3],
+                        backgroundColor:[mutedColor, mutedColor],
+                        borderColor: [mutedBorder, mutedBorder],
+                        borderWidth: 1
+                    }]
+                }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}});
                 return;
             }
             
             paywall.classList.add('hidden');
-            
+
+            // Governance actions metrics
+            var gov = data.governanceActions || { blocked: 0, warned: 0, allowed: 0 };
+            var govTotal = gov.blocked + gov.warned + gov.allowed;
+            animateCounter(document.getElementById('govAllowed'), gov.allowed, '', '', 0);
+            animateCounter(document.getElementById('govWarned'), gov.warned, '', '', 0);
+            animateCounter(document.getElementById('govBlocked'), gov.blocked, '', '', 0);
+
+            // Cost per session
+            var sessions = data.traffic ? data.traffic.reduce(function(a, d) { return a + (d.sessions || 0); }, 0) : 0;
+            var totalCost = data.costByModel ? data.costByModel.reduce(function(a, d) { return a + d.cost; }, 0) : 0;
+            var costPerSession = sessions > 0 ? totalCost / sessions : 0;
+            animateCounter(document.getElementById('costPerSession'), costPerSession, '$', '', 4);
+
+            // Premium Dark Theme Color System
+            var palette = {
+                // Sophisticated Tones
+                sapphire: { r: 79, g: 140, b: 255, hex: '#4F8CFF' },      // Sapphire Blue
+                amethyst: { r: 167, g: 119, b: 227, hex: '#A777E3' },     // Amethyst Purple
+                roseQuartz: { r: 236, g: 113, b: 159, hex: '#EC719F' },   // Rose Quartz
+                jade: { r: 72, g: 199, b: 142, hex: '#48C78E' },          // Jade Green
+                amber: { r: 255, g: 183, b: 77, hex: '#FFB74D' },         // Warm Amber
+                coral: { r: 255, g: 138, b: 128, hex: '#FF8A80' },        // Soft Coral
+                
+                // Premium Accents
+                electricIndigo: { r: 99, g: 102, b: 241, hex: '#6366F1' },
+                deepTeal: { r: 20, g: 184, b: 166, hex: '#14B8A6' },
+                vividOrange: { r: 249, g: 115, b: 22, hex: '#F97316' },
+                softLavender: { r: 196, g: 181, b: 253, hex: '#C4B5FD' },
+                mintFresh: { r: 52, g: 211, b: 153, hex: '#34D399' },
+                warmGold: { r: 245, g: 158, b: 11, hex: '#F59E0B' }
+            };
+
+            function rgba(color, alpha) {
+                return 'rgba(' + color.r + ',' + color.g + ',' + color.b + ',' + alpha + ')';
+            }
+
+            function createGradient(ctx, area, colorTop, colorBottom) {
+                var gradient = ctx.createLinearGradient(0, area.top, 0, area.bottom);
+                gradient.addColorStop(0, rgba(colorTop, 0.35));
+                gradient.addColorStop(0.3, rgba(colorTop, 0.2));
+                gradient.addColorStop(0.7, rgba(colorBottom, 0.08));
+                gradient.addColorStop(1, rgba(colorBottom, 0.01));
+                return gradient;
+            }
+
+            // Color assignments per chart
+            var chartColors = {
+                traffic: { line: palette.sapphire, fill: palette.deepTeal },
+                costByModel: { bars: [palette.amethyst, palette.roseQuartz, palette.sapphire, palette.jade, palette.amber] },
+                latency: { bars: [palette.vividOrange, palette.amber, palette.mintFresh, palette.deepTeal, palette.electricIndigo] },
+                tokens: { prompt: palette.sapphire, completion: palette.amethyst },
+                governance: { allowed: palette.jade, warned: palette.warmGold, blocked: palette.coral },
+                costByTeam: { bars: [palette.sapphire, palette.amethyst, palette.roseQuartz, palette.deepTeal] }
+            };
+
+            // Daily Request Traffic — refined gradient
             initOrUpdateChart('chartTraffic', 'line', {
-                labels: data.traffic.map(d => d.date),
-                datasets: [{ label: 'Requests', data: data.traffic.map(d => d.requests), borderColor: '#58A6FF', tension: 0.4, fill: true, backgroundColor: 'rgba(88, 166, 255, 0.1)' }]
-            }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } } });
+                labels: data.traffic.map(function(d) { return d.date; }),
+                datasets: [{
+                    label: 'Requests',
+                    data: data.traffic.map(function(d) { return d.requests; }),
+                    borderColor: chartColors.traffic.line.hex,
+                    tension: 0.4,
+                    fill: true,
+                    backgroundColor: function(ctx) {
+                        var chart = ctx.chart;
+                        var area = chart.chartArea;
+                        if (!area) return rgba(chartColors.traffic.line, 0.1);
+                        return createGradient(chart.ctx, area, chartColors.traffic.line, chartColors.traffic.fill);
+                    },
+                    pointBackgroundColor: chartColors.traffic.line.hex,
+                    pointBorderColor: '#0d1117',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    pointHoverRadius: 7,
+                    pointHoverBackgroundColor: chartColors.traffic.line.hex,
+                    pointHoverBorderColor: '#ffffff',
+                    pointHoverBorderWidth: 2,
+                    borderWidth: 2.5
+                }]
+            }, { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { display: false }, 
+                    tooltip: { 
+                        backgroundColor: 'rgba(13,17,23,0.95)', 
+                        titleColor: '#F0F6FC', 
+                        bodyColor: '#8B949E', 
+                        borderColor: 'rgba(255,255,255,0.1)', 
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: false,
+                        callbacks: {
+                            label: function(ctx) {
+                                return ctx.parsed.y.toLocaleString() + ' requests';
+                            }
+                        }
+                    } 
+                }, 
+                scales: { 
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { 
+                            color: 'rgba(255,255,255,0.03)'
+                        }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    }, 
+                    x: { 
+                        grid: { display: false }, 
+                        ticks: { 
+                            color: '#484F58', 
+                            maxRotation: 45,
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    } 
+                }, 
+                animation: { 
+                    duration: 1200, 
+                    easing: 'easeOutQuart' 
+                } 
+            });
 
+            // Cost by Model — refined gradient bars
             initOrUpdateChart('chartCostByModel', 'bar', {
-                labels: data.costByModel.map(d => d.model),
-                datasets: [{ label: 'Cost ($)', data: data.costByModel.map(d => d.cost), backgroundColor: ['#D29922', '#3FB950', '#8957E5', '#58A6FF'], borderRadius: 4 }]
-            }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, x: { grid: { display: false } } } });
+                labels: data.costByModel.map(function(d) { return d.model; }),
+                datasets: [{
+                    label: 'Cost ($)',
+                    data: data.costByModel.map(function(d) { return d.cost; }),
+                    backgroundColor: function(ctx) {
+                        var chart = ctx.chart;
+                        var area = chart.chartArea;
+                        if (!area) return chartColors.costByModel.bars[0].hex;
+                        var colorIndex = ctx.dataIndex % chartColors.costByModel.bars.length;
+                        var baseColor = chartColors.costByModel.bars[colorIndex];
+                        var gradient = chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+                        gradient.addColorStop(0, rgba(baseColor, 0.2));
+                        gradient.addColorStop(0.5, rgba(baseColor, 0.55));
+                        gradient.addColorStop(1, rgba(baseColor, 0.85));
+                        return gradient;
+                    },
+                    borderColor: function(ctx) {
+                        var colorIndex = ctx.dataIndex % chartColors.costByModel.bars.length;
+                        return chartColors.costByModel.bars[colorIndex].hex;
+                    },
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    borderSkipped: false,
+                    hoverBackgroundColor: function(ctx) {
+                        var colorIndex = ctx.dataIndex % chartColors.costByModel.bars.length;
+                        return rgba(chartColors.costByModel.bars[colorIndex], 0.95);
+                    }
+                }]
+            }, { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { display: false }, 
+                    tooltip: { 
+                        backgroundColor: 'rgba(13,17,23,0.95)', 
+                        titleColor: '#F0F6FC', 
+                        bodyColor: '#8B949E', 
+                        borderColor: 'rgba(255,255,255,0.1)', 
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: { 
+                            label: function(ctx) { 
+                                return '$' + ctx.parsed.y.toFixed(4); 
+                            } 
+                        } 
+                    } 
+                }, 
+                scales: { 
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { 
+                            color: 'rgba(255,255,255,0.03)'
+                        }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    }, 
+                    x: { 
+                        grid: { display: false }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    } 
+                }, 
+                animation: { 
+                    duration: 1200, 
+                    easing: 'easeOutQuart' 
+                } 
+            });
 
+            // Avg Latency by Provider — refined gradient bars
             initOrUpdateChart('chartLatency', 'bar', {
-                labels: data.latencyByProvider.map(d => d.provider),
-                datasets: [{ label: 'Latency (ms)', data: data.latencyByProvider.map(d => d.avgLatency), backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 4 }]
-            }, { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' } }, y: { grid: { display: false } } } });
+                labels: data.latencyByProvider.map(function(d) { return d.provider; }),
+                datasets: [{
+                    label: 'Latency (ms)',
+                    data: data.latencyByProvider.map(function(d) { return d.avgLatency; }),
+                    backgroundColor: function(ctx) {
+                        var chart = ctx.chart;
+                        var area = chart.chartArea;
+                        if (!area) return chartColors.latency.bars[0].hex;
+                        var colorIndex = ctx.dataIndex % chartColors.latency.bars.length;
+                        var baseColor = chartColors.latency.bars[colorIndex];
+                        var gradient = chart.ctx.createLinearGradient(area.left, 0, area.right, 0);
+                        gradient.addColorStop(0, rgba(baseColor, 0.2));
+                        gradient.addColorStop(0.5, rgba(baseColor, 0.55));
+                        gradient.addColorStop(1, rgba(baseColor, 0.85));
+                        return gradient;
+                    },
+                    borderColor: function(ctx) {
+                        var colorIndex = ctx.dataIndex % chartColors.latency.bars.length;
+                        return chartColors.latency.bars[colorIndex].hex;
+                    },
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    borderSkipped: false,
+                    hoverBackgroundColor: function(ctx) {
+                        var colorIndex = ctx.dataIndex % chartColors.latency.bars.length;
+                        return rgba(chartColors.latency.bars[colorIndex], 0.95);
+                    }
+                }]
+            }, { 
+                indexAxis: 'y', 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { display: false }, 
+                    tooltip: { 
+                        backgroundColor: 'rgba(13,17,23,0.95)', 
+                        titleColor: '#F0F6FC', 
+                        bodyColor: '#8B949E', 
+                        borderColor: 'rgba(255,255,255,0.1)', 
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: { 
+                            label: function(ctx) { 
+                                return ctx.parsed.x.toFixed(0) + 'ms'; 
+                            } 
+                        } 
+                    } 
+                }, 
+                scales: { 
+                    x: { 
+                        beginAtZero: true, 
+                        grid: { 
+                            color: 'rgba(255,255,255,0.03)'
+                        }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    }, 
+                    y: { 
+                        grid: { display: false }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    } 
+                }, 
+                animation: { 
+                    duration: 1200, 
+                    easing: 'easeOutQuart' 
+                } 
+            });
 
+            // Token Efficiency — refined doughnut
             initOrUpdateChart('chartTokens', 'doughnut', {
                 labels: ['Prompt Tokens', 'Completion Tokens'],
-                datasets: [{ data: [data.tokens.promptTokens, data.tokens.completionTokens], backgroundColor: ['#58A6FF', '#8957E5'], borderWidth: 0 }]
-            }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, cutout: '75%' });
+                datasets: [{ 
+                    data: [data.tokens.promptTokens, data.tokens.completionTokens], 
+                    backgroundColor: [
+                        rgba(chartColors.tokens.prompt, 0.85),
+                        rgba(chartColors.tokens.completion, 0.65)
+                    ],
+                    borderColor: [
+                        chartColors.tokens.prompt.hex,
+                        chartColors.tokens.completion.hex
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 10,
+                    hoverBackgroundColor: [
+                        rgba(chartColors.tokens.prompt, 0.95),
+                        rgba(chartColors.tokens.completion, 0.85)
+                    ]
+                }]
+            }, { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { 
+                        position: 'bottom', 
+                        labels: { 
+                            color: '#8B949E', 
+                            padding: 16, 
+                            usePointStyle: true, 
+                            pointStyle: 'circle',
+                            font: { size: 12 }
+                        } 
+                    }, 
+                    tooltip: { 
+                        backgroundColor: 'rgba(13,17,23,0.95)', 
+                        titleColor: '#F0F6FC', 
+                        bodyColor: '#8B949E', 
+                        borderColor: 'rgba(255,255,255,0.1)', 
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function(ctx) {
+                                var total = ctx.dataset.data.reduce(function(a, b) { return a + b; }, 0);
+                                var percentage = ((ctx.raw / total) * 100).toFixed(1);
+                                return ctx.label + ': ' + ctx.raw.toLocaleString() + ' (' + percentage + '%)';
+                            }
+                        }
+                    } 
+                }, 
+                cutout: '70%', 
+                animation: { 
+                    animateRotate: true, 
+                    duration: 1200,
+                    easing: 'easeOutQuart'
+                } 
+            });
+
+            // Governance Actions — refined semantic colors
+            initOrUpdateChart('chartGovernance', 'bar', {
+                labels: ['Allowed', 'Warned', 'Blocked'],
+                datasets: [{
+                    label: 'Count',
+                    data: [gov.allowed, gov.warned, gov.blocked],
+                    backgroundColor: function(ctx) {
+                        var chart = ctx.chart;
+                        var area = chart.chartArea;
+                        if (!area) return chartColors.governance.allowed.hex;
+                        var colors = [
+                            chartColors.governance.allowed,
+                            chartColors.governance.warned,
+                            chartColors.governance.blocked
+                        ];
+                        var baseColor = colors[ctx.dataIndex] || colors[0];
+                        var gradient = chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+                        gradient.addColorStop(0, rgba(baseColor, 0.2));
+                        gradient.addColorStop(0.5, rgba(baseColor, 0.55));
+                        gradient.addColorStop(1, rgba(baseColor, 0.85));
+                        return gradient;
+                    },
+                    borderColor: function(ctx) {
+                        var colors = [
+                            chartColors.governance.allowed.hex,
+                            chartColors.governance.warned.hex,
+                            chartColors.governance.blocked.hex
+                        ];
+                        return colors[ctx.dataIndex] || colors[0];
+                    },
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    borderSkipped: false,
+                    hoverBackgroundColor: function(ctx) {
+                        var colors = [
+                            chartColors.governance.allowed,
+                            chartColors.governance.warned,
+                            chartColors.governance.blocked
+                        ];
+                        return rgba(colors[ctx.dataIndex] || colors[0], 0.95);
+                    }
+                }]
+            }, { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { display: false }, 
+                    tooltip: { 
+                        backgroundColor: 'rgba(13,17,23,0.95)', 
+                        titleColor: '#F0F6FC', 
+                        bodyColor: '#8B949E', 
+                        borderColor: 'rgba(255,255,255,0.1)', 
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8
+                    } 
+                }, 
+                scales: { 
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { 
+                            color: 'rgba(255,255,255,0.03)'
+                        }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    }, 
+                    x: { 
+                        grid: { display: false }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    } 
+                }, 
+                animation: { 
+                    duration: 1200, 
+                    easing: 'easeOutQuart' 
+                } 
+            });
+
+            // Cost by Team — refined gradient bars
+            initOrUpdateChart('chartCostByTeam', 'bar', {
+                labels: ['Default'],
+                datasets: [{
+                    label: 'Cost ($)',
+                    data: [totalCost],
+                    backgroundColor: function(ctx) {
+                        var chart = ctx.chart;
+                        var area = chart.chartArea;
+                        if (!area) return chartColors.costByTeam.bars[0].hex;
+                        var colorIndex = ctx.dataIndex % chartColors.costByTeam.bars.length;
+                        var baseColor = chartColors.costByTeam.bars[colorIndex];
+                        var gradient = chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+                        gradient.addColorStop(0, rgba(baseColor, 0.2));
+                        gradient.addColorStop(0.5, rgba(baseColor, 0.55));
+                        gradient.addColorStop(1, rgba(baseColor, 0.85));
+                        return gradient;
+                    },
+                    borderColor: function(ctx) {
+                        var colorIndex = ctx.dataIndex % chartColors.costByTeam.bars.length;
+                        return chartColors.costByTeam.bars[colorIndex].hex;
+                    },
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    borderSkipped: false,
+                    hoverBackgroundColor: function(ctx) {
+                        var colorIndex = ctx.dataIndex % chartColors.costByTeam.bars.length;
+                        return rgba(chartColors.costByTeam.bars[colorIndex], 0.95);
+                    }
+                }]
+            }, { 
+                responsive: true, 
+                maintainAspectRatio: false, 
+                plugins: { 
+                    legend: { display: false }, 
+                    tooltip: { 
+                        backgroundColor: 'rgba(13,17,23,0.95)', 
+                        titleColor: '#F0F6FC', 
+                        bodyColor: '#8B949E', 
+                        borderColor: 'rgba(255,255,255,0.1)', 
+                        borderWidth: 1,
+                        padding: 12,
+                        cornerRadius: 8,
+                        callbacks: { 
+                            label: function(ctx) { 
+                                return '$' + ctx.parsed.y.toFixed(4); 
+                            } 
+                        } 
+                    } 
+                }, 
+                scales: { 
+                    y: { 
+                        beginAtZero: true, 
+                        grid: { 
+                            color: 'rgba(255,255,255,0.03)'
+                        }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    }, 
+                    x: { 
+                        grid: { display: false }, 
+                        ticks: { 
+                            color: '#484F58',
+                            font: { size: 11 }
+                        },
+                        border: { display: false }
+                    } 
+                }, 
+                animation: { 
+                    duration: 1200, 
+                    easing: 'easeOutQuart' 
+                } 
+            });
         });
+    }
+
+    function loadAnalyticsForDays(days) {
+        loadAdvancedAnalytics(days);
     }
 
     if (AUTH_KEY) {
         refreshAll();
+        // Show countdown timer and start auto-refresh
+        document.getElementById('refreshCountdown').classList.remove('hidden');
+        startAutoRefresh();
         // Set up promo apply button
         const promoApplyBtn = document.getElementById('dashboardPromoApplyBtn');
         if (promoApplyBtn) {
             promoApplyBtn.addEventListener('click', applyDashboardPromo);
         }
+        // Track unsaved changes in settings
+        document.querySelectorAll('#tab-settings input, #tab-settings select').forEach(function(el) {
+            el.addEventListener('change', markUnsaved);
+        });
     }
-    setInterval(refreshAll, 60000);
     </script>
 </body>
 </html>`;

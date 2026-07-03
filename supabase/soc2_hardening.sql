@@ -9,10 +9,16 @@
 -- ─────────────────────────────────────────────────────────────────────────────
 ALTER TABLE public.auth_events ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY service_role_only_on_auth_events ON public.auth_events
-  FOR ALL
-  USING (auth.role() = 'service_role')
-  WITH CHECK (auth.role() = 'service_role');
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE policyname = 'service_role_only_on_auth_events' AND tablename = 'auth_events'
+  ) THEN
+    CREATE POLICY service_role_only_on_auth_events ON public.auth_events
+      FOR ALL
+      USING (auth.role() = 'service_role')
+      WITH CHECK (auth.role() = 'service_role');
+  END IF;
+END $$;
 
 COMMENT ON POLICY service_role_only_on_auth_events ON public.auth_events IS
   'SOC 2 CC6.1: Restricts auth_events access to service_role only. All access goes through the Cloudflare Worker which authenticates tenants at the application layer.';
@@ -119,10 +125,16 @@ CREATE INDEX IF NOT EXISTS idx_api_access_log_event
 
 ALTER TABLE public.api_access_log ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY service_role_only_on_api_access_log ON public.api_access_log
-  FOR ALL
-  USING (auth.role() = 'service_role')
-  WITH CHECK (auth.role() = 'service_role');
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE policyname = 'service_role_only_on_api_access_log' AND tablename = 'api_access_log'
+  ) THEN
+    CREATE POLICY service_role_only_on_api_access_log ON public.api_access_log
+      FOR ALL
+      USING (auth.role() = 'service_role')
+      WITH CHECK (auth.role() = 'service_role');
+  END IF;
+END $$;
 
 COMMENT ON TABLE public.api_access_log IS
   'CONFIDENTIAL — API access audit trail for SOC 2 CC6.1 compliance. Logs all authenticated API calls with tenant, endpoint, status, and IP. RLS enabled; service_role only. Retention: 90 days.';

@@ -287,6 +287,12 @@ describe("SAML Worker Endpoints", () => {
     const { SignedXml } = await import("xml-crypto");
     vi.spyOn(SignedXml.prototype, "loadSignature").mockImplementation(() => {});
     vi.spyOn(SignedXml.prototype, "checkSignature").mockReturnValue(true);
+    vi.spyOn(SignedXml.prototype, "getSignedXml").mockReturnValue(
+      `<saml:Assertion InResponseTo="_test-request-id"><saml:Subject><saml:NameID>tenant_mapped</saml:NameID></saml:Subject></saml:Assertion>`
+    );
+
+    // C3 fix: store a SAML request in KV so InResponseTo validation passes
+    await env.KV.put("saml_request:_test-request-id", "aw_test_token_1", { expirationTtl: 300 });
 
     vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
       const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
@@ -303,7 +309,7 @@ describe("SAML Worker Endpoints", () => {
       return new Response("ok", { status: 200 });
     });
 
-    const xml = `<saml:Assertion><saml:Subject><saml:NameID>tenant_mapped</saml:NameID></saml:Subject></saml:Assertion>`;
+    const xml = `<saml:Assertion InResponseTo="_test-request-id"><saml:Subject><saml:NameID>tenant_mapped</saml:NameID></saml:Subject></saml:Assertion>`;
     
     const formData = new FormData();
     formData.append("SAMLResponse", btoa(xml));

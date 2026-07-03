@@ -77,9 +77,15 @@ CREATE INDEX IF NOT EXISTS developer_keys_tenant_idx
 
 ALTER TABLE public.developer_keys ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY service_role_only ON public.developer_keys
-  FOR ALL USING (auth.role() = 'service_role')
-  WITH CHECK (auth.role() = 'service_role');
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE policyname = 'service_role_only' AND tablename = 'developer_keys'
+  ) THEN
+    CREATE POLICY service_role_only ON public.developer_keys
+      FOR ALL USING (auth.role() = 'service_role')
+      WITH CHECK (auth.role() = 'service_role');
+  END IF;
+END $$;
 
 -- ===========================================================================
 -- audit_logs — Security audit trail
@@ -97,6 +103,12 @@ CREATE INDEX IF NOT EXISTS audit_logs_tenant_created_idx
 
 ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY service_role_only ON public.audit_logs
-  FOR ALL USING (auth.role() = 'service_role')
-  WITH CHECK (auth.role() = 'service_role');
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies WHERE policyname = 'service_role_only' AND tablename = 'audit_logs'
+  ) THEN
+    CREATE POLICY service_role_only ON public.audit_logs
+      FOR ALL USING (auth.role() = 'service_role')
+      WITH CHECK (auth.role() = 'service_role');
+  END IF;
+END $$;
