@@ -457,339 +457,48 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return jsonError(500, "Supabase not configured");
     }
 
-    if (request.method === "POST" && pathname === "/v1/auth/login") {
-      // Rate limit login using native RateLimiter
-      const loginIp = request.headers.get("cf-connecting-ip") || "unknown";
-      if (env.RATE_LIMITER) {
-        const { success } = await env.RATE_LIMITER.limit({ key: `login:${loginIp}` });
-        if (!success) return jsonError(429, "Too many login attempts. Please try again later.");
-      }
-
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
-      if (!body.email || !body.password) return jsonError(400, "Email and password required");
-      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!EMAIL_RE.test(body.email)) return jsonError(400, "Invalid email format");
-
-      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-          method: "POST",
-          headers: supabaseHeaders(env),
-          body: JSON.stringify({ email: body.email, password: body.password })
-        });
-
-        if (!authResp.ok) {
-          return jsonError(401, "Invalid email or password");
-        }
-
-        let userDataStr = await env.KV.get(`user_auth:${body.email.toLowerCase()}`);
-        if (!userDataStr) {
-          // Auto-provision if user exists in Supabase but KV was wiped or didn't sync
-          const authData = await authResp.json() as any;
-          const tenantId = authData.user?.id || authData.id;
-          if (!tenantId) {
-            return jsonError(500, "Failed to retrieve user ID from authentication provider");
-          }
-
-          const keyBytes = new Uint8Array(16);
-          crypto.getRandomValues(keyBytes);
-          const keyHex = Array.from(keyBytes).map(b => b.toString(16).padStart(2, '0')).join('');
-          const rawToken = "aw_live_" + keyHex;
-          const keyPrefix = rawToken.substring(0, 16) + "...";
-
-          await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
-            method: "POST",
-            headers: supabaseHeaders(env),
-            body: JSON.stringify({
-              p_tenant_id: tenantId,
-              p_name: "Master API Key",
-              p_role: "admin",
-              p_key_prefix: keyPrefix
-            })
-          }).catch(() => {});
-
-          const tokenTtl = 90 * 24 * 60 * 60;
-          await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
-          
-          const newUserData = { tenantId, rawToken };
-          await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify(newUserData), { expirationTtl: tokenTtl });
-          
-          try {
-            const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
-            await balanceStub.addCredits(0.10, tenantId);
-          } catch (e) { console.error("Failed to provision free tokens:", e); }
-
-          userDataStr = JSON.stringify(newUserData);
-        }
-
-        const userData = JSON.parse(userDataStr);
-        return Response.json({ rawToken: userData.rawToken, tenantId: userData.tenantId }, { status: 200, headers: corsHeaders(env) });
-      }
-      return jsonError(500, "Supabase not configured");
-    }
-
-    // GitHub OAuth: redirect to GitHub
-    if (request.method === "GET" && pathname === "/v1/auth/github") {
-      const clientId = env.GITHUB_CLIENT_ID;
-      if (!clientId) return jsonError(500, "GitHub OAuth not configured");
-      const redirectUri = new URL("/v1/auth/github/callback", request.url).toString();
-      const state = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
-      // Store state in KV with short TTL for CSRF protection
-      await env.KV.put(`gh_oauth_state:${state}`, "pending", { expirationTtl: 600 });
-      const githubUrl = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=user:email&state=${state}`;
-      return Response.redirect(githubUrl, 302);
-    }
-
-    // GitHub OAuth: callback
-    if (request.method === "GET" && pathname === "/v1/auth/github/callback") {
-      const url = new URL(request.url);
-      const code = url.searchParams.get("code");
-      const state = url.searchParams.get("state");
-      if (!code || !state) return Response.redirect("/login?error=oauth_failed", 302);
-
-      // Verify state (CSRF protection)
-      const stateVal = await env.KV.get(`gh_oauth_state:${state}`);
-      if (!stateVal) return Response.redirect("/login?error=oauth_invalid_state", 302);
-      await env.KV.delete(`gh_oauth_state:${state}`);
-
-      const clientId = env.GITHUB_CLIENT_ID;
-      const clientSecret = env.GITHUB_CLIENT_SECRET;
-      if (!clientId || !clientSecret) return Response.redirect("/login?error=oauth_not_configured", 302);
-
-      // Exchange code for access token
-      const tokenResp = await fetch("https://github.com/login/oauth/access_token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
-        body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code }),
-      });
-      const tokenData = await tokenResp.json() as any;
-      if (!tokenData.access_token) return Response.redirect("/login?error=oauth_token_exchange_failed", 302);
-
-      // Get user email from GitHub
-      const userResp = await fetch("https://api.github.com/user", {
-        headers: { "Authorization": `Bearer ${tokenData.access_token}`, "Accept": "application/json" },
-      });
-      const ghUser = await userResp.json() as any;
-      const email = ghUser.email;
-      if (!email) return Response.redirect("/login?error=oauth_no_email", 302);
-
-      // Check if user already exists
-      const existingAuth = await env.KV.get(`user_auth:${email.toLowerCase()}`);
-      if (existingAuth) {
-        const userData = JSON.parse(existingAuth);
-        return Response.redirect(`/login?oauth_token=${encodeURIComponent(userData.rawToken)}&oauth_tenant=${encodeURIComponent(userData.tenantId)}`, 302);
-      }
-
-      // New user: create via Supabase + provision tenant (same as signup)
-      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-        // Generate a random password for the Supabase user (they'll use OAuth, not password)
-        const randomPw = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("") + "A1";
-        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
-          method: "POST",
-          headers: supabaseHeaders(env),
-          body: JSON.stringify({ email, password: randomPw, email_confirm: true }),
-        });
-        if (!authResp.ok) {
-          console.error("Supabase GitHub user creation failed:", await authResp.text());
-          return Response.redirect("/login?error=oauth_user_creation_failed", 302);
-        }
-
-        const randomHex = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
-        const tenantId = "tenant_live_" + randomHex;
-        const keyHex = Array.from(crypto.getRandomValues(new Uint8Array(24))).map(b => b.toString(16).padStart(2, "0")).join("");
-        const rawToken = "aw_live_" + keyHex;
-        const keyPrefix = rawToken.substring(0, 16) + "...";
-
-        await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
-          method: "POST",
-          headers: supabaseHeaders(env),
-          body: JSON.stringify({ p_tenant_id: tenantId, p_name: "GitHub OAuth Key", p_role: "admin", p_key_prefix: keyPrefix }),
-        }).catch(() => {});
-
-        const tokenTtl = 90 * 24 * 60 * 60;
-        await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
-        await env.KV.put(`user_auth:${email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }), { expirationTtl: tokenTtl });
-
-        try {
-          const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
-          await balanceStub.addCredits(0.10, tenantId);
-        } catch (e) { console.error("Failed to provision free tokens:", e); }
-        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({ plan: "free" }));
-
-        // Send welcome email
-        if (env.RESEND_API_KEY) {
-          const welcomeHtml = buildWelcomeEmail(rawToken);
-          ctx.waitUntil(
-            fetch("https://api.resend.com/emails", {
-              method: "POST",
-              headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-              body: JSON.stringify({ from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>", to: email, subject: "Welcome to AgentWatch — Your API Key", html: welcomeHtml }),
-            }).catch(e => console.error("Failed to send welcome email:", e))
-          );
-        }
-
-        return Response.redirect(`/login?oauth_token=${encodeURIComponent(rawToken)}&oauth_tenant=${encodeURIComponent(tenantId)}&new=1`, 302);
-      }
-      return Response.redirect("/login?error=oauth_supabase_not_configured", 302);
-    }
-
-    if (request.method === "GET" && pathname === "/v1/dashboard") {
-      return new Response(dashboardHtml, {
-        status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8", ...corsHeaders(env), ...securityHeaders() },
-      });
-    }
-
-    if (request.method === "GET" && pathname === "/demo") {
-      return new Response(demoHtml, {
-        status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache, no-store, must-revalidate", ...corsHeaders(env), ...securityHeaders() },
-      });
-    }
-
-    if (request.method === "GET" && pathname === "/v1/dashboard/summary") {
+    // Per-agent spend breakdown
+    if (request.method === "GET" && pathname === "/v1/dashboard/agent-spend") {
       const tenantId = await authenticateTenantId(request, env);
       if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
       if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
 
-      const url = new URL(request.url);
-      const days = safeParseInt(url.searchParams.get("days"), 30);
-      let result = env.SUPABASE_URL
-        ? await callRpc(env, "get_dashboard_summary", tenantId, days)
-        : null;
-        
-      const id = env.TENANT_BALANCE.idFromName(tenantId);
-      const stub = env.TENANT_BALANCE.get(id);
-      let tenant_balance = 0;
-      try {
-        tenant_balance = await stub.getBalance();
-      } catch (e) {
-        console.error("Failed to fetch balance for dashboard summary:", e);
-      }
+      const url2 = new URL(request.url);
+      const days = safeParseInt(url2.searchParams.get("days"), 7);
+      const cutoff = new Date(Date.now() - days * 86400000).toISOString();
 
-      if (result && typeof result === 'object') {
-        (result as any).tenant_balance = tenant_balance;
-      } else if (!result) {
-        result = { tenant_balance };
-      }
-
-      return Response.json(result || { error: "Supabase not configured" }, { status: result ? 200 : 500, headers: corsHeaders(env) });
-    }
-
-    if (request.method === "GET" && pathname === "/v1/dashboard/analytics/advanced") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-
-      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-      let isPro = false;
-      if (planRaw) {
-        try {
-          const planData = JSON.parse(planRaw);
-          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
-        } catch (e) {}
-      }
-
-      if (!isPro) {
-        return jsonError(403, "Upgrade Required: Advanced Analytics are only available on the Pro or Enterprise plan.");
-      }
-
-      const url = new URL(request.url);
-      const days = safeParseInt(url.searchParams.get("days"), 14);
-      
-      const result = env.SUPABASE_URL
-        ? await callRpc(env, "get_dashboard_analytics_advanced", tenantId, days)
-        : { costByModel: [], latencyByProvider: [], tokens: {promptTokens: 0, completionTokens: 0}, traffic: [] };
-
-      // Add governance actions from audit logs
-      const govActions = { blocked: 0, warned: 0, allowed: 0 };
-      const costBySession: Array<{ session: string; cost: number; requests: number }> = [];
+      // Aggregate from audit logs
+      const agentMap = new Map<string, { tokens: number; cost: number; requests: number }>();
       try {
         const prefix = `audit:${tenantId}:`;
-        const listRes = await env.KV.list({ prefix, limit: 500 });
+        const listRes = await env.KV.list({ prefix, limit: 1000 });
         for (const key of listRes.keys) {
           const val = await env.KV.get(key.name);
           if (val) {
             try {
               const entry = JSON.parse(val);
-              if (entry.status === "BLOCKED") govActions.blocked++;
-              else if (entry.status === "WARNED") govActions.warned++;
-              else govActions.allowed++;
+              if (entry.timestamp && entry.timestamp < cutoff) continue;
+              const agent = entry.agent || "unattributed";
+              const tokens = (entry.prompt_tokens || 0) + (entry.completion_tokens || 0);
+              const cost = entry.cost_usd || 0;
+              const existing = agentMap.get(agent) || { tokens: 0, cost: 0, requests: 0 };
+              existing.tokens += tokens;
+              existing.cost += cost;
+              existing.requests += 1;
+              agentMap.set(agent, existing);
             } catch(e) {}
           }
         }
       } catch(e) {}
 
-      const analyticsResult = result && typeof result === "object" ? result : {};
-      return Response.json({
-        ...analyticsResult,
-        governanceActions: govActions,
-        costBySession: costBySession,
-      }, { status: 200, headers: corsHeaders(env) });
-    }
+      const result = Array.from(agentMap.entries()).map(([agent, data]) => ({
+        agent,
+        tokens: data.tokens,
+        cost: Math.round(data.cost * 10000) / 10000,
+        requests: data.requests,
+      })).sort((a, b) => b.cost - a.cost);
 
-    if (request.method === "GET" && pathname === "/v1/dashboard/sessions") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-
-      const url = new URL(request.url);
-      const days = safeParseInt(url.searchParams.get("days"), 7);
-      const result = env.SUPABASE_URL
-        ? await callRpc(env, "get_dashboard_sessions", tenantId, days)
-        : null;
-      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
-    }
-
-    if (request.method === "GET" && pathname === "/v1/dashboard/anomalies") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Anomaly detection requires Pro plan.");
-
-      const url = new URL(request.url);
-      const days = safeParseInt(url.searchParams.get("days"), 7);
-      const result = env.SUPABASE_URL
-        ? await callRpc(env, "get_dashboard_anomalies", tenantId, days)
-        : null;
-      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
-    }
-
-    if (request.method === "GET" && pathname === "/v1/dashboard/spend-trend") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-
-      const result = env.SUPABASE_URL
-        ? await callRpc(env, "get_dashboard_spend_trend", tenantId)
-        : null;
-      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
-    }
-
-    if (request.method === "GET" && pathname === "/v1/dashboard/providers") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-
-      const url = new URL(request.url);
-      const days = safeParseInt(url.searchParams.get("days"), 30);
-      const result = env.SUPABASE_URL
-        ? await callRpc(env, "get_dashboard_provider_breakdown", tenantId, days)
-        : null;
-      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
-    }
-
-    if (request.method === "GET" && pathname === "/v1/dashboard/teams") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-
-      const url = new URL(request.url);
-      const days = safeParseInt(url.searchParams.get("days"), 30);
-      const result = env.SUPABASE_URL
-        ? await callRpc(env, "get_dashboard_team_spend", tenantId, days)
-        : null;
-      return Response.json(result || [], { status: 200, headers: corsHeaders(env) });
+      return Response.json(result, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/manage-teams") {
