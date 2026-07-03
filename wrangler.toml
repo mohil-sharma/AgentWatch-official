@@ -26,6 +26,8 @@ REPORT_RECIPIENT_MAP = "{}"
 PRO_PRICE_USD = 99
 PRO_REQUEST_LIMIT = 500000
 FREE_REQUEST_LIMIT = 50000
+STARTER_PRICE_USD = 39
+STARTER_REQUEST_LIMIT = 150000
 
 # Product Hunt Launch Promo (PH50)
 PROMO_ENABLED = "true"
@@ -43,6 +45,10 @@ class_name = "SessionTracker"
 name = "TENANT_BALANCE"
 class_name = "TenantBalance"
 
+[[durable_objects.bindings]]
+name = "BUDGET_TRACKER"
+class_name = "BudgetTracker"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["SessionTracker"]
@@ -50,6 +56,10 @@ new_sqlite_classes = ["SessionTracker"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["TenantBalance"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["BudgetTracker"]
 
 [[unsafe.bindings]]
 name = "RATE_LIMITER"

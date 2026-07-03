@@ -53,6 +53,7 @@ export interface SlaReport {
 const PLAN_SLA: Record<string, SlaConfig> = {
   enterprise: { targetUptime: 99.9, windowDays: 30, maxDowntimeMinutes: 43.2 },
   pro: { targetUptime: 99.5, windowDays: 30, maxDowntimeMinutes: 216 },
+  starter: { targetUptime: 99.2, windowDays: 30, maxDowntimeMinutes: 324 },
   free: { targetUptime: 99.0, windowDays: 30, maxDowntimeMinutes: 432 },
 };
 

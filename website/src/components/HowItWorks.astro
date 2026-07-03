@@ -112,6 +112,37 @@
 
             </div>
         </div>
+
+        <!-- Monitoring vs Prevention -->
+        <div class="reveal mt-12 glass rounded-xl p-8 md:p-10" style="border-color:rgba(255,255,255,0.06);">
+            <h3 class="text-[1.2rem] font-bold mb-6 text-center">Monitoring shows what happened.<br><span style="color:var(--blue);">AgentWatch prevents it from happening.</span></h3>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="rounded-xl p-5" style="background:rgba(255,95,87,0.05);border:1px solid rgba(255,95,87,0.15);">
+                    <div class="flex items-center gap-2 mb-3">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FF5F57" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        <span class="text-[13px] font-semibold" style="color:#FF5F57;">Traditional Monitoring</span>
+                    </div>
+                    <ul class="space-y-2 text-[12px] text-[var(--text-dim)]">
+                        <li class="flex items-start gap-2"><span style="color:#FF5F57;">&#x2022;</span> Logs the damage after it happens</li>
+                        <li class="flex items-start gap-2"><span style="color:#FF5F57;">&#x2022;</span> Alerts you when the budget is gone</li>
+                        <li class="flex items-start gap-2"><span style="color:#FF5F57;">&#x2022;</span> Post-mortem analysis, not prevention</li>
+                        <li class="flex items-start gap-2"><span style="color:#FF5F57;">&#x2022;</span> You see the bill, not the loop</li>
+                    </ul>
+                </div>
+                <div class="rounded-xl p-5" style="background:rgba(88,166,255,0.05);border:1px solid rgba(88,166,255,0.15);">
+                    <div class="flex items-center gap-2 mb-3">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span class="text-[13px] font-semibold" style="color:var(--blue);">AgentWatch Prevention</span>
+                    </div>
+                    <ul class="space-y-2 text-[12px] text-[var(--text-dim)]">
+                        <li class="flex items-start gap-2"><span style="color:var(--blue);">&#x2022;</span> Blocks the call before it fires</li>
+                        <li class="flex items-start gap-2"><span style="color:var(--blue);">&#x2022;</span> Enforces budget at the edge, in &lt;1ms</li>
+                        <li class="flex items-start gap-2"><span style="color:var(--blue);">&#x2022;</span> Pre-call check, not post-call log</li>
+                        <li class="flex items-start gap-2"><span style="color:var(--blue);">&#x2022;</span> Catches the loop before the first token burns</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 

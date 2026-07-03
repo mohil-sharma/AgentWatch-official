@@ -25,10 +25,11 @@
                 <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> Pricing</div>
             </div>
             <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-2">Predictable pricing for agents.</h2>
-            <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)]">50,000 free requests per month. Upgrade for scale and caching.</p>
+            <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)]">50,000 free requests per month. Upgrade for scale, caching, and alerts.</p>
+            <p class="reveal reveal-d2 text-[13px] text-[var(--text-muted)] mt-3" style="color:var(--green);">One prevented $500 runaway loop pays for 5 months of Starter.</p>
         </div>
 
-        <div class="grid md:grid-cols-3 gap-4 md:gap-5 items-stretch">
+        <div class="grid md:grid-cols-4 gap-4 md:gap-5 items-stretch">
             <div class="reveal glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent pricing-card" style="--accent-color:var(--cyan);" data-cursor-hover>
                 <div class="mb-5"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Free</h3><p class="text-[12px] text-[var(--text-muted)]">Get started in 2 minutes</p></div>
                 <div class="mb-5 price-reveal"><span class="price-tag"><span class="currency">$</span>0<span class="period">/mo</span></span></div>
@@ -41,13 +42,29 @@
                     <li class="flex items-center gap-2.5 text-[var(--text-muted)] opacity-50"><svg class="flex-shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg> <del>Edge Prompt Caching</del></li>
                     <li class="flex items-center gap-2.5 text-[var(--text-muted)] opacity-50"><svg class="flex-shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg> <del>Slack Webhook Alerts</del></li>
                 </ul>
-                <a href="/login" class="btn-ghost w-full text-center" data-cursor-hover>Start Free</a>
+                <a href="/login?mode=signup" class="btn-ghost w-full text-center" data-cursor-hover>Start Free</a>
             </div>
 
-            <div class="reveal reveal-d1 glass rounded-xl p-6 md:p-7 flex flex-col relative pricing-highlight transform md:-translate-y-2 card-accent hover-lift pricing-card" style="--accent-color:var(--purple);border-color:rgba(88,166,255,0.3);" data-cursor-hover>
+            <div class="reveal reveal-d1 glass rounded-xl p-6 md:p-7 flex flex-col relative pricing-highlight transform md:-translate-y-2 card-accent hover-lift pricing-card" style="--accent-color:var(--blue);border-color:rgba(88,166,255,0.3);" data-cursor-hover>
                 <div class="pricing-glow"></div>
                 <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-widest" style="background:var(--blue);color:#080A12;box-shadow:0 4px 12px -2px rgba(88,166,255,0.3);">Most Popular</div>
-                <div class="mb-5 mt-2"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Pro</h3><p class="text-[12px] text-[var(--text-muted)]">For teams running agents in production</p></div>
+                <div class="mb-5 mt-2"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Starter</h3><p class="text-[12px] text-[var(--text-muted)]">For teams shipping agents to production</p></div>
+                <div class="mb-5 price-reveal"><span class="price-tag"><span class="currency">$</span>39<span class="period">/mo</span></span></div>
+                <div class="pricing-divider"></div>
+                <ul class="space-y-3 mb-6 flex-grow text-[13px]">
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> 150,000 Requests / mo</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Budget Enforcement</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Anomaly Detection</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Slack Webhook Alerts</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-dim)]"><svg class="check-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 13l4 4L19 7"/></svg> Basic Dashboard Analytics</li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-muted)] opacity-50"><svg class="flex-shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg> <del>Edge Prompt Caching</del></li>
+                    <li class="flex items-center gap-2.5 text-[var(--text-muted)] opacity-50"><svg class="flex-shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg> <del>Custom Anomaly Rules</del></li>
+                </ul>
+                <a href="/login?mode=signup" class="btn-primary w-full text-center" data-cursor-hover>Get Started</a>
+            </div>
+
+            <div class="reveal reveal-d2 glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent pricing-card" style="--accent-color:var(--purple);" data-cursor-hover>
+                <div class="mb-5"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Pro</h3><p class="text-[12px] text-[var(--text-muted)]">For teams running agents at scale</p></div>
                 <div class="mb-5 price-reveal">
                     <span id="promoPrice" class="hidden text-[14px] text-[#FF6B35] font-bold mr-2 line-through">$99</span>
                     <span id="discountedPrice" class="hidden text-[22px] font-black text-[var(--green)]">$49.50</span>
@@ -76,7 +93,7 @@
                 <button id="homeUpgradeBtn" class="btn-primary w-full text-center cursor-pointer" data-cursor-hover>Upgrade to Pro</button>
             </div>
 
-            <div class="reveal reveal-d2 glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent pricing-card" style="--accent-color:var(--purple);" data-cursor-hover>
+            <div class="reveal reveal-d3 glass rounded-xl p-6 md:p-7 flex flex-col hover-lift card-accent pricing-card" style="--accent-color:var(--purple);" data-cursor-hover>
                 <div class="mb-5"><h3 class="text-sm font-bold mb-1" style="color:var(--text);">Enterprise</h3><p class="text-[12px] text-[var(--text-muted)]">Compliance, SLA & support</p></div>
                 <div class="mb-5"><span class="price-tag">Custom</span></div>
                 <div class="pricing-divider"></div>

@@ -3,6 +3,7 @@ export type Provider = "openai" | "anthropic" | "groq" | "xai" | "gemini" | "azu
 export interface Env {
   SESSION_TRACKER: DurableObjectNamespace<import("./session_do").SessionTracker>;
   TENANT_BALANCE: DurableObjectNamespace<import("./balance_do").TenantBalance>;
+  BUDGET_TRACKER: DurableObjectNamespace<import("./budget_do").BudgetTracker>;
   RATE_LIMITER: any; // Cloudflare Native RateLimiter binding type
   KV: KVNamespace;
   ASSETS: { fetch(url: URL | string, init?: RequestInit): Promise<Response> };
@@ -38,4 +39,8 @@ export interface Env {
   PRO_PRICE_USD?: string;
   PRO_REQUEST_LIMIT?: string;
   FREE_REQUEST_LIMIT?: string;
+  STARTER_PRICE_USD?: string;
+  STARTER_REQUEST_LIMIT?: string;
+  GITHUB_CLIENT_ID?: string;
+  GITHUB_CLIENT_SECRET?: string;
 }

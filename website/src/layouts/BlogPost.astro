@@ -40,6 +40,16 @@ const articleSchema = {
     "@id": `https://agent-watch.dev${Astro.url.pathname}`
   }
 };
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://agent-watch.dev" },
+    { "@type": "ListItem", "position": 2, "name": "Blog", "item": "https://agent-watch.dev/blog" },
+    { "@type": "ListItem", "position": 3, "name": title, "item": `https://agent-watch.dev${Astro.url.pathname}` }
+  ]
+};
 ---
 
 <Base title={`${title} | AgentWatch`} description={description} type="article">
@@ -48,6 +58,7 @@ const articleSchema = {
         <meta property="article:author" content={author} />
         <meta property="article:section" content="Blog" />
         <script type="application/ld+json" set:html={JSON.stringify(articleSchema)} />
+        <script type="application/ld+json" set:html={JSON.stringify(breadcrumbSchema)} />
     </Fragment>
     <Nav />
     <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6">
@@ -89,7 +100,7 @@ const articleSchema = {
 
             <div class="mt-12 pt-8 border-t border-[var(--border)] text-center">
                 <p class="text-[14px] text-[var(--text-muted)] mb-4">Start protecting your agents today.</p>
-                <a href="/login" class="btn-primary" data-cursor-hover>Start Free</a>
+                <a href="/login?mode=signup" class="btn-primary" data-cursor-hover>Start Free</a>
             </div>
         </article>
     </main>

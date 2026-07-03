@@ -76,6 +76,24 @@ const structuredData = {
 
     <!-- Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <script type="application/ld+json" set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "AgentWatch",
+      "url": "https://agent-watch.dev",
+      "logo": "https://agent-watch.dev/logo_social.svg",
+      "description": "Budget enforcement for AI agents. Stop runaway spend before it happens.",
+      "sameAs": [
+        "https://x.com/Agent_Watch_",
+        "https://www.linkedin.com/company/agent-watch-dev",
+        "https://github.com/AgentWatch-dev/AgentWatch"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "hello@agent-watch.dev",
+        "contactType": "support"
+      }
+    })} />
 
     <slot name="head" />
 
@@ -83,6 +101,9 @@ const structuredData = {
     <link rel="preload" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"></noscript>
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap"></noscript>
+
+    <!-- Analytics (Plausible — privacy-friendly, no cookies) -->
+    <script defer data-domain="agent-watch.dev" src="https://plausible.io/js/script.js"></script>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden noise-overlay" style="font-family:'Inter',system-ui,sans-serif;">
     <div class="scanline"></div>

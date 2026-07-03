@@ -1,117 +1,62 @@
 ---
+import DashboardMockup from './DashboardMockup.astro';
 ---
 <section class="relative z-10 min-h-screen flex items-center py-24 md:py-40 px-5 md:px-6 overflow-visible">
     <!-- Hero spotlight glow -->
     <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(88,166,255,0.12) 0%, transparent 60%);"></div>
 
-    <div class="max-w-5xl mx-auto w-full text-center">
+    <div class="max-w-6xl mx-auto w-full">
         <!-- Live badge & Marketing badge -->
-        <div class="reveal inline-flex flex-wrap items-center justify-center gap-3 mb-8">
+        <div class="reveal inline-flex flex-wrap items-center justify-center gap-3 mb-8 w-full">
             <div class="section-label hero-badge" style="color:var(--green);padding:6px 14px;border-color:rgba(63,185,80,0.2);background:rgba(63,185,80,0.06);">
                 <span class="dot" style="background:var(--green);"></span>
                 Control Plane Live
             </div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide" style="background:rgba(188,140,255,0.1);border:1px solid rgba(188,140,255,0.3);color:var(--purple);animation: pulseGlow 3s infinite;">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
-                CLAUDE FABLE 5 AND MYTHOS COMING SOON
-            </span>
-        </div>
-
-        <!-- Main headline — centered, larger -->
-        <h1 class="hero-headline reveal reveal-d1 mb-6">
-            <span class="hero-word">Stop</span>
-            <span class="hero-word"> runaway</span>
-            <span class="hero-word"> LLM</span>
-            <span class="hero-word"> agents</span>
-            <span class="hero-word"> from</span>
-            <br class="hidden sm:block">
-            <span class="hero-word gradient-text"> burning your budget.</span>
-        </h1>
-
-        <!-- Subheadline -->
-        <p class="reveal reveal-d2 hero-sub mb-10 max-w-xl mx-auto">
-            AgentWatch gives enterprises full control over AI agents. <strong style="color:var(--text);font-weight:600;">Enforce budgets, block infinite loops, and keep immutable audit trails.</strong>
-            2 lines of code. No SDK.
-        </p>
-
-        <!-- CTAs — pill primary, text secondary -->
-        <div class="reveal reveal-d3 flex flex-col sm:flex-row items-center justify-center gap-4 mb-6">
-            <a href="/login" class="btn-primary btn-hero btn-glow-pulse ripple-container" data-cursor-hover>
-                Start Free — No Credit Card
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </a>
-            <a href="/#how-it-works" class="hero-text-link" data-cursor-hover>
-                See How It Works
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg>
+            <a href="https://github.com/AgentWatch-dev/AgentWatch" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide transition-opacity hover:opacity-80" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--text-dim);">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                Open Source on GitHub
             </a>
         </div>
 
-        <!-- Trusted by strip — inline in hero -->
-        <div class="reveal reveal-d3 mb-12 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12px] font-medium" style="color:var(--text-muted);">
-            <span>Trusted by engineering teams</span>
-            <span class="hero-trusted-dot">·</span>
-            <span>single-digit ms edge latency</span>
-        </div>
+        <!-- Main headline — centered -->
+        <div class="text-center mb-10">
+            <h1 class="hero-headline reveal reveal-d1 mb-8 text-white">
+                <span class="inline-block"><span class="hero-gradient-text">Stop runaway AI agents</span></span>
+                <br>
+                <span class="inline-block"><em class="hero-emphasize">before</em> <span class="hero-gradient-text">they burn your budget.</span></span>
+            </h1>
 
-        <!-- Terminal block -->
-        <div class="reveal reveal-d4 relative max-w-2xl mx-auto">
-            <!-- Glow orb behind terminal -->
-            <div class="absolute -inset-8 rounded-3xl pointer-events-none" style="background:radial-gradient(ellipse at 50% 60%, rgba(88,166,255,0.12) 0%, rgba(188,140,255,0.06) 50%, transparent 70%);filter:blur(24px);"></div>
+            <p class="reveal reveal-d2 hero-sub mb-10 max-w-xl mx-auto">
+                AgentWatch gives engineering teams full control over AI agents. <strong style="color:var(--text);font-weight:600;">Enforce budgets, block infinite loops, and keep immutable audit trails.</strong>
+                2 lines of code. No SDK.
+            </p>
 
-            <div class="terminal-block relative" style="border-color:rgba(255,255,255,0.1);box-shadow:0 0 0 1px rgba(255,255,255,0.05),0 32px 80px -16px rgba(0,0,0,0.6);">
-                <div class="terminal-header flex justify-between items-center pr-2">
-                    <div class="flex items-center gap-1.5">
-                        <div class="terminal-dot" style="background:#FF5F57;"></div>
-                        <div class="terminal-dot" style="background:#FEBC2E;"></div>
-                        <div class="terminal-dot" style="background:#28C840;"></div>
-                    </div>
-                    <div class="flex gap-1 justify-end">
-                        <button onclick="toggleLang('py')" id="btn-py" class="lang-btn lang-btn-active">Python</button>
-                        <button onclick="toggleLang('ts')" id="btn-ts" class="lang-btn">TypeScript</button>
-                    </div>
-                </div>
-
-                <div class="terminal-body" id="code-py-byok" set:html={`
-<pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt"># Zero dependencies. Just change your base URL and combine your keys.</span>
-<span class="kw">from</span> openai <span class="kw">import</span> <span class="fn">OpenAI</span>
-
-client = <span class="fn">OpenAI</span>(
-    <span class="op">base_url</span>=<span class="str">"https://api.agent-watch.dev/v1/proxy/openai"</span>,
-    <span class="op">api_key</span>=<span class="str">"aw_live_...:sk-proj-..."</span>
-)
-
-<span class="cmt"># Budget enforced at the edge, billed to your own OpenAI account</span>
-response = client.chat.completions.<span class="fn">create</span>(
-    model=<span class="str">"gpt-5.5"</span>,
-    messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
-)</pre>`} />
-                <div class="terminal-body hidden" id="code-ts-byok" set:html={`
-<pre style="margin:0;white-space:pre;font-size:12px;line-height:1.7;"><span class="cmt">// Zero dependencies. Just change your base URL and combine your keys.</span>
-<span class="kw">import</span> <span class="fn">OpenAI</span> <span class="kw">from</span> <span class="str">'openai'</span>;
-
-<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">OpenAI</span>({
-    <span class="op">baseURL</span>: <span class="str">"https://api.agent-watch.dev/v1/proxy/openai"</span>,
-    <span class="op">apiKey</span>: <span class="str">"aw_live_...:sk-proj-..."</span>
-});
-
-<span class="cmt">// Budget enforced at the edge, billed to your own OpenAI account</span>
-<span class="kw">const</span> response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
-    model: <span class="str">"gpt-5.5"</span>,
-    messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
-});</pre>`} />
+            <div class="reveal reveal-d3 flex flex-col sm:flex-row items-center justify-center gap-4 mb-6">
+                <a href="/login?mode=signup" class="btn-primary btn-hero btn-glow-pulse ripple-container" data-cursor-hover>
+                    Start Free — No Credit Card
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+                </a>
+                <a href="/#how-it-works" class="hero-text-link" data-cursor-hover>
+                    See How It Works
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 9l-7 7-7-7"/></svg>
+                </a>
             </div>
 
-            <!-- Live feed -->
-            <div class="terminal-block mt-2" style="border-color:rgba(255,255,255,0.08);">
-                <div class="terminal-header">
-                    <span class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--green);animation:livePulse 2s ease-in-out infinite;"></span>
-                    <span class="text-[11px] text-[var(--text-muted)]">live session feed</span>
-                </div>
-                <div class="terminal-body ticker-feed" id="heroFeed" style="padding:10px 14px;max-height:80px;overflow:hidden;">
-                    <div><span class="ts">14:32:01</span> <span class="ev-budget">✓ budget check passed</span> <span style="color:var(--text-muted);">— $1.42 / $2.00</span></div>
-                    <div><span class="ts">14:32:00</span> <span class="ev-session">→ routed to openai/gpt-5.5</span></div>
-                    <div><span class="ts">14:31:58</span> <span class="ev-session">↻ session ses_8f2k9x3m</span> iter <span style="color:var(--text);">147</span></div>
-                </div>
+            <div class="reveal reveal-d3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[12px] font-medium" style="color:var(--text-muted);">
+                <span class="flex items-center gap-1.5">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>
+                    No credit card required
+                </span>
+                <span class="hero-trusted-dot">·</span>
+                <span class="flex items-center gap-1.5">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                    50K free requests/mo
+                </span>
+                <span class="hero-trusted-dot">·</span>
+                <span class="flex items-center gap-1.5">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    Single-digit ms latency
+                </span>
             </div>
         </div>
     </div>
@@ -125,14 +70,100 @@ response = client.chat.completions.<span class="fn">create</span>(
     </div>
 </section>
 
+<!-- Terminal and Dashboard Section (below the fold) -->
+<section class="relative z-10 pb-20 md:pb-32 px-5 md:px-6 pt-10">
+    <div class="max-w-6xl mx-auto w-full">
+        <!-- Two-column: Code Terminal + Dashboard Mockup -->
+        <div class="reveal reveal-d1 grid lg:grid-cols-2 gap-6 items-start max-w-5xl mx-auto">
+            <!-- Code Terminal -->
+            <div class="relative">
+                <div class="absolute -inset-8 rounded-3xl pointer-events-none" style="background:radial-gradient(ellipse at 50% 60%, rgba(88,166,255,0.12) 0%, rgba(188,140,255,0.06) 50%, transparent 70%);filter:blur(24px);"></div>
+
+                <div class="terminal-block relative" style="border-color:rgba(255,255,255,0.1);box-shadow:0 0 0 1px rgba(255,255,255,0.05),0 32px 80px -16px rgba(0,0,0,0.6);">
+                    <div class="terminal-header flex items-center gap-1.5 pr-2">
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <div class="terminal-dot" style="background:#FF5F57;"></div>
+                            <div class="terminal-dot" style="background:#FEBC2E;"></div>
+                            <div class="terminal-dot" style="background:#28C840;"></div>
+                        </div>
+                        <div class="flex gap-1 justify-end ml-auto overflow-x-auto">
+                            <button onclick="toggleLang('py')" id="btn-py" class="lang-btn lang-btn-active">Python</button>
+                            <button onclick="toggleLang('ts')" id="btn-ts" class="lang-btn">TypeScript</button>
+                            <button onclick="toggleLang('curl')" id="btn-curl" class="lang-btn">cURL</button>
+                        </div>
+                    </div>
+
+                    <div class="terminal-body" id="code-py-byok" set:html={`
+<pre style="margin:0;font-size:12px;line-height:1.7;"><span class="cmt"># Zero dependencies. Just change your base URL and combine your keys.</span>
+<span class="kw">from</span> openai <span class="kw">import</span> <span class="fn">OpenAI</span>
+
+client = <span class="fn">OpenAI</span>(
+    <span class="op">base_url</span>=<span class="str">"https://api.agent-watch.dev/v1/proxy/openai"</span>,
+    <span class="op">api_key</span>=<span class="str">"aw_live_...:sk-proj-..."</span>
+)
+
+<span class="cmt"># Budget enforced at the edge, billed to your own OpenAI account</span>
+response = client.chat.completions.<span class="fn">create</span>(
+    model=<span class="str">"gpt-5.5"</span>,
+    messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
+)</pre>`} />
+                    <div class="terminal-body hidden" id="code-ts-byok" set:html={`
+<pre style="margin:0;font-size:12px;line-height:1.7;"><span class="cmt">// Zero dependencies. Just change your base URL and combine your keys.</span>
+<span class="kw">import</span> <span class="fn">OpenAI</span> <span class="kw">from</span> <span class="str">'openai'</span>;
+
+<span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">OpenAI</span>({
+    <span class="op">baseURL</span>: <span class="str">"https://api.agent-watch.dev/v1/proxy/openai"</span>,
+    <span class="op">apiKey</span>: <span class="str">"aw_live_...:sk-proj-..."</span>
+});
+
+<span class="cmt">// Budget enforced at the edge, billed to your own OpenAI account</span>
+<span class="kw">const</span> response = <span class="kw">await</span> client.chat.completions.<span class="fn">create</span>({
+    model: <span class="str">"gpt-5.5"</span>,
+    messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
+});</pre>`} />
+                    <div class="terminal-body hidden" id="code-curl-byok" set:html={`
+<pre style="margin:0;font-size:12px;line-height:1.7;"><span class="cmt"># Zero dependencies. Just combine your keys and hit the proxy.</span>
+curl <span class="op">-X</span> POST https://api.agent-watch.dev/v1/proxy/openai/chat/completions \
+  <span class="op">-H</span> <span class="str">"Authorization: Bearer aw_live_...:sk-proj-..."</span> \
+  <span class="op">-H</span> <span class="str">"Content-Type: application/json"</span> \
+  <span class="op">-d</span> <span class="str">'{
+    "model": "gpt-5.5",
+    "messages": [{"role": "user", "content": "..."}]
+  }'</span></pre>`} />
+                </div>
+            </div>
+
+            <!-- Dashboard Mockup -->
+            <div class="relative hidden lg:block">
+                <DashboardMockup />
+            </div>
+        </div>
+    </div>
+</section>
+
 <style>
     .hero-headline {
         font-family: 'Inter', sans-serif;
-        font-size: clamp(3rem, 8vw, 6rem);
-        font-weight: 900;
-        line-height: 1.05;
-        letter-spacing: -0.04em;
-        color: var(--text);
+        font-size: clamp(3rem, 7vw, 5.5rem);
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.05em;
+        color: #ffffff;
+    }
+    .hero-gradient-text {
+        background: linear-gradient(270deg, #58A6FF, #BC8CFF, #FF7EB3, #BC8CFF, #58A6FF);
+        background-size: 200% auto;
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        animation: gradientShift 8s linear infinite;
+        padding-bottom: 0.1em;
+    }
+    .hero-emphasize {
+        font-style: italic;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        margin-right: 0.15em;
     }
     .hero-sub {
         font-size: clamp(15px, 2vw, 18px);
@@ -172,6 +203,23 @@ response = client.chat.completions.<span class="fn">create</span>(
     }
     .lang-btn:hover { color: var(--text); }
     .lang-btn-active { background: rgba(255,255,255,0.1); color: var(--text); }
+    @media (max-width: 640px) {
+        .terminal-body pre {
+            font-size: 11px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            word-break: break-all;
+            overflow-x: hidden;
+        }
+        .terminal-header {
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+        .lang-btn {
+            font-size: 9px;
+            padding: 2px 6px;
+        }
+    }
 </style>
 
 <script is:inline>
@@ -180,8 +228,10 @@ let currentLang = 'py';
 function updateView() {
     document.getElementById('btn-py').className = currentLang === 'py' ? 'lang-btn lang-btn-active' : 'lang-btn';
     document.getElementById('btn-ts').className = currentLang === 'ts' ? 'lang-btn lang-btn-active' : 'lang-btn';
+    document.getElementById('btn-curl').className = currentLang === 'curl' ? 'lang-btn lang-btn-active' : 'lang-btn';
     document.getElementById('code-py-byok').className = currentLang === 'py' ? 'terminal-body' : 'terminal-body hidden';
     document.getElementById('code-ts-byok').className = currentLang === 'ts' ? 'terminal-body' : 'terminal-body hidden';
+    document.getElementById('code-curl-byok').className = currentLang === 'curl' ? 'terminal-body' : 'terminal-body hidden';
 }
 
 window.toggleLang = (lang) => {
