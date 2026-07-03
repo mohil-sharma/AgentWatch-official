@@ -457,6 +457,182 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return jsonError(500, "Supabase not configured");
     }
 
+    if (request.method === "POST" && pathname === "/v1/auth/login") {
+      // Rate limit login using native RateLimiter
+      const loginIp = request.headers.get("cf-connecting-ip") || "unknown";
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `login:${loginIp}` });
+        if (!success) return jsonError(429, "Too many login attempts. Please try again later.");
+      }
+
+      let body: any;
+      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      if (!body.email || !body.password) return jsonError(400, "Email and password required");
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!EMAIL_RE.test(body.email)) return jsonError(400, "Invalid email format");
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: supabaseHeaders(env),
+          body: JSON.stringify({ email: body.email, password: body.password })
+        });
+
+        if (!authResp.ok) {
+          return jsonError(401, "Invalid email or password");
+        }
+
+        let userDataStr = await env.KV.get(`user_auth:${body.email.toLowerCase()}`);
+        if (!userDataStr) {
+          // Auto-provision if user exists in Supabase but KV was wiped or didn't sync
+          const authData = await authResp.json() as any;
+          const tenantId = authData.user?.id || authData.id;
+          if (!tenantId) {
+            return jsonError(500, "Failed to retrieve user ID from authentication provider");
+          }
+
+          const keyBytes = new Uint8Array(16);
+          crypto.getRandomValues(keyBytes);
+          const keyHex = Array.from(keyBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+          const rawToken = "aw_live_" + keyHex;
+          const keyPrefix = rawToken.substring(0, 16) + "...";
+
+          await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
+            method: "POST",
+            headers: supabaseHeaders(env),
+            body: JSON.stringify({
+              p_tenant_id: tenantId,
+              p_name: "Master API Key",
+              p_role: "admin",
+              p_key_prefix: keyPrefix
+            })
+          }).catch(() => {});
+
+          const tokenTtl = 90 * 24 * 60 * 60;
+          await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
+          
+          const newUserData = { tenantId, rawToken };
+          await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify(newUserData), { expirationTtl: tokenTtl });
+          
+          try {
+            const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
+            await balanceStub.addCredits(0.10, tenantId);
+          } catch (e) { console.error("Failed to provision free tokens:", e); }
+
+          userDataStr = JSON.stringify(newUserData);
+        }
+
+        const userData = JSON.parse(userDataStr);
+        return Response.json({ rawToken: userData.rawToken, tenantId: userData.tenantId }, { status: 200, headers: corsHeaders(env) });
+      }
+      return jsonError(500, "Supabase not configured");
+    }
+
+    // GitHub OAuth: redirect to GitHub
+    if (request.method === "GET" && pathname === "/v1/auth/github") {
+      const clientId = env.GITHUB_CLIENT_ID;
+      if (!clientId) return jsonError(500, "GitHub OAuth not configured");
+      const redirectUri = new URL("/v1/auth/github/callback", request.url).toString();
+      const state = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
+      // Store state in KV with short TTL for CSRF protection
+      await env.KV.put(`gh_oauth_state:${state}`, "pending", { expirationTtl: 600 });
+      const githubUrl = `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=user:email&state=${state}`;
+      return Response.redirect(githubUrl, 302);
+    }
+
+    // GitHub OAuth: callback
+    if (request.method === "GET" && pathname === "/v1/auth/github/callback") {
+      const url = new URL(request.url);
+      const code = url.searchParams.get("code");
+      const state = url.searchParams.get("state");
+      if (!code || !state) return Response.redirect("/login?error=oauth_failed", 302);
+
+      // Verify state (CSRF protection)
+      const stateVal = await env.KV.get(`gh_oauth_state:${state}`);
+      if (!stateVal) return Response.redirect("/login?error=oauth_invalid_state", 302);
+      await env.KV.delete(`gh_oauth_state:${state}`);
+
+      const clientId = env.GITHUB_CLIENT_ID;
+      const clientSecret = env.GITHUB_CLIENT_SECRET;
+      if (!clientId || !clientSecret) return Response.redirect("/login?error=oauth_not_configured", 302);
+
+      // Exchange code for access token
+      const tokenResp = await fetch("https://github.com/login/oauth/access_token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code }),
+      });
+      const tokenData = await tokenResp.json() as any;
+      if (!tokenData.access_token) return Response.redirect("/login?error=oauth_token_exchange_failed", 302);
+
+      // Get user email from GitHub
+      const userResp = await fetch("https://api.github.com/user", {
+        headers: { "Authorization": `Bearer ${tokenData.access_token}`, "Accept": "application/json" },
+      });
+      const ghUser = await userResp.json() as any;
+      const email = ghUser.email;
+      if (!email) return Response.redirect("/login?error=oauth_no_email", 302);
+
+      // Check if user already exists
+      const existingAuth = await env.KV.get(`user_auth:${email.toLowerCase()}`);
+      if (existingAuth) {
+        const userData = JSON.parse(existingAuth);
+        return Response.redirect(`/login?oauth_token=${encodeURIComponent(userData.rawToken)}&oauth_tenant=${encodeURIComponent(userData.tenantId)}`, 302);
+      }
+
+      // New user: create via Supabase + provision tenant (same as signup)
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        // Generate a random password for the Supabase user (they'll use OAuth, not password)
+        const randomPw = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("") + "A1";
+        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
+          method: "POST",
+          headers: supabaseHeaders(env),
+          body: JSON.stringify({ email, password: randomPw, email_confirm: true }),
+        });
+        if (!authResp.ok) {
+          console.error("Supabase GitHub user creation failed:", await authResp.text());
+          return Response.redirect("/login?error=oauth_user_creation_failed", 302);
+        }
+
+        const randomHex = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
+        const tenantId = "tenant_live_" + randomHex;
+        const keyHex = Array.from(crypto.getRandomValues(new Uint8Array(24))).map(b => b.toString(16).padStart(2, "0")).join("");
+        const rawToken = "aw_live_" + keyHex;
+        const keyPrefix = rawToken.substring(0, 16) + "...";
+
+        await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
+          method: "POST",
+          headers: supabaseHeaders(env),
+          body: JSON.stringify({ p_tenant_id: tenantId, p_name: "GitHub OAuth Key", p_role: "admin", p_key_prefix: keyPrefix }),
+        }).catch(() => {});
+
+        const tokenTtl = 90 * 24 * 60 * 60;
+        await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
+        await env.KV.put(`user_auth:${email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }), { expirationTtl: tokenTtl });
+
+        try {
+          const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
+          await balanceStub.addCredits(0.10, tenantId);
+        } catch (e) { console.error("Failed to provision free tokens:", e); }
+        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({ plan: "free" }));
+
+        // Send welcome email
+        if (env.RESEND_API_KEY) {
+          const welcomeHtml = buildWelcomeEmail(rawToken);
+          ctx.waitUntil(
+            fetch("https://api.resend.com/emails", {
+              method: "POST",
+              headers: { "Authorization": `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+              body: JSON.stringify({ from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>", to: email, subject: "Welcome to AgentWatch — Your API Key", html: welcomeHtml }),
+            }).catch(e => console.error("Failed to send welcome email:", e))
+          );
+        }
+
+        return Response.redirect(`/login?oauth_token=${encodeURIComponent(rawToken)}&oauth_tenant=${encodeURIComponent(tenantId)}&new=1`, 302);
+      }
+      return Response.redirect("/login?error=oauth_supabase_not_configured", 302);
+    }
+
     // Per-agent spend breakdown
     if (request.method === "GET" && pathname === "/v1/dashboard/agent-spend") {
       const tenantId = await authenticateTenantId(request, env);
