@@ -25,109 +25,122 @@ export const dashboardHtml = `<!DOCTYPE html>
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"></noscript>
     <style>
         :root {
-            --bg: #05070a; --surface: rgba(13, 17, 23, 0.7); --surface-2: rgba(17, 24, 32, 0.8);
-            --border: rgba(255, 255, 255, 0.08); --border-hover: rgba(255, 255, 255, 0.2);
-            --text: #F0F6FC; --text-dim: #8B949E; --text-muted: #484F58;
+            --bg: #060a12; --surface: rgba(10, 14, 22, 0.9); --surface-2: rgba(14, 20, 30, 0.95);
+            --border: rgba(255, 255, 255, 0.07); --border-hover: rgba(88,166,255,0.25);
+            --text: #E6EDF3; --text-dim: #8B949E; --text-muted: #484F58;
             --accent: #58A6FF;
             --green: #3FB950; --red: #F85149; --amber: #D29922; --cyan: #39D2C0; --purple: #BC8CFF;
         }
-        body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; position: relative; }
-        body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(88,166,255,0.03), transparent 60%); z-index: -1; pointer-events: none; }
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-track { background: var(--bg); }
-        ::-webkit-scrollbar-thumb { background: #1C2128; border-radius: 2px; }
-        .stat-card { background: var(--surface); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 12px; padding: 20px; transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), border-color 0.3s ease, box-shadow 0.3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
-        .stat-card:hover { border-color: var(--border-hover); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(88,166,255,0.05); }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; position: relative; overflow-x: hidden; }
+        body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse 70% 40% at 50% -5%, rgba(88,166,255,0.12), transparent 55%), radial-gradient(ellipse 50% 30% at 80% 90%, rgba(168,85,247,0.05), transparent 50%); z-index: -1; pointer-events: none; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(88,166,255,0.15); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(88,166,255,0.25); }
+        .stat-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(88,166,255,0.02) 50%, rgba(255,255,255,0.01) 100%);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(88,166,255,0.08);
+            border-radius: 16px; padding: 24px;
+            transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.02) inset, 0 1px 0 rgba(255,255,255,0.05) inset;
+            position: relative; overflow: hidden;
+        }
+        .stat-card::before {
+            content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(88,166,255,0.3), transparent);
+            opacity: 0; transition: opacity 0.4s ease;
+        }
+        .stat-card:hover { border-color: rgba(88,166,255,0.3); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(88,166,255,0.12), 0 0 0 1px rgba(88,166,255,0.1) inset; }
+        .stat-card:hover::before { opacity: 1; }
         .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-        .data-table th { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text-muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; user-select: none; transition: color 0.2s; }
-        .data-table th:hover { color: var(--text-dim); }
-        .data-table td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.2s; }
-        .data-table tr { transition: transform 0.2s ease, background 0.2s ease; }
-        .data-table tbody tr:hover { transform: scale(1.005); }
-        .data-table tbody tr:hover td { background: rgba(255,255,255,0.04); }
-        .data-table tbody tr:hover td:first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
-        .data-table tbody tr:hover td:last-child { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
-        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
-        .provider-openai { background: rgba(63,185,80,0.1); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
-        .provider-anthropic { background: rgba(188,140,255,0.1); color: var(--purple); border: 1px solid rgba(188,140,255,0.2); }
-        .provider-groq { background: rgba(88,166,255,0.1); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
-        .provider-xai { background: rgba(210,153,34,0.1); color: var(--amber); border: 1px solid rgba(210,153,34,0.2); }
-        .provider-gemini { background: rgba(57,210,192,0.1); color: var(--cyan); border: 1px solid rgba(57,210,192,0.2); }
-        .provider-azure { background: rgba(88,166,255,0.1); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
-        .provider-bedrock { background: rgba(255,153,0,0.1); color: #FF9900; border: 1px solid rgba(255,153,0,0.2); }
-        .anomaly-card { background: var(--surface); backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; transition: transform 0.2s, box-shadow 0.2s; }
-        .anomaly-card:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
-        .anomaly-runaway { border-left: 3px solid var(--red); box-shadow: -4px 0 15px rgba(248,81,73,0.1); }
-        .anomaly-warning { border-left: 3px solid var(--amber); box-shadow: -4px 0 15px rgba(210,153,34,0.1); }
-        .chart-container { 
-            background: var(--surface); 
-            border: 1px solid var(--border); 
-            border-radius: 12px; 
-            padding: 20px; 
-            backdrop-filter: blur(12px); 
-            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-            transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
+        .data-table th { text-align: left; padding: 14px 16px; border-bottom: 1px solid rgba(88,166,255,0.06); color: var(--text-muted); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; user-select: none; transition: color 0.2s; }
+        .data-table th:hover { color: var(--accent); }
+        .data-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.2s; }
+        .data-table tr { transition: background 0.2s ease; }
+        .data-table tbody tr:hover td { background: rgba(88,166,255,0.03); }
+        .data-table tbody tr:hover td:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+        .data-table tbody tr:hover td:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.03em; }
+        .provider-openai { background: rgba(63,185,80,0.12); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
+        .provider-anthropic { background: rgba(188,140,255,0.12); color: var(--purple); border: 1px solid rgba(188,140,255,0.2); }
+        .provider-groq { background: rgba(88,166,255,0.12); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
+        .provider-xai { background: rgba(210,153,34,0.12); color: var(--amber); border: 1px solid rgba(210,153,34,0.2); }
+        .provider-gemini { background: rgba(57,210,192,0.12); color: var(--cyan); border: 1px solid rgba(57,210,192,0.2); }
+        .provider-azure { background: rgba(88,166,255,0.12); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
+        .provider-bedrock { background: rgba(255,153,0,0.12); color: #FF9900; border: 1px solid rgba(255,153,0,0.2); }
+        .anomaly-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+            backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px; padding: 16px 20px;
+            transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+        }
+        .anomaly-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); border-color: rgba(255,255,255,0.1); }
+        .anomaly-runaway { border-left: 3px solid var(--red); box-shadow: -2px 0 16px rgba(248,81,73,0.12), 0 4px 20px rgba(0,0,0,0.2); }
+        .anomaly-warning { border-left: 3px solid var(--amber); box-shadow: -2px 0 16px rgba(210,153,34,0.12), 0 4px 20px rgba(0,0,0,0.2); }
+        .chart-container {
+            background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(88,166,255,0.015) 50%, rgba(255,255,255,0.01) 100%);
+            border: 1px solid rgba(88,166,255,0.08);
+            border-radius: 16px; padding: 24px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.02) inset, 0 1px 0 rgba(255,255,255,0.05) inset;
+            transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+            position: relative; overflow: hidden;
+        }
+        .chart-container::before {
+            content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(88,166,255,0.25), transparent);
+            opacity: 0; transition: opacity 0.4s ease;
         }
         .chart-container:hover {
-            border-color: rgba(255,255,255,0.12);
-            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            border-color: rgba(88,166,255,0.2);
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(88,166,255,0.08) inset;
             transform: translateY(-2px);
         }
+        .chart-container:hover::before { opacity: 1; }
         .bar-chart-bar { transition: height 0.8s cubic-bezier(0.16,1,0.3,1), opacity 0.3s; }
         .bar-chart-bar:hover { opacity: 0.8; }
         .loading { opacity: 0.5; pointer-events: none; transition: opacity 0.3s; }
-        .sidebar-link { display: flex; align-items: center; padding: 8px 12px; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; transition: all 0.2s ease; margin-bottom: 2px; }
-        .sidebar-link:hover { color: var(--text); background: rgba(255,255,255,0.06); transform: translateX(2px); }
-        .sidebar-link.active { color: var(--text); background: rgba(88,166,255,0.1); font-weight: 600; border-left: 2px solid var(--accent); padding-left: 10px; }
+        .sidebar-link { display: flex; align-items: center; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; transition: all 0.2s ease; margin-bottom: 2px; }
+        .sidebar-link:hover { color: var(--text); background: rgba(88,166,255,0.06); }
+        .sidebar-link.active { color: #fff; background: rgba(88,166,255,0.1); font-weight: 600; border-left: 2px solid var(--accent); padding-left: 12px; box-shadow: 0 0 12px rgba(88,166,255,0.05); }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.4); } 70% { box-shadow: 0 0 0 6px rgba(63, 185, 80, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0); } }
+        @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.5); } 70% { box-shadow: 0 0 0 6px rgba(63, 185, 80, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0); } }
         .fade-in { animation: fadeInUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
-        .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulseGlow 2s infinite; }
+        .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulseGlow 2s infinite; box-shadow: 0 0 8px rgba(63,185,80,0.4); }
         @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-        .skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, rgba(255,255,255,0.04) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 6px; }
+        .skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, rgba(255,255,255,0.04) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 8px; }
         .skeleton-text { height: 14px; width: 80px; }
         .skeleton-number { height: 28px; width: 60px; }
         .skeleton-bar { height: 200px; width: 100%; }
         
-        body.pro-theme {
-            --accent: #D29922; /* Premium Gold */
-        }
+        body.pro-theme { --accent: #D29922; }
         body.pro-theme .stat-card {
-            background: linear-gradient(180deg, rgba(210,153,34,0.03) 0%, rgba(13,17,23,0) 100%);
+            background: linear-gradient(145deg, rgba(210,153,34,0.05) 0%, rgba(255,255,255,0.01) 100%);
             border-color: rgba(210,153,34,0.15);
         }
-        body.pro-theme .stat-card:hover {
-            border-color: rgba(210,153,34,0.4);
-            box-shadow: 0 4px 24px rgba(210,153,34,0.08);
-            transform: translateY(-2px);
+        body.pro-theme .stat-card:hover { border-color: rgba(210,153,34,0.35); box-shadow: 0 12px 40px rgba(210,153,34,0.1); }
+        body.pro-theme .stat-card::before { background: linear-gradient(90deg, transparent, rgba(210,153,34,0.4), transparent); }
+        body.pro-theme header { border-bottom: 1px solid rgba(210,153,34,0.2) !important; box-shadow: 0 4px 30px rgba(210,153,34,0.06); }
+        body.pro-theme .logo-icon { background: rgba(210,153,34,0.1) !important; border: 1px solid rgba(210,153,34,0.25) !important; }
+        body.pro-theme .pro-badge { display: inline-flex !important; }
+        body.starter-theme { --accent: #39D2C0; }
+        body.starter-theme .stat-card {
+            background: linear-gradient(145deg, rgba(57,210,192,0.05) 0%, rgba(255,255,255,0.01) 100%);
+            border-color: rgba(57,210,192,0.12);
         }
-        body.pro-theme header {
-            border-bottom: 1px solid rgba(210,153,34,0.2) !important;
-            box-shadow: 0 4px 30px rgba(210,153,34,0.05);
-        }
-        body.pro-theme .logo-icon {
-            background: rgba(210,153,34,0.1) !important;
-            border: 1px solid rgba(210,153,34,0.3) !important;
-        }
-        body.pro-theme .pro-badge {
-            display: inline-flex !important;
-        }
-        body.enterprise-theme {
-            --accent: #A855F7; /* Premium Purple */
-        }
+        body.starter-theme .stat-card:hover { border-color: rgba(57,210,192,0.3); box-shadow: 0 12px 40px rgba(57,210,192,0.08); }
+        body.starter-theme .stat-card::before { background: linear-gradient(90deg, transparent, rgba(57,210,192,0.35), transparent); }
+        body.starter-theme header { border-bottom: 1px solid rgba(57,210,192,0.15) !important; box-shadow: 0 4px 30px rgba(57,210,192,0.04); }
+        body.starter-theme .logo-icon { background: rgba(57,210,192,0.08) !important; border: 1px solid rgba(57,210,192,0.2) !important; }
+        body.enterprise-theme { --accent: #A855F7; }
         body.enterprise-theme .stat-card {
-            background: linear-gradient(180deg, rgba(168,85,247,0.03) 0%, rgba(13,17,23,0) 100%);
-            border-color: rgba(168,85,247,0.2);
+            background: linear-gradient(145deg, rgba(168,85,247,0.05) 0%, rgba(255,255,255,0.01) 100%);
+            border-color: rgba(168,85,247,0.18);
         }
-        body.enterprise-theme .stat-card:hover {
-            border-color: rgba(168,85,247,0.5);
-            box-shadow: 0 4px 24px rgba(168,85,247,0.15);
-            transform: translateY(-2px);
-        }
-        body.enterprise-theme header {
-            border-bottom: 1px solid rgba(168,85,247,0.3) !important;
-            box-shadow: 0 4px 30px rgba(168,85,247,0.1);
-        }
+        body.enterprise-theme .stat-card:hover { border-color: rgba(168,85,247,0.35); box-shadow: 0 12px 40px rgba(168,85,247,0.12); }
+        body.enterprise-theme .stat-card::before { background: linear-gradient(90deg, transparent, rgba(168,85,247,0.4), transparent); }
+        body.enterprise-theme header { border-bottom: 1px solid rgba(168,85,247,0.3) !important; box-shadow: 0 4px 30px rgba(168,85,247,0.08); }
         body.enterprise-theme .logo-icon {
             background: rgba(168,85,247,0.15) !important;
             border: 1px solid rgba(168,85,247,0.4) !important;
@@ -139,6 +152,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             color: #A855F7 !important;
         }
         .pro-badge { display: none; }
+        body.pro-theme .pro-badge, body.starter-theme .pro-badge, body.enterprise-theme .pro-badge { display: inline-flex; }
         body:not(.pro-theme) .pro-feature { display: none !important; }
 
         /* Toast Notifications */
@@ -739,19 +753,19 @@ export const dashboardHtml = `<!DOCTYPE html>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4" id="govCardsRow">
                 <div class="stat-card">
                     <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests Allowed</div>
-                    <div class="text-2xl font-bold stat-value" id="govAllowed" style="color:var(--accent);">0</div>
+                    <div class="text-2xl font-bold stat-value" id="govAllowed" style="color:var(--text);">0</div>
                 </div>
                 <div class="stat-card">
                     <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests Warned</div>
-                    <div class="text-2xl font-bold stat-value" id="govWarned" style="color:var(--accent);">0</div>
+                    <div class="text-2xl font-bold stat-value" id="govWarned" style="color:var(--text);">0</div>
                 </div>
                 <div class="stat-card">
                     <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests Blocked</div>
-                    <div class="text-2xl font-bold stat-value" id="govBlocked" style="color:var(--accent);">0</div>
+                    <div class="text-2xl font-bold stat-value" id="govBlocked" style="color:var(--text);">0</div>
                 </div>
                 <div class="stat-card">
                     <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Cost per Session</div>
-                    <div class="text-2xl font-bold stat-value" id="costPerSession" style="color:var(--accent);">-</div>
+                    <div class="text-2xl font-bold stat-value" id="costPerSession" style="color:var(--text);">-</div>
                 </div>
             </div>
 
@@ -1302,7 +1316,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function loadPolicies() {
         const paywall = document.getElementById('policiesPaywall');
-        if (!document.body.classList.contains('pro-theme')) {
+        if (!document.body.classList.contains('starter-theme')) {
             paywall?.classList.remove('hidden');
             document.getElementById('policiesBody').innerHTML = 
                 '<tr><td class="font-medium">Block gpt-5.5 series</td><td><span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-900/30 text-red-400">BLOCK</span></td><td class="font-mono text-xs" style="color:var(--text-dim);">model == "gpt-5.5"</td><td class="text-xs" style="color:var(--text-muted);">2 days ago</td><td></td></tr>';
@@ -1381,7 +1395,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function loadAnomalies() {
         const paywall = document.getElementById('anomaliesPaywall');
-        if (!document.body.classList.contains('pro-theme')) {
+        if (!document.body.classList.contains('starter-theme')) {
             paywall?.classList.remove('hidden');
             document.getElementById('anomaliesList').innerHTML = 
                 '<div class="anomaly-card anomaly-warning"><div class="flex items-center justify-between"><div class="flex items-center gap-3"><span class="text-xs font-mono font-semibold" style="color:var(--amber);">WARNING</span><span class="font-mono text-xs">sess_abc123def456</span><span class="text-xs" style="color:var(--text-muted);">marketing-team</span></div><div class="text-right"><div class="text-xs font-mono" style="color:var(--text-muted);">iter 45 · 2.5x growth</div><div class="text-[10px] font-mono" style="color:var(--text-muted);">Just now</div></div></div></div>' +
@@ -1505,7 +1519,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     function loadBudgets() {
         const paywall = document.getElementById('budgetsPaywall');
-        if (!document.body.classList.contains('pro-theme')) {
+        if (!document.body.classList.contains('starter-theme')) {
             paywall?.classList.remove('hidden');
             document.getElementById('budgetsBody').innerHTML = 
                 '<tr><td><span class="font-mono text-xs font-semibold" style="color:var(--accent);">engineering</span></td><td><span class="font-mono text-sm">$500.00</span> <span class="text-[10px] text-[var(--red)] border border-[var(--red)] px-1 rounded ml-1">HARD STOP</span></td><td><span class="font-mono text-sm">$450.00</span></td><td><div class="flex items-center gap-2"><div class="w-16 h-1.5 bg-[var(--surface-2)] rounded-full overflow-hidden"><div class="h-full bg-[var(--amber)]" style="width:90%"></div></div><span class="font-mono text-[11px]">90%</span></div></td><td><span class="text-xs font-bold text-[var(--amber)] px-2 py-0.5 rounded bg-[rgba(251,191,36,0.1)]">WARNING</span></td></tr>' +
@@ -2028,23 +2042,46 @@ export const dashboardHtml = `<!DOCTYPE html>
         try {
             const planData = await tryApi('/dashboard/plan');
             if (planData) {
-                if (planData.plan === 'pro' || planData.plan === 'enterprise') {
-                    document.body.classList.add('pro-theme');
-                    if (planData.plan === 'enterprise') {
-                        document.body.classList.add('enterprise-theme');
-                        document.querySelectorAll('.pro-badge').forEach(b => b.textContent = 'ENT');
-                    } else {
-                        document.body.classList.remove('enterprise-theme');
-                        document.querySelectorAll('.pro-badge').forEach(b => b.textContent = 'PRO');
-                    }
+                document.body.classList.remove('pro-theme', 'enterprise-theme', 'starter-theme');
+                if (planData.plan === 'enterprise') {
+                    document.body.classList.add('enterprise-theme', 'pro-theme', 'starter-theme');
+                    document.querySelectorAll('.pro-badge').forEach(b => b.textContent = 'ENT');
+                } else if (planData.plan === 'pro') {
+                    document.body.classList.add('pro-theme', 'starter-theme');
+                    document.querySelectorAll('.pro-badge').forEach(b => b.textContent = 'PRO');
+                } else if (planData.plan === 'starter') {
+                    document.body.classList.add('starter-theme');
+                    document.querySelectorAll('.pro-badge').forEach(b => b.textContent = 'STARTER');
                 } else {
-                    document.body.classList.remove('pro-theme');
-                    document.body.classList.remove('enterprise-theme');
+                    document.querySelectorAll('.pro-badge').forEach(b => b.textContent = 'FREE');
                 }
+
+                let paywallTitle = "Upgrade to Pro";
+                let paywallAction = "View Plans";
+                let paywallLink = "/#pricing";
+                if (planData.plan === 'free') {
+                    paywallTitle = "Upgrade to Starter";
+                } else if (planData.plan === 'starter') {
+                    paywallTitle = "Upgrade to Pro";
+                } else if (planData.plan === 'pro') {
+                    paywallTitle = "Upgrade to Enterprise";
+                    paywallAction = "Contact Sales";
+                    paywallLink = "mailto:sales@agent-watch.dev";
+                }
+                
+                document.querySelectorAll('[id$="Paywall"] h3').forEach(el => {
+                    if (el) el.textContent = paywallTitle;
+                });
+                document.querySelectorAll('[id$="Paywall"] a').forEach(el => {
+                    if (el) {
+                        el.textContent = paywallAction;
+                        el.href = paywallLink;
+                    }
+                });
 
                 const planEl = document.getElementById('currentPlan');
                 if (planEl) {
-                    planEl.textContent = planData.plan === 'free' ? 'Free Tier' : planData.plan === 'pro' ? 'Pro Plan' : 'Enterprise';
+                    planEl.textContent = planData.plan === 'free' ? 'Free Tier' : planData.plan === 'starter' ? 'Starter Plan' : planData.plan === 'pro' ? 'Pro Plan' : 'Enterprise';
                 }
 
                 if (planData.plan === 'enterprise') {
@@ -2531,17 +2568,17 @@ export const dashboardHtml = `<!DOCTYPE html>
         days = days || 14;
 
         // Tier-based feature gating
-        var isPro = document.body.classList.contains('pro-theme');
+        var isPro = document.body.classList.contains('pro-theme') || document.body.classList.contains('starter-theme');
         var isEnt = document.body.classList.contains('enterprise-theme');
 
-        // Time range: Free=7D only, Pro=7/14/30D, Enterprise=all
+        // Time range: Free=7D only, Starter/Pro=7/14/30D, Enterprise=all
         if (!isPro && days > 7) days = 7;
         document.querySelectorAll('.analytics-range-btn').forEach(function(btn) {
             var btnDays = parseInt(btn.getAttribute('data-days'));
             if (!isPro && btnDays > 7) {
                 btn.style.opacity = '0.3';
                 btn.style.pointerEvents = 'none';
-                btn.title = 'Upgrade to Pro for extended time ranges';
+                btn.title = 'Upgrade to Starter for extended time ranges';
             } else {
                 btn.style.opacity = '1';
                 btn.style.pointerEvents = 'auto';
@@ -2651,23 +2688,36 @@ export const dashboardHtml = `<!DOCTYPE html>
             var costPerSession = sessions > 0 ? totalCost / sessions : 0;
             animateCounter(document.getElementById('costPerSession'), costPerSession, '$', '', 4);
 
-            // Premium Dark Theme Color System
+            // Refined Color System — 5 core colors, no gimmick
             var palette = {
-                // Sophisticated Tones
-                sapphire: { r: 79, g: 140, b: 255, hex: '#4F8CFF' },      // Sapphire Blue
-                amethyst: { r: 167, g: 119, b: 227, hex: '#A777E3' },     // Amethyst Purple
-                roseQuartz: { r: 236, g: 113, b: 159, hex: '#EC719F' },   // Rose Quartz
-                jade: { r: 72, g: 199, b: 142, hex: '#48C78E' },          // Jade Green
-                amber: { r: 255, g: 183, b: 77, hex: '#FFB74D' },         // Warm Amber
-                coral: { r: 255, g: 138, b: 128, hex: '#FF8A80' },        // Soft Coral
-                
-                // Premium Accents
-                electricIndigo: { r: 99, g: 102, b: 241, hex: '#6366F1' },
-                deepTeal: { r: 20, g: 184, b: 166, hex: '#14B8A6' },
-                vividOrange: { r: 249, g: 115, b: 22, hex: '#F97316' },
-                softLavender: { r: 196, g: 181, b: 253, hex: '#C4B5FD' },
-                mintFresh: { r: 52, g: 211, b: 153, hex: '#34D399' },
-                warmGold: { r: 245, g: 158, b: 11, hex: '#F59E0B' }
+                primary: { r: 88, g: 166, b: 255, hex: '#58A6FF' },    // Blue accent
+                secondary: { r: 167, g: 119, b: 227, hex: '#A777E3' }, // Purple
+                success: { r: 63, g: 185, b: 80, hex: '#3FB950' },     // Green
+                warning: { r: 210, g: 153, b: 34, hex: '#D29922' },    // Amber
+                danger: { r: 248, g: 81, b: 73, hex: '#F85149' },      // Red
+                muted: { r: 139, g: 148, b: 158, hex: '#8B949E' }      // Gray
+            };
+
+            function rgba(color, alpha) {
+                return 'rgba(' + color.r + ',' + color.g + ',' + color.b + ',' + alpha + ')';
+            }
+
+            function createGradient(ctx, area, colorTop, colorBottom) {
+                var gradient = ctx.createLinearGradient(0, area.top, 0, area.bottom);
+                gradient.addColorStop(0, rgba(colorTop, 0.3));
+                gradient.addColorStop(0.5, rgba(colorTop, 0.12));
+                gradient.addColorStop(1, rgba(colorBottom, 0.02));
+                return gradient;
+            }
+
+            // Color assignments per chart — restrained, professional
+            var chartColors = {
+                traffic: { line: palette.primary, fill: palette.primary },
+                costByModel: { bars: [palette.primary, palette.secondary, palette.muted, palette.muted, palette.muted] },
+                latency: { bars: [palette.primary, palette.secondary, palette.muted, palette.muted, palette.muted] },
+                tokens: { prompt: palette.primary, completion: palette.secondary },
+                governance: { allowed: palette.success, warned: palette.warning, blocked: palette.danger },
+                costByTeam: { bars: [palette.primary, palette.secondary, palette.muted, palette.muted] }
             };
 
             function rgba(color, alpha) {

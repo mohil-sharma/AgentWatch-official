@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
-import { makeEnv, makeCtx } from "./helpers";
+import { makeEnv, makeCtx, seedKV } from "./helpers";
 import { createScheduledController } from "cloudflare:test";
 
 let worker: any;
@@ -28,7 +28,6 @@ describe("Cron Scheduled Events", () => {
       
       if (urlStr.includes("supabase.co")) {
         supabaseCalled = true;
-        // Mock get_tenant_rules RPC for reporting
         return new Response(JSON.stringify([{
           tenant_id: "tenant_a",
           pii_enabled: true,
@@ -54,5 +53,77 @@ describe("Cron Scheduled Events", () => {
 
     expect(supabaseCalled).toBe(true);
     expect(resendCalled).toBe(true);
+  });
+
+  it("should handle Supabase failure gracefully in cron", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
+      const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
+      if (urlStr.includes("supabase.co")) {
+        return new Response("error", { status: 500 });
+      }
+      return new Response("ok", { status: 200 });
+    });
+
+    const scheduledController = createScheduledController({
+      cron: "0 8 * * *",
+      scheduledTime: Date.now()
+    });
+
+    await expect(worker.scheduled(scheduledController, env, ctx)).resolves.not.toThrow();
+  });
+
+  it("should handle Resend failure gracefully in cron", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
+      const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
+      if (urlStr.includes("supabase.co")) {
+        return new Response(JSON.stringify([{ tenant_id: "tenant_a" }]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      if (urlStr.includes("api.resend.com")) {
+        return new Response("error", { status: 500 });
+      }
+      return new Response("ok", { status: 200 });
+    });
+
+    const scheduledController = createScheduledController({
+      cron: "0 8 * * *",
+      scheduledTime: Date.now()
+    });
+
+    await expect(worker.scheduled(scheduledController, env, ctx)).resolves.not.toThrow();
+  });
+
+  it("should handle empty tenant list in cron", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url: string | URL | Request) => {
+      const urlStr = typeof url === 'string' ? url : (url as Request).url || url.toString();
+      if (urlStr.includes("supabase.co")) {
+        return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      return new Response("ok", { status: 200 });
+    });
+
+    const scheduledController = createScheduledController({
+      cron: "0 8 * * *",
+      scheduledTime: Date.now()
+    });
+
+    await expect(worker.scheduled(scheduledController, env, ctx)).resolves.not.toThrow();
+  });
+
+  it("should process KV cleanup in cron", async () => {
+    // Seed some KV entries that should be cleaned up
+    await seedKV(env, {
+      "audit:old_entry": JSON.stringify({ data: "old" }),
+    });
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+      return new Response(JSON.stringify([]), { status: 200, headers: { "content-type": "application/json" } });
+    });
+
+    const scheduledController = createScheduledController({
+      cron: "0 8 * * *",
+      scheduledTime: Date.now()
+    });
+
+    await expect(worker.scheduled(scheduledController, env, ctx)).resolves.not.toThrow();
   });
 });

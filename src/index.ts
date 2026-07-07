@@ -6,11 +6,11 @@ import { handleScheduled } from "./cron";
 import { dashboardHtml } from "./dashboard";
 import { demoHtml } from "./demo";
 import { loginHtml } from "./login";
-import { robotsTxt, sitemapXml, logoSocialSvg, faviconSvg } from "./seo";
+import { robotsTxt, sitemapXml, logoSocialSvg } from "./seo";
 import { evaluateRules, parseRulesFromJson, type TenantRule, type RequestContext, type RuleEvaluationResult } from "./rules";
 import { generateReportHtml, generateSoc2Export, type ComplianceReport, type Soc2Export } from "./compliance";
 import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
-import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, buildSamlResponseHtml, type SamlConfig } from "./saml";
+import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, type SamlConfig } from "./saml";
 import { calculateCost, EXACT_MATCH_PRICING } from "./pricing";
 import { escapeHtml, escapeJsString, generateNonce, cspHeaders } from "./utils";
 
@@ -26,14 +26,7 @@ async function dispatchTenantWebhook(env: Env, tenantId: string, slackPayload: s
   const tenantWebhook = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
   if (!tenantWebhook) return;
   
-  const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-  let isPro = false;
-  if (planRaw) {
-    try {
-      const planData = JSON.parse(planRaw);
-      if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
-    } catch (e) {}
-  }
+  const isPro = await isProOrHigher(tenantId, env);
   
   if (isPro) {
     try {
@@ -124,6 +117,14 @@ interface LogRecord {
   cumulative_tokens_in_session: number | null;
   error: string | null;
 }
+
+interface AuthBody { email: string; password: string; }
+interface RevokeKeyBody { key_prefix: string; }
+interface PromoValidateBody { code: string; }
+interface CreateOrderBody { amount: number; currency?: string; promo_code?: string; receipt?: string; }
+interface VerifyPaymentBody { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string; }
+interface PromoRedeemBody { promo_code: string; subscription_id?: string; discount_amount?: number; }
+interface CostEstimateBody { steps: Array<{ model: string; prompt_tokens?: number; completion_tokens?: number; provider?: string }> }
 
 const OPENAI_DEFAULT_BASE_URL = "https://api.openai.com";
 const ANTHROPIC_DEFAULT_BASE_URL = "https://api.anthropic.com";
@@ -369,8 +370,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         if (!success) return jsonError(429, "Too many signup attempts. Please try again later.");
       }
 
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      let body: AuthBody;
+      try { body = await request.json() as AuthBody; } catch { return jsonError(400, "Invalid JSON"); }
       if (!body.email || !body.password) return jsonError(400, "Email and password required");
       const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!EMAIL_RE.test(body.email)) return jsonError(400, "Invalid email format");
@@ -465,8 +466,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         if (!success) return jsonError(429, "Too many login attempts. Please try again later.");
       }
 
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      let body: AuthBody;
+      try { body = await request.json() as AuthBody; } catch { return jsonError(400, "Invalid JSON"); }
       if (!body.email || !body.password) return jsonError(400, "Email and password required");
       const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!EMAIL_RE.test(body.email)) return jsonError(400, "Invalid email format");
@@ -647,11 +648,97 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       });
     }
 
+    // ── Dashboard Data Endpoints (Supabase RPCs) ──
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/summary") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const days = safeParseInt(url2.searchParams.get("days"), 30);
+      const data = await callRpc(env, "get_dashboard_summary", tenantId, days);
+
+      const id = env.TENANT_BALANCE.idFromName(tenantId);
+      const stub = env.TENANT_BALANCE.get(id);
+      let tenant_balance = 0;
+      try {
+        tenant_balance = await stub.getBalance();
+      } catch (e) {
+        console.error("Failed to fetch balance for dashboard summary:", e);
+      }
+
+      if (data && typeof data === 'object') {
+        (data as any).tenant_balance = tenant_balance;
+      } else if (!data) {
+        return Response.json({ total_cost: 0, total_requests: 0, total_sessions: 0, error_rate: 0, tenant_balance }, { status: 200, headers: corsHeaders(env) });
+      }
+      return Response.json(data, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/spend-trend") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const data = await callRpc(env, "get_dashboard_spend_trend", tenantId);
+      return Response.json(data ?? [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/sessions") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const days = safeParseInt(url2.searchParams.get("days"), 7);
+      const data = await callRpc(env, "get_dashboard_sessions", tenantId, days);
+      return Response.json(data ?? [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/providers") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const days = safeParseInt(url2.searchParams.get("days"), 30);
+      const data = await callRpc(env, "get_dashboard_provider_breakdown", tenantId, days);
+      return Response.json(data ?? [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/teams") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const days = safeParseInt(url2.searchParams.get("days"), 30);
+      const data = await callRpc(env, "get_dashboard_team_spend", tenantId, days);
+      return Response.json(data ?? [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/anomalies") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const days = safeParseInt(url2.searchParams.get("days"), 7);
+      const data = await callRpc(env, "get_dashboard_anomalies", tenantId, days);
+      return Response.json(data ?? [], { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/dashboard/analytics/advanced") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Upgrade Required: Advanced Analytics are only available on the Pro or Enterprise plan.");
+      const url2 = new URL(request.url);
+      const days = safeParseInt(url2.searchParams.get("days"), 14);
+      const data = await callRpc(env, "get_dashboard_analytics_advanced", tenantId, days);
+      return Response.json(data ?? {}, { status: 200, headers: corsHeaders(env) });
+    }
+
     // Per-agent spend breakdown
     if (request.method === "GET" && pathname === "/v1/dashboard/agent-spend") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const url2 = new URL(request.url);
       const days = safeParseInt(url2.searchParams.get("days"), 7);
@@ -692,9 +779,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/manage-teams") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_team_list", tenantId)
@@ -703,9 +790,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/dashboard/manage-teams") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
@@ -733,9 +820,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "DELETE" && pathname.startsWith("/v1/dashboard/manage-teams/")) {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const teamName = decodeURIComponent(pathname.substring("/v1/dashboard/manage-teams/".length));
       if (!teamName) return jsonError(400, "Team name is required");
@@ -757,10 +844,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return jsonError(500, "Supabase not configured");
     }
     if (request.method === "GET" && pathname === "/v1/dashboard/keys") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Pro plan.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Starter plan or higher.");
 
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_keys", tenantId)
@@ -769,10 +856,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/dashboard/keys") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Pro plan.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Starter plan or higher.");
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
@@ -828,12 +915,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "DELETE" && pathname === "/v1/dashboard/keys") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      let body: RevokeKeyBody;
+      try { body = await request.json() as RevokeKeyBody; } catch { return jsonError(400, "Invalid JSON"); }
       if (!body.key_prefix) return jsonError(400, "key_prefix required");
 
       // Global Kill Switch: Instantly revoke via Edge KV
@@ -857,9 +944,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/audit_logs") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Audit Logs require Pro plan.");
 
       const result = [];
@@ -882,9 +969,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Governance Timeline — audit logs for a specific session
     if (request.method === "GET" && pathname === "/v1/dashboard/timeline") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const url2 = new URL(request.url);
       const sessionId = url2.searchParams.get("session_id");
@@ -936,8 +1023,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         return jsonError(401, "Authentication required");
       }
 
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      let body: PromoValidateBody;
+      try { body = await request.json() as PromoValidateBody; } catch { return jsonError(400, "Invalid JSON"); }
 
       const inputCode = (body.code || "").trim().toUpperCase();
       if (!env.PROMO_CODE) return jsonError(404, "Promotions not available");
@@ -1002,9 +1089,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/payments/create-order") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       // Block Enterprise users from purchasing Pro — they're already on the highest tier
       const currentPlan = await getTenantPlan(tenantId, env);
@@ -1019,10 +1106,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         return jsonError(500, "Razorpay credentials not configured.");
       }
 
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      let body: CreateOrderBody;
+      try { body = await request.json() as CreateOrderBody; } catch { return jsonError(400, "Invalid JSON"); }
 
-      let amount = safeParseInt(body.amount, 0);
+      let amount = typeof body.amount === "number" ? body.amount : safeParseInt(String(body.amount), 0);
       if (amount < 100) return jsonError(400, "Amount must be at least 100 paise");
 
       const currency = body.currency || "USD";
@@ -1033,7 +1120,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         const inputCode = body.promo_code.trim().toUpperCase();
         const promoConfig = env.PROMO_CODE;
 
-        if (env.PROMO_ENABLED === "true" && inputCode === promoConfig.toUpperCase()) {
+        if (env.PROMO_ENABLED === "true" && timingSafeEqualStrings(inputCode, promoConfig.toUpperCase())) {
           const expiryDate = env.PROMO_EXPIRY || "2026-07-31";
           const maxRedemptions = parseInt(env.PROMO_MAX_REDEMPTIONS || "50");
           const countKey = `promo:${promoConfig}:count`;
@@ -1067,7 +1154,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       if (!rzpResp.ok) {
         const errText = await rzpResp.text();
-        return jsonError(500, "Razorpay API error: " + errText);
+        return jsonError(500, "Payment processing failed. Please try again.");
       }
 
       const orderData = await rzpResp.json() as any;
@@ -1080,14 +1167,14 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/payments/verify") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       if (!env.RAZORPAY_KEY_SECRET) return jsonError(500, "Razorpay credentials not configured.");
 
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      let body: VerifyPaymentBody;
+      try { body = await request.json() as VerifyPaymentBody; } catch { return jsonError(400, "Invalid JSON"); }
 
       const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = body;
       if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
@@ -1189,12 +1276,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Promo redemption recording (called after verify if promo was used)
     if (request.method === "POST" && pathname === "/v1/promos/redeem") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      let body: PromoRedeemBody;
+      try { body = await request.json() as PromoRedeemBody; } catch { return jsonError(400, "Invalid JSON"); }
 
       const promoCode = body.promo_code;
       const subscriptionId = body.subscription_id || null;
@@ -1223,7 +1310,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       // Record redemption in Supabase
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-        await callRpc(env, "record_promo_redemption", tenantId, promoCode, subscriptionId, discountAmount);
+        await callRpc(env, "record_promo_redemption", tenantId, promoCode, subscriptionId || "", discountAmount);
         // Also increment Supabase counter for consistency
         await callRpc(env, "increment_promo_count", promoCode);
       }
@@ -1234,9 +1321,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "DELETE" && pathname.startsWith("/v1/dashboard/keys/")) {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const keyId = pathname.substring("/v1/dashboard/keys/".length);
       if (!keyId) return jsonError(400, "Missing key ID");
@@ -1263,18 +1350,18 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/settings/slack") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const webhookUrl = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
       return Response.json({ webhookUrl: webhookUrl || null }, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "POST" && pathname === "/v1/dashboard/settings/slack") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       let payload: { webhookUrl: string };
       try {
@@ -1284,16 +1371,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       // Pro Tier check
-      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-      let isPro = false;
-      if (planRaw) {
-        try {
-          const planData = JSON.parse(planRaw);
-          if (planData.plan === "pro" || planData.plan === "enterprise") {
-            isPro = true;
-          }
-        } catch (e) {}
-      }
+      const isPro = await isProOrHigher(tenantId, env);
       if (!isPro) {
         return jsonError(403, "Slack Webhook integration requires a Pro or Enterprise plan.");
       }
@@ -1316,9 +1394,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/settings") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const webhookUrl = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
       let dbSettings: any = { alert_email: "", alert_threshold_pct: 80, data_retention_days: 30 };
@@ -1347,9 +1425,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/dashboard/settings") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, cacheEnabled?: boolean, governance_mode?: string, block_on_pii?: boolean, loop_detection_action?: string };
       try {
@@ -1358,20 +1436,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         return jsonError(400, "Invalid JSON body");
       }
 
-      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-      let isPro = false;
-      let planObj: any = { plan: "free" };
-      if (planRaw) {
-        try {
-          const planData = JSON.parse(planRaw);
-          planObj = { ...planData };
-          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
-        } catch (e) {}
-      }
+      const isPro = await isProOrHigher(tenantId, env);
 
 
       if (payload.webhookUrl !== undefined) {
-        if (!isPro && payload.webhookUrl !== "") return jsonError(403, "Slack Webhook requires Pro plan.");
+        if (!isPro && payload.webhookUrl !== "") return jsonError(403, "Slack Webhook requires Starter plan or higher.");
         if (payload.webhookUrl) {
           // M3 fix: use full URL parsing instead of startsWith to prevent subdomain attacks
           try {
@@ -1389,7 +1458,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       if (payload.cacheEnabled !== undefined) {
-        if (!isPro) return jsonError(403, "Caching requires Pro plan.");
+        if (!isPro) return jsonError(403, "Caching requires Starter plan or higher.");
         await env.KV.put(`tenant:settings:${tenantId}`, JSON.stringify({ cache_enabled: payload.cacheEnabled }), { expirationTtl: 365 * 24 * 60 * 60 });
       }
 
@@ -1413,7 +1482,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         const email = payload.alertEmail || "";
         const threshold = Math.max(0, Math.min(100, Number(payload.alertThreshold) || 80));
         const retention = Math.max(1, Math.min(365, Number(payload.dataRetention !== undefined ? payload.dataRetention : 30)));
-        if (!isPro && retention > 0) return jsonError(403, "Data Retention policy requires Pro plan.");
+        if (!isPro && retention > 0) return jsonError(403, "Data Retention policy requires Starter plan or higher.");
         await callRpc(env, "upsert_tenant_settings", tenantId, email, threshold, retention);
       }
 
@@ -1421,8 +1490,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/dashboard/settings/export") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       if (!env.SUPABASE_URL) return jsonError(500, "Database not configured");
       const res = await fetch(`${env.SUPABASE_URL}/rest/v1/llm_request_logs?tenant_id=eq.${tenantId}`, {
@@ -1444,8 +1514,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/dashboard/settings/reset") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       // M8 fix: rate limit workspace resets
       if (env.RATE_LIMITER) {
         const { success } = await env.RATE_LIMITER.limit({ key: `reset:${tenantId}` });
@@ -1456,8 +1527,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/dashboard/settings/delete") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (!tenantId || tenantId === "CONFIG_ERROR") return jsonError(401, "Unauthorized");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       if (env.SUPABASE_URL) await callRpc(env, "delete_workspace", tenantId);
       // H3 fix: use tenant-scoped prefix to avoid scanning all tenant keys
       const kvPrefix = `tenant:${tenantId}:`;
@@ -1478,9 +1550,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "GET" && pathname === "/v1/teams/budgets") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Team Budgets require Pro plan.");
 
       const result = env.SUPABASE_URL
@@ -1494,9 +1566,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const team = url.searchParams.get("team");
       if (!team) return jsonError(400, "Missing team parameter");
 
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Team Budgets require Pro plan.");
 
       const result = env.SUPABASE_URL
@@ -1506,9 +1578,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/teams/budgets") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Team Budgets require Pro plan.");
 
       let body: Record<string, unknown>;
@@ -1528,9 +1600,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // --- Agent Budgets (Pro + Enterprise) ---
     if (request.method === "GET" && pathname === "/v1/teams/agent-budgets") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Agent Budgets require Pro plan.");
 
       const result = await callRpc(env, "check_agent_budgets", tenantId);
@@ -1538,9 +1610,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/teams/agent-budgets") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Agent Budgets require Pro plan.");
 
       let body: Record<string, unknown>;
@@ -1570,9 +1642,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "DELETE" && pathname.startsWith("/v1/teams/agent-budgets/")) {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Agent Budgets require Pro plan.");
 
       // Parse team/agent from path: /v1/teams/agent-budgets/{team}/{agent}
@@ -1595,18 +1667,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Custom anomaly rules management
     if (request.method === "GET" && pathname === "/v1/rules") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
-      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-      let isPro = false;
-      if (planRaw) {
-        try {
-          const planData = JSON.parse(planRaw);
-          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
-        } catch (e) {}
-      }
+      const isPro = await isProOrHigher(tenantId, env);
       if (!isPro) {
         return Response.json([], { status: 200, headers: corsHeaders(env) });
       }
@@ -1616,21 +1681,14 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/rules") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
 
-      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-      let isPro = false;
-      if (planRaw) {
-        try {
-          const planData = JSON.parse(planRaw);
-          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
-        } catch (e) {}
-      }
+      const isPro = await isProOrHigher(tenantId, env);
       if (!isPro) return jsonError(403, "Upgrade Required: Custom Anomaly Rules are only available on the Pro or Enterprise plan.");
 
       const name = typeof body.name === "string" ? body.name.trim() : null;
@@ -1661,18 +1719,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "DELETE" && pathname === "/v1/rules") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
-      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-      let isPro = false;
-      if (planRaw) {
-        try {
-          const planData = JSON.parse(planRaw);
-          if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
-        } catch (e) {}
-      }
+      const isPro = await isProOrHigher(tenantId, env);
       if (!isPro) return jsonError(403, "Upgrade Required: Custom Anomaly Rules are only available on the Pro or Enterprise plan.");
 
       const url = new URL(request.url);
@@ -1696,9 +1747,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Data Residency — Enterprise only
     if (request.method === "GET" && pathname === "/v1/residency") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       const residencyPlan = await getTenantPlan(tenantId, env);
       if (residencyPlan.plan !== "enterprise") return jsonError(403, "Data Residency requires Enterprise plan.");
 
@@ -1713,9 +1764,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/residency") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
       const residencyPlan2 = await getTenantPlan(tenantId, env);
       if (residencyPlan2.plan !== "enterprise") return jsonError(403, "Data Residency requires Enterprise plan.");
 
@@ -1875,8 +1926,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 <script nonce="${nonce}">
 (function() {
   var token = "${escapeJsString(sessionToken)}";
-  window.location.hash = "token=" + token;
-  window.location.replace("/dashboard#token=" + encodeURIComponent(token));
+  var tenant = "${escapeJsString(mappedTenant)}";
+  window.location.replace("/login?oauth_token=" + encodeURIComponent(token) + "&oauth_tenant=" + encodeURIComponent(tenant));
 })();
 </script>
 </body></html>`;
@@ -1893,9 +1944,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // EU AI Act Compliance Report
     if (request.method === "GET" && pathname === "/v1/compliance/report") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const url = new URL(request.url);
       const days = safeParseInt(url.searchParams.get("days"), 30);
@@ -1920,9 +1971,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // SLA Monitoring Report
     if (request.method === "GET" && pathname === "/v1/dashboard/sla") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const planData = await getTenantPlan(tenantId, env);
       const plan = planData.plan;
@@ -1955,9 +2006,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Analytics: Request volume (last 24 hours by hour)
     if (request.method === "GET" && pathname === "/v1/dashboard/analytics/volume") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_request_volume_by_hour", tenantId)
@@ -2109,6 +2160,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Newsletter subscribe
     if (request.method === "POST" && pathname === "/v1/newsletter/subscribe") {
+      const newsletterIp = request.headers.get("cf-connecting-ip") || "unknown";
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `newsletter:${newsletterIp}` });
+        if (!success) return jsonError(429, "Too many requests. Please try again later.");
+      }
+
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
 
@@ -2131,13 +2188,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const limitUsd = Number.isFinite(limitUsdRaw) && limitUsdRaw >= 0 ? limitUsdRaw : 0;
       if (!sessionId) return jsonError(400, "Missing session_id");
 
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") {
-        return jsonError(500, "Tenant token map is not valid JSON.");
-      }
-      if (!tenantId) {
-        return jsonError(401, "Missing or invalid AgentWatch bearer token.");
-      }
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const team = url.searchParams.get("team") || request.headers.get("x-agentwatch-team") || "default";
       if (!(await checkRateLimit(tenantId, team, env))) {
@@ -2194,7 +2247,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           headers: { "Content-Type": "application/json", ...corsHeaders(env) }
         });
       } catch (err) {
-        return jsonError(500, "Failed to provision tenant: " + String(err));
+        return jsonError(500, "Failed to provision tenant.");
       }
     }
 
@@ -2322,14 +2375,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
               return prev > 0 ? tokens / prev : 0;
             });
 
-          const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-          let isPro = false;
-          if (planRaw) {
-            try {
-              const planData = JSON.parse(planRaw);
-              if (planData.plan === "pro" || planData.plan === "enterprise") isPro = true;
-            } catch (e) {}
-          }
+          const isPro = await isProOrHigher(tenantId, env);
 
           if (isPro) {
             const quadraticSignature = growthRatios
@@ -2426,9 +2472,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "GET" && pathname === "/v1/dashboard/plan") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const planData = await getTenantPlan(tenantId, env);
       const plan = planData.plan;
@@ -2452,12 +2498,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Pre-execution Cost Estimation
     if (request.method === "POST" && pathname === "/v1/cost/estimate") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
-      let body: any;
-      try { body = await request.json(); } catch { return jsonError(400, "Invalid JSON"); }
+      let body: CostEstimateBody;
+      try { body = await request.json() as CostEstimateBody; } catch { return jsonError(400, "Invalid JSON"); }
 
       // Accept a workflow description: array of steps with model and token estimates
       // Each step: { model: string, prompt_tokens?: number, completion_tokens?: number, provider?: string }
@@ -2487,9 +2533,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Payment History
     if (request.method === "GET" && pathname === "/v1/dashboard/payments") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       let payments: any[] = [];
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -2506,15 +2552,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // SSO Status (Enterprise only)
     if (request.method === "GET" && pathname === "/v1/dashboard/sso-status") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
-      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-      let plan = "free";
-      if (planRaw) {
-        try { plan = JSON.parse(planRaw).plan || "free"; } catch {}
-      }
+      const { plan } = await getTenantPlan(tenantId, env);
       if (plan !== "enterprise") {
         return jsonError(403, "SSO Status requires Enterprise plan.");
       }
@@ -2533,19 +2575,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // SOC 2 Compliance Evidence Export (Enterprise only)
     if (request.method === "GET" && pathname === "/v1/dashboard/compliance/soc2") {
-      const tenantId = await authenticateTenantId(request, env);
-      if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
-      if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
-      const planRaw = await env.KV.get(`tenant:plan:${tenantId}`);
-      let isEnterprise = false;
-      if (planRaw) {
-        try {
-          const planData = JSON.parse(planRaw);
-          if (planData.plan === "enterprise") isEnterprise = true;
-        } catch (e) {}
-      }
-      if (!isEnterprise) {
+      const { plan: soc2Plan } = await getTenantPlan(tenantId, env);
+      if (soc2Plan !== "enterprise") {
         return jsonError(403, "SOC 2 Compliance Exports are only available on the Enterprise plan.");
       }
 
@@ -3377,6 +3412,13 @@ async function authenticateTenantId(request: Request, env: Env): Promise<string 
   return result.tenantId;
 }
 
+async function requireAuth(request: Request, env: Env): Promise<string | Response> {
+  const tenantId = await authenticateTenantId(request, env);
+  if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
+  if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
+  return tenantId;
+}
+
 function constantTimeLookup(token: string, tokens: Map<string, string>): string | null {
   const encoder = new TextEncoder();
   const tokenBytes = encoder.encode(token);
@@ -3529,55 +3571,6 @@ async function buildUpstreamRequest(request: Request, route: RouteMatch, env: En
   return finalRequest;
 }
 
-function translateOpenAIToAnthropic(payload: Record<string, any>, model: string): any {
-  const messages = payload.messages || [];
-  let system = undefined;
-  const anthropicMessages = [];
-
-  for (const msg of messages) {
-    if (msg.role === "system") {
-      system = system ? `${system}\n${msg.content}` : msg.content;
-    } else {
-      anthropicMessages.push({
-        role: msg.role === "assistant" ? "assistant" : "user",
-        content: msg.content
-      });
-    }
-  }
-
-  return {
-    model: model,
-    system: system,
-    messages: anthropicMessages,
-    max_tokens: payload.max_tokens || payload.max_completion_tokens || 4096,
-    temperature: payload.temperature,
-    top_p: payload.top_p,
-    stream: payload.stream,
-  };
-}
-
-function translateAnthropicToOpenAI(payload: Record<string, any>, model: string): any {
-  const messages = [];
-  if (payload.system) {
-    messages.push({ role: "system", content: payload.system });
-  }
-  for (const msg of (payload.messages || [])) {
-    messages.push({
-      role: msg.role === "assistant" ? "assistant" : "user",
-      content: msg.content
-    });
-  }
-
-  return {
-    model: model,
-    messages: messages,
-    max_tokens: payload.max_tokens,
-    temperature: payload.temperature,
-    top_p: payload.top_p,
-    stream: payload.stream,
-  };
-}
-
 async function capturePayload(request: { text(): Promise<string> }): Promise<CapturedPayload> {
   let rawText: string;
 
@@ -3728,7 +3721,7 @@ function captureJsonResponse(bodyText: string, provider: Provider): CapturedResp
   }
 
   return {
-    completionText: provider === "openai" ? extractOpenAICompletionText(parsed) : extractAnthropicCompletionText(parsed),
+    completionText: isOpenAICompatible(provider) ? extractOpenAICompletionText(parsed) : extractAnthropicCompletionText(parsed),
     isStream: false,
     model: typeof parsed.model === "string" ? parsed.model : null,
     usage: normalizeProviderUsage(provider, parsed.usage),
@@ -3762,7 +3755,7 @@ function captureStreamingResponse(bodyText: string, provider: Provider): Capture
     }
 
     mergeUsage(usage, normalizeProviderUsage(provider, parsed.usage));
-    completionText += provider === "openai" ? extractOpenAIStreamDelta(parsed) : extractAnthropicStreamDelta(parsed);
+    completionText += isOpenAICompatible(provider) ? extractOpenAIStreamDelta(parsed) : extractAnthropicStreamDelta(parsed);
   }
 
   return { completionText, isStream: true, model: model ?? null, usage, json: null, error: null };
@@ -3773,7 +3766,7 @@ function normalizeProviderUsage(provider: Provider, usage: unknown): Usage {
     return {};
   }
 
-  if (provider === "openai") {
+  if (isOpenAICompatible(provider)) {
     return {
       completionTokens: numberOrUndefined(usage.completion_tokens),
       promptTokens: numberOrUndefined(usage.prompt_tokens),
@@ -3818,6 +3811,14 @@ async function hashRequestState(
     team,
   };
   return sha256Hex(JSON.stringify(state));
+}
+
+// Providers that use OpenAI-compatible response formats (choices[].message.content)
+// vs Anthropic format (content[].text). Most providers adopted the OpenAI standard.
+function isOpenAICompatible(provider: Provider): boolean {
+  return provider === "openai" || provider === "groq" || provider === "xai" ||
+    provider === "gemini" || provider === "mistral" || provider === "xiaomi" ||
+    provider === "cohere" || provider === "azure" || provider === "bedrock";
 }
 
 function extractModel(payload: unknown): string | null {
@@ -4351,6 +4352,7 @@ async function upsertTenantResidency(
 }
 
 async function callRpc(env: Env, functionName: string, tenantId: string, ...args: (string | number)[]): Promise<unknown> {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return null;
   const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/${functionName}`;
   const params: Record<string, string> = { tenant_id_param: tenantId };
   if (args.length > 0) {
@@ -4809,12 +4811,6 @@ function wrapStreamWithBudget(
   });
 }
 
-function logRequest(env: Env, method: string, pathname: string, status: number, startTime: number) {
-  const latency = Date.now() - startTime;
-  const log = { method, pathname, status, latency, timestamp: new Date().toISOString() };
-  console.log(JSON.stringify(log));
-}
-
 function supabaseHeaders(env: Env): Record<string, string> {
   return {
     "Content-Type": "application/json",
@@ -4838,9 +4834,13 @@ function corsHeaders(env: Env): Record<string, string> {
 }
 
 function securityHeaders(nonce?: string): Record<string, string> {
-  const scriptSrc = nonce
-    ? `'self' 'nonce-${nonce}' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com https://static.cloudflareinsights.com`
-    : `'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com https://static.cloudflareinsights.com`;
+  // Auto-generate nonce if not provided
+  if (!nonce) {
+    const arr = new Uint8Array(16);
+    crypto.getRandomValues(arr);
+    nonce = btoa(String.fromCharCode(...arr));
+  }
+  const scriptSrc = `'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com https://static.cloudflareinsights.com`;
   return {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",

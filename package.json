@@ -6,7 +6,7 @@
   "scripts": {
     "generate:pricing": "node scripts/generate-pricing.cjs",
     "dev": "wrangler dev",
-    "predeploy": "rm -rf assets/* && cd website && npm run build && cd .. && cp -r website/dist/* assets/",
+    "predeploy": "rm -rf assets && mkdir assets && cd website && npm run build && cd .. && cp -R website/dist/. assets/",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -15,9 +15,9 @@
     "docs:build": "vitepress build docs"
   },
   "dependencies": {
-    "aws4fetch": "^1.0.20",
-    "js-tiktoken": "^1.0.20",
-    "xml-crypto": "^6.1.2"
+    "aws4fetch": "~1.0.20",
+    "js-tiktoken": "~1.0.20",
+    "xml-crypto": "~6.1.2"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.16.15",

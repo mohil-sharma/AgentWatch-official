@@ -315,6 +315,7 @@ export const loginHtml = `<!DOCTYPE html>
         document.getElementById('submitBtn').textContent = 'Create Account';
         document.getElementById('toggleModeBtn').textContent = 'Already have an account? Sign in';
         document.querySelector('.logo p').textContent = 'Create your tenant namespace';
+        document.title = 'AgentWatch — Sign Up';
     }
 
     // Handle OAuth callback

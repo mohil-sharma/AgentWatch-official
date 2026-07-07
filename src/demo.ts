@@ -1195,5 +1195,11 @@ export const demoHtml = `<!DOCTYPE html>
     refreshAll();
     setInterval(refreshAll, 60000);
     </script>
+
+    <!-- Signup CTA Banner -->
+    <div style="position:fixed;bottom:0;left:0;right:0;z-index:9999;background:rgba(5,7,10,0.95);backdrop-filter:blur(12px);border-top:1px solid rgba(255,255,255,0.08);padding:12px 20px;display:flex;align-items:center;justify-content:center;gap:16px;">
+        <span style="color:var(--text-dim);font-size:13px;">This is a demo — <strong style="color:var(--text);">your real dashboard looks like this</strong>.</span>
+        <a href="/login?mode=signup" style="display:inline-flex;align-items:center;gap:6px;padding:8px 20px;border-radius:8px;background:var(--accent);color:#080A12;font-size:13px;font-weight:600;text-decoration:none;transition:opacity 0.2s;white-space:nowrap;">Start Free — No Credit Card</a>
+    </div>
 </body>
 </html>`;

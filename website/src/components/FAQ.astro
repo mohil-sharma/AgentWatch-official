@@ -18,11 +18,11 @@ const faqs = [
   },
   {
     question: "How much does AgentWatch cost?",
-    answer: "The Free tier includes 50,000 requests per month with full budget enforcement — no credit card required. Pro is $99/mo for 500,000 requests with caching and alerts. Enterprise is custom pricing for unlimited requests, SLA, SOC2, and SSO."
+    answer: "The Free tier includes 50,000 requests per month with full budget enforcement — no credit card required. Starter is $39/mo for 150,000 requests with advanced analytics and policies. Pro is $99/mo for 500,000 requests with caching and alerts. Enterprise is custom pricing for unlimited requests, SLA, SOC2, and SSO."
   },
   {
     question: "Is there a free tier?",
-    answer: "Yes. The free tier includes 50,000 requests per month with full budget enforcement, anomaly detection, and basic dashboard access. No credit card, no time limit. Upgrade to Pro when you need caching and Slack alerts."
+    answer: "Yes. The free tier includes 50,000 requests per month with full budget enforcement, anomaly detection, and basic dashboard access. No credit card, no time limit. Upgrade to Starter ($39/mo) for advanced analytics and policies, or Pro ($99/mo) for caching and Slack alerts."
   },
   {
     question: "What's included in Enterprise?",
@@ -46,7 +46,7 @@ const faqs = [
   },
   {
     question: "What providers do you support?",
-    answer: "We support over 1,063+ models instantly via our comprehensive pricing database. This includes all models from OpenAI, Anthropic, Groq, xAI, Google Gemini, Xiaomi MiMo, Mistral, Cohere, and many more. Azure OpenAI and AWS Bedrock available on Enterprise plans."
+    answer: "We support over 1,130+ models instantly via our comprehensive pricing database. This includes all models from OpenAI, Anthropic, Groq, xAI, Google Gemini, Xiaomi MiMo, Mistral, Cohere, and many more. Azure OpenAI and AWS Bedrock available on Enterprise plans."
   },
   {
     question: "Is my data secure?",
@@ -70,18 +70,18 @@ const structuredData = {
 
 <section id="faq" class="py-20 md:py-32 relative z-10 px-5 md:px-6">
     <div class="max-w-3xl mx-auto">
-        <div class="text-center mb-8 md:mb-10 reveal">
-            <div class="reveal inline-flex items-center gap-3 mb-4">
+        <div class="text-center mb-8 md:mb-10">
+            <div data-faq-header class="inline-flex items-center gap-3 mb-4">
                 <div class="section-label" style="color:var(--amber);"><span class="dot" style="background:var(--amber);"></span> FAQ</div>
             </div>
-            <h2 class="reveal line-reveal text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Frequently Asked Questions</h2>
-            <p class="reveal reveal-d1 text-[15px] text-[var(--text-dim)] max-w-2xl mx-auto">Everything you need to know about AgentWatch.</p>
+            <h2 data-faq-header class="text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Frequently Asked Questions</h2>
+            <p data-faq-header class="text-[15px] text-[var(--text-dim)] max-w-2xl mx-auto">Everything you need to know about AgentWatch.</p>
         </div>
 
         <div class="space-y-4">
             {faqs.map((faq, index) => (
-                <details class="glass rounded-xl overflow-hidden group transition-all duration-300" open={index === 0}>
-                    <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:bg-white/[0.03] transition-all duration-300 flex items-center justify-between">
+                <details data-faq-item class="glass rounded-xl overflow-hidden group transition-colors transition-shadow duration-300 border border-white/5 bg-slate-900/40 backdrop-blur-xl hover:border-white/10 hover:bg-white/[0.03]" open={index === 0}>
+                    <summary class="px-6 py-4 cursor-pointer font-bold text-slate-200 hover:text-white transition-colors transition-shadow duration-300 flex items-center justify-between">
                         {faq.question}
                         <svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
@@ -95,3 +95,33 @@ const structuredData = {
 </section>
 
 <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+
+<script>
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
+
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const faqSection = document.getElementById('faq');
+    if (faqSection) {
+        gsap.fromTo('[data-faq-header]', 
+            { opacity: 0, y: 30 },
+            {
+                scrollTrigger: { trigger: faqSection, start: 'top 75%' },
+                opacity: 1, y: 0, stagger: 0.1, duration: 0.6, ease: 'power2.out',
+                immediateRender: false, clearProps: 'all'
+            }
+        );
+
+        gsap.fromTo('[data-faq-item]', 
+            { opacity: 0, y: 20 },
+            {
+                scrollTrigger: { trigger: faqSection, start: 'top 75%' },
+                opacity: 1, y: 0, stagger: 0.05, duration: 0.5, ease: 'power2.out', delay: 0.3,
+                immediateRender: false, clearProps: 'all'
+            }
+        );
+    }
+}
+</script>

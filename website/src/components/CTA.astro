@@ -6,13 +6,29 @@
         <div class="cta-aurora-1"></div>
         <div class="cta-aurora-2"></div>
         <div class="cta-aurora-3"></div>
+        <!-- Flat, controlled cost line -->
+        <div class="absolute top-1/2 left-0 w-full h-[200px] -translate-y-1/2 opacity-30 z-0">
+            <svg viewBox="0 0 1200 200" preserveAspectRatio="none" class="w-full h-full drop-shadow-[0_0_15px_rgba(40,200,64,0.4)]">
+                <path id="ctaCostLine" d="M0,100 L1200,100" 
+                      fill="none" 
+                      stroke="url(#ctaLineGradient)" 
+                      stroke-width="3" 
+                      stroke-linecap="round" />
+                <defs>
+                    <linearGradient id="ctaLineGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="rgba(40,200,64,0)" />
+                        <stop offset="50%" stop-color="rgba(40,200,64,1)" />
+                        <stop offset="100%" stop-color="rgba(40,200,64,0)" />
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
     </div>
     
     <div class="max-w-5xl mx-auto relative z-10">
-        <div class="reveal glass rounded-2xl p-8 md:p-12 relative overflow-hidden" style="border-color:rgba(88,166,255,0.15);">
+        <div data-cta-card class="glass rounded-2xl p-8 md:p-12 relative overflow-hidden border border-[var(--blue)]/30 bg-slate-900/40 backdrop-blur-xl group hover:border-[var(--blue)]/60 transition-colors transition-shadow duration-300">
             <!-- Dot grid pattern -->
             <div class="absolute inset-0 pointer-events-none" style="background-image:radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);background-size:24px 24px;"></div>
-            <div class="pricing-glow"></div>
             
             <div class="grid md:grid-cols-2 gap-10 items-center relative z-10">
                 <!-- Left: Copy + CTAs -->
@@ -59,3 +75,42 @@ client = <span style="color:var(--blue);">OpenAI</span>(
     @keyframes auroraFloat1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-20px) scale(1.1); } }
     @keyframes auroraFloat2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-20px,15px) scale(1.05); } }
 </style>
+
+<script>
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+gsap.registerPlugin(ScrollTrigger);
+
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const ctaCard = document.querySelector('[data-cta-card]');
+    if (ctaCard) {
+        gsap.fromTo(ctaCard, 
+            { opacity: 0, y: 40 },
+            {
+                scrollTrigger: { trigger: '#cta', start: 'top 80%' },
+                opacity: 1, y: 0, duration: 0.8, ease: 'power2.out',
+                immediateRender: false, clearProps: 'all'
+            }
+        );
+    }
+
+    const ctaCostLine = document.getElementById('ctaCostLine');
+    if (ctaCostLine) {
+        const lineLength = ctaCostLine.getTotalLength();
+        ctaCostLine.style.strokeDasharray = lineLength;
+        ctaCostLine.style.strokeDashoffset = lineLength;
+
+        gsap.to(ctaCostLine, {
+            scrollTrigger: {
+                trigger: '#cta',
+                start: 'top 70%',
+                end: 'bottom 80%',
+                scrub: 1
+            },
+            strokeDashoffset: 0,
+            ease: 'none'
+        });
+    }
+}
+</script>

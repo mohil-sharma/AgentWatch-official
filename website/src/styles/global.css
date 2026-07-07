@@ -80,7 +80,7 @@
   .terminal-body .num { color: var(--amber); }
   .terminal-body .op { color: var(--text-dim); }
 
-  .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.07); transition: all 0.35s cubic-bezier(0.16,1,0.3,1); border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+  .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.07); transition: border-color 0.35s cubic-bezier(0.16,1,0.3,1), background-color 0.35s cubic-bezier(0.16,1,0.3,1), box-shadow 0.35s cubic-bezier(0.16,1,0.3,1); border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); will-change: transform, opacity; }
   .glass:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.12); box-shadow: 0 0 0 1px rgba(88,166,255,0.15), 0 20px 60px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1); }
 
   .gradient-text { background: linear-gradient(135deg, var(--blue) 0%, var(--cyan) 40%, var(--purple) 70%, var(--blue) 100%); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; animation: gradientShift 4s ease-in-out infinite; padding-bottom: 0.1em; }
@@ -184,77 +184,7 @@
   .pricing-highlight { position: relative; }
   .pricing-highlight::before { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; background: linear-gradient(135deg, var(--blue), var(--cyan), var(--purple)); background-size: 200% 200%; animation: gradientShift 4s ease infinite; -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
 
-  .eclipse-moon {
-    position: fixed;
-    top: 10%;
-    right: 5%;
-    width: 100px;
-    height: 100px;
-    z-index: -10;
-    pointer-events: none;
-    will-change: transform;
-    opacity: 0.8;
-  }
-  .realistic-moon {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background-image: url('/moon_texture.jpg');
-    background-size: 200% 100%;
-    background-repeat: repeat-x;
-    box-shadow: 
-      inset -20px -20px 45px rgba(0, 0, 0, 0.95),
-      inset 10px 10px 25px rgba(226, 241, 255, 0.25),
-      0 0 60px rgba(88, 166, 255, 0.15);
-    filter: sepia(0.5) hue-rotate(180deg) saturate(1.8) brightness(0.85) contrast(1.1);
-  }
-  @media (max-width: 1280px) {
-    .eclipse-moon { width: 90px; height: 90px; top: 8%; right: 3%; opacity: 0.55; }
-  }
-  @media (max-width: 640px) {
-    .eclipse-moon { width: 60px; height: 60px; top: 12%; right: 5%; opacity: 0.35; }
-  }
 
-  /* Mars */
-  .eclipse-mars {
-    position: fixed;
-    top: 25%;
-    left: 8%;
-    width: 65px;
-    height: 65px;
-    z-index: -12;
-    pointer-events: none;
-    will-change: transform;
-    opacity: 0.7;
-  }
-  .realistic-mars {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background-image: url('/mars_texture.jpg');
-    background-size: 200% 100%;
-    background-repeat: repeat-x;
-    box-shadow: 
-      inset -12px -12px 25px rgba(0, 0, 0, 0.95),
-      inset 5px 5px 15px rgba(255, 160, 120, 0.3),
-      0 0 30px rgba(255, 80, 40, 0.15);
-    filter: brightness(0.85) contrast(1.15) saturate(1.1);
-  }
-  @media (max-width: 1280px) {
-    .eclipse-mars { width: 55px; height: 55px; top: 22%; left: 5%; opacity: 0.5; }
-  }
-  @media (max-width: 640px) {
-    .eclipse-mars { width: 40px; height: 40px; top: 18%; left: 5%; opacity: 0.3; }
-  }
-
-  .earth-atmosphere {
-    position: fixed;
-    bottom: 0; left: 0;
-    width: 100vw; height: 35vh;
-    background: linear-gradient(to top, rgba(88,166,255,0.15) 0%, rgba(57,210,192,0.05) 40%, transparent 100%);
-    pointer-events: none;
-    z-index: -10;
-  }
 
   /* Immersive glow effects */
   .glow-border { position: relative; }
@@ -756,4 +686,37 @@
     .dashboard-mockup, .hero-float, .floating-orb { animation: none !important; }
     .reveal, .reveal-left, .reveal-right { opacity: 1; transform: none; transition: none; }
   }
+
+  /* ── The Breach Theme ── */
+  .perspective-container { perspective: 1200px; perspective-origin: 50% 50%; }
+
+  .horizontal-scroll-wrapper { position: relative; overflow: hidden; }
+  .horizontal-scroll-track { display: flex; gap: 1rem; will-change: transform; }
+
+  .scanner-glow { position: relative; overflow: hidden; }
+  .scanner-glow::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%; width: 30%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(88,166,255,0.08), transparent);
+      transition: left 0.6s ease;
+      pointer-events: none; z-index: 1;
+  }
+  .scanner-glow.in-view::before { left: 100%; }
+
+  @media (prefers-reduced-motion: reduce) {
+      .scroll-3d { opacity: 1; transform: none; transition: none; }
+      .card-3d { transform: none; }
+  }
+
+  @media (max-width: 768px) {
+      .horizontal-scroll-wrapper { height: auto !important; overflow: visible !important; }
+      .horizontal-scroll-track { position: static !important; flex-direction: column !important; transform: none !important; }
+      .horizontal-scroll-track .feature-card { min-width: 100% !important; }
+  }
 }
+
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+.lenis.lenis-stopped { overflow: hidden; }

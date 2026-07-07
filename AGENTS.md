@@ -106,3 +106,9 @@ Astro + Tailwind marketing site. Built separately with `npm run build` inside `w
 - `tenantCache` is a module-level global that caches the parsed `TENANT_TOKEN_MAP`. Tests work around this with `vi.resetModules()`.
 - Promo codes use timing-safe comparison and atomic redemption via BudgetTracker DO.
 - The `llm_pricing_database.csv` drives `src/pricing.ts` — regenerate with `npm run generate:pricing` after updating the CSV.
+
+## gstack
+
+Use the `/browse` skill from gstack for all web browsing. **Never** use `mcp__claude-in-chrome__*` tools.
+
+Available skills: `/office-hours`, `/plan-ceo-review`, `/plan-eng-review`, `/plan-design-review`, `/design-consultation`, `/design-shotgun`, `/design-html`, `/review`, `/ship`, `/land-and-deploy`, `/canary`, `/benchmark`, `/browse`, `/connect-chrome`, `/qa`, `/qa-only`, `/design-review`, `/setup-browser-cookies`, `/setup-deploy`, `/setup-gbrain`, `/retro`, `/investigate`, `/document-release`, `/document-generate`, `/codex`, `/cso`, `/autoplan`, `/plan-devex-review`, `/devex-review`, `/careful`, `/freeze`, `/guard`, `/unfreeze`, `/gstack-upgrade`, `/learn`.

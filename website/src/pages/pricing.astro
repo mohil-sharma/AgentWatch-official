@@ -6,7 +6,7 @@ import Pricing from '../components/Pricing.astro';
 import FAQ from '../components/FAQ.astro';
 ---
 
-<Base title="Pricing — AgentWatch | LLM Budget Enforcement Plans" description="AgentWatch pricing: Free tier with 50,000 requests/month, Pro at $99/mo for 500,000 requests with caching, Enterprise with unlimited requests and SOC2 compliance.">
+<Base title="Pricing — AgentWatch | LLM Budget Enforcement Plans" description="AgentWatch pricing: Free tier with 50,000 requests/month, Starter at $39/mo for 150,000 requests, Pro at $99/mo for 500,000 requests with caching, Enterprise with unlimited requests and SOC2 compliance.">
     <Nav />
     <main class="flex-grow">
         <Pricing />
@@ -35,6 +35,19 @@ import FAQ from '../components/FAQ.astro';
     },
     {
       "@type": "Offer",
+      "name": "Starter",
+      "price": "39",
+      "priceCurrency": "USD",
+      "priceSpecification": {
+        "@type": "UnitPriceSpecification",
+        "price": "39",
+        "priceCurrency": "USD",
+        "billingDuration": "P1M"
+      },
+      "description": "150,000 requests per month with advanced analytics and policies"
+    },
+    {
+      "@type": "Offer",
       "name": "Pro",
       "price": "99",
       "priceCurrency": "USD",
@@ -45,6 +58,13 @@ import FAQ from '../components/FAQ.astro';
         "billingDuration": "P1M"
       },
       "description": "500,000 requests per month with caching and alerts"
+    },
+    {
+      "@type": "Offer",
+      "name": "Enterprise",
+      "price": "0",
+      "priceCurrency": "USD",
+      "description": "Custom pricing for unlimited requests, SLA, SOC2, and SSO"
     }
   ]
 }

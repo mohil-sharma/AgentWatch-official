@@ -9,6 +9,45 @@ AgentWatch is built on Cloudflare's global edge infrastructure to deliver sub-10
 
 ## System Overview
 
+```mermaid
+graph TB
+    subgraph Client["Client Application"]
+        SDK["Standard SDK<br/>(OpenAI / Anthropic / Any Provider)"]
+    end
+
+    subgraph CF["Cloudflare Edge Network"]
+        Worker["AgentWatch Worker"]
+        KV["KV<br/>(session state, caching, auth)"]
+        DO["Durable Objects<br/>(atomic budget/balance counters)"]
+        Queue["Queues<br/>(telemetry buffer)"]
+        Cron["Cron Trigger<br/>(daily 08:00 UTC)"]
+    end
+
+    subgraph External["External Services"]
+        Providers["LLM Providers<br/>(OpenAI, Anthropic, Groq, xAI,<br/>Gemini, Azure, Bedrock, Xiaomi,<br/>Mistral, Cohere)"]
+        Supabase["Supabase<br/>(Postgres — telemetry,<br/>audit logs, rules, settings)"]
+        Razorpay["Razorpay<br/>(payments)"]
+        Resend["Resend<br/>(transactional email)"]
+    end
+
+    subgraph Website["Marketing Site"]
+        Astro["Astro + Tailwind<br/>(website/)"]
+    end
+
+    SDK -->|HTTPS| Worker
+    Worker <-->|auth/plan/cache| KV
+    Worker <-->|atomic counters| DO
+    Worker -->|async batch| Queue
+    Queue -->|write logs| Supabase
+    Cron -->|drip emails, cleanup| Resend
+    Worker -->|proxy forward| Providers
+    Worker -->|payments| Razorpay
+    Worker -->|settings/rules| Supabase
+    Astro -->|ASSETS binding| Worker
+```
+
+## System Overview (Detailed)
+
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                        Your Application                     │
