@@ -43,4 +43,6 @@ export interface Env {
   STARTER_REQUEST_LIMIT?: string;
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
+  STARTER_PLAN_ID?: string;
+  PRO_PLAN_ID?: string;
 }

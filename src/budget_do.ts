@@ -1,21 +1,190 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "./types";
 
+const SESSION_RESERVATION_TTL_MS = 30 * 60 * 1000;
+
+interface SessionReservation {
+  amountUsd: number;
+  expiresAt: number;
+}
+
+interface SessionBudgetState {
+  spentUsd: number;
+  reservedUsd: number;
+  reservations: Record<string, SessionReservation>;
+}
+
+interface SessionBudgetResult {
+  allowed: boolean;
+  spentUsd: number;
+  reservedUsd: number;
+  budgetUsd: number;
+}
+
 export class BudgetTracker extends DurableObject<Env> {
+  private sessionBudgetStateKey(sessionId: string): string {
+    return `session:${sessionId}:budget-state`;
+  }
+
+  private async getSessionBudgetState(sessionId: string): Promise<SessionBudgetState> {
+    const stored = await this.ctx.storage.get<SessionBudgetState>(this.sessionBudgetStateKey(sessionId));
+    if (stored) {
+      return {
+        spentUsd: stored.spentUsd || 0,
+        reservedUsd: stored.reservedUsd || 0,
+        reservations: stored.reservations || {},
+      };
+    }
+
+    const legacySpent = (await this.ctx.storage.get<number>(`session:${sessionId}:usd`)) || 0;
+    return { spentUsd: legacySpent, reservedUsd: 0, reservations: {} };
+  }
+
+  private clearExpiredReservations(state: SessionBudgetState, now = Date.now()): boolean {
+    let changed = false;
+    for (const [reservationId, reservation] of Object.entries(state.reservations)) {
+      if (reservation.expiresAt <= now) {
+        state.reservedUsd -= reservation.amountUsd;
+        delete state.reservations[reservationId];
+        changed = true;
+      }
+    }
+    if (state.reservedUsd < 0) state.reservedUsd = 0;
+    return changed;
+  }
+
+  private async saveSessionBudgetState(sessionId: string, state: SessionBudgetState): Promise<void> {
+    await this.ctx.storage.put({
+      [this.sessionBudgetStateKey(sessionId)]: state,
+      [`session:${sessionId}:usd`]: state.spentUsd,
+    });
+  }
+
   /**
-   * Atomic check-then-deduct for session budgets.
+   * Read the session budget status without reserving spend.
+   * New proxy traffic should use reserveSessionCost before calling upstream.
    * Returns whether the request is allowed and current spent amount.
    */
-  async checkSessionBudget(sessionId: string, budgetUsd: number, estimatedCostUsd: number): Promise<{ allowed: boolean; spentUsd: number; budgetUsd: number }> {
+  async checkSessionBudget(sessionId: string, budgetUsd: number, estimatedCostUsd: number): Promise<SessionBudgetResult> {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const key = `session:${sessionId}:usd`;
-      const spentUsd: number = (await this.ctx.storage.get(key)) || 0;
+      const state = await this.getSessionBudgetState(sessionId);
+      const clearedExpiredReservations = this.clearExpiredReservations(state);
+      if (clearedExpiredReservations) await this.saveSessionBudgetState(sessionId, state);
 
-      if (spentUsd + estimatedCostUsd > budgetUsd) {
-        return { allowed: false, spentUsd, budgetUsd };
+      if (state.spentUsd + state.reservedUsd + estimatedCostUsd > budgetUsd) {
+        return { allowed: false, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd, budgetUsd };
       }
 
-      return { allowed: true, spentUsd, budgetUsd };
+      return { allowed: true, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd, budgetUsd };
+    });
+  }
+
+  /**
+   * Atomically reserve the worst-case cost of a request before it reaches a provider.
+   * Reservations prevent concurrent requests from spending the same session budget.
+   */
+  async reserveSessionCost(
+    sessionId: string,
+    budgetUsd: number,
+    reservationId: string,
+    reservationUsd: number,
+  ): Promise<SessionBudgetResult & { reservationUsd: number }> {
+    if (!Number.isFinite(reservationUsd) || reservationUsd < 0) {
+      throw new Error("reservationUsd must be a non-negative finite number");
+    }
+    if (!/^[a-zA-Z0-9_-]{1,128}$/.test(reservationId)) {
+      throw new Error("reservationId is invalid");
+    }
+
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const state = await this.getSessionBudgetState(sessionId);
+      this.clearExpiredReservations(state);
+      const existing = state.reservations[reservationId];
+      if (existing) {
+        return {
+          allowed: true,
+          spentUsd: state.spentUsd,
+          reservedUsd: state.reservedUsd,
+          budgetUsd,
+          reservationUsd: existing.amountUsd,
+        };
+      }
+
+      if (state.spentUsd + state.reservedUsd + reservationUsd > budgetUsd) {
+        await this.saveSessionBudgetState(sessionId, state);
+        return {
+          allowed: false,
+          spentUsd: state.spentUsd,
+          reservedUsd: state.reservedUsd,
+          budgetUsd,
+          reservationUsd,
+        };
+      }
+
+      state.reservations[reservationId] = {
+        amountUsd: reservationUsd,
+        expiresAt: Date.now() + SESSION_RESERVATION_TTL_MS,
+      };
+      state.reservedUsd += reservationUsd;
+      await this.saveSessionBudgetState(sessionId, state);
+      return {
+        allowed: true,
+        spentUsd: state.spentUsd,
+        reservedUsd: state.reservedUsd,
+        budgetUsd,
+        reservationUsd,
+      };
+    });
+  }
+
+  /**
+   * Settle a reservation when a provider response has been observed.
+   * The unused part of the worst-case reservation is released automatically.
+   */
+  async reconcileSessionReservation(
+    sessionId: string,
+    reservationId: string,
+    actualCostUsd: number,
+  ): Promise<{ settled: boolean; spentUsd: number; reservedUsd: number }> {
+    if (!Number.isFinite(actualCostUsd) || actualCostUsd < 0) {
+      throw new Error("actualCostUsd must be a non-negative finite number");
+    }
+
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const state = await this.getSessionBudgetState(sessionId);
+      this.clearExpiredReservations(state);
+      const reservation = state.reservations[reservationId];
+      if (!reservation) {
+        await this.saveSessionBudgetState(sessionId, state);
+        return { settled: false, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd };
+      }
+
+      delete state.reservations[reservationId];
+      state.reservedUsd = Math.max(0, state.reservedUsd - reservation.amountUsd);
+      state.spentUsd += actualCostUsd;
+      await this.saveSessionBudgetState(sessionId, state);
+      return { settled: true, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd };
+    });
+  }
+
+  /** Release a reservation when no billable provider response was received. */
+  async releaseSessionReservation(
+    sessionId: string,
+    reservationId: string,
+  ): Promise<{ released: boolean; spentUsd: number; reservedUsd: number }> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const state = await this.getSessionBudgetState(sessionId);
+      this.clearExpiredReservations(state);
+      const reservation = state.reservations[reservationId];
+      if (!reservation) {
+        await this.saveSessionBudgetState(sessionId, state);
+        return { released: false, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd };
+      }
+
+      delete state.reservations[reservationId];
+      state.reservedUsd = Math.max(0, state.reservedUsd - reservation.amountUsd);
+      await this.saveSessionBudgetState(sessionId, state);
+      return { released: true, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd };
     });
   }
 
@@ -24,11 +193,11 @@ export class BudgetTracker extends DurableObject<Env> {
    */
   async deductSessionCost(sessionId: string, costUsd: number): Promise<number> {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const key = `session:${sessionId}:usd`;
-      const current: number = (await this.ctx.storage.get(key)) || 0;
-      const updated = current + costUsd;
-      await this.ctx.storage.put(key, updated);
-      return updated;
+      const state = await this.getSessionBudgetState(sessionId);
+      this.clearExpiredReservations(state);
+      state.spentUsd += costUsd;
+      await this.saveSessionBudgetState(sessionId, state);
+      return state.spentUsd;
     });
   }
 
@@ -52,8 +221,8 @@ export class BudgetTracker extends DurableObject<Env> {
    * Get current session spent amount.
    */
   async getSessionSpent(sessionId: string): Promise<number> {
-    const key = `session:${sessionId}:usd`;
-    return (await this.ctx.storage.get(key)) || 0;
+    const state = await this.getSessionBudgetState(sessionId);
+    return state.spentUsd;
   }
 
   /**
@@ -229,6 +398,101 @@ export class BudgetTracker extends DurableObject<Env> {
       const updated = current + costUsd;
       await this.ctx.storage.put(key, updated);
       return updated;
+    });
+  }
+
+  // --- Per-Agent Monthly Budget (P0-3: atomic reserve/reconcile) ---
+
+  private agentBudgetKey(tenantId: string, team: string, agent: string, month: string): string {
+    return `agent:${tenantId}:${team}:${agent}:${month}:state`;
+  }
+
+  async reserveAgentCost(
+    tenantId: string,
+    team: string,
+    agent: string,
+    month: string,
+    budgetUsd: number,
+    reservationId: string,
+    reservationUsd: number,
+  ): Promise<{ allowed: boolean; spentUsd: number; reservedUsd: number; budgetUsd: number }> {
+    if (!Number.isFinite(reservationUsd) || reservationUsd < 0) {
+      throw new Error("reservationUsd must be a non-negative finite number");
+    }
+
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const key = this.agentBudgetKey(tenantId, team, agent, month);
+      const stored = await this.ctx.storage.get<{ spentUsd: number; reservedUsd: number; reservations: Record<string, { amountUsd: number; expiresAt: number }> }>(key);
+      const state = stored || { spentUsd: 0, reservedUsd: 0, reservations: {} };
+
+      const now = Date.now();
+      for (const [id, r] of Object.entries(state.reservations)) {
+        if (r.expiresAt <= now) {
+          state.reservedUsd -= r.amountUsd;
+          delete state.reservations[id];
+        }
+      }
+      if (state.reservedUsd < 0) state.reservedUsd = 0;
+
+      const existing = state.reservations[reservationId];
+      if (existing) {
+        await this.ctx.storage.put(key, state);
+        return { allowed: true, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd, budgetUsd };
+      }
+
+      if (state.spentUsd + state.reservedUsd + reservationUsd > budgetUsd) {
+        await this.ctx.storage.put(key, state);
+        return { allowed: false, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd, budgetUsd };
+      }
+
+      state.reservations[reservationId] = {
+        amountUsd: reservationUsd,
+        expiresAt: now + 30 * 60 * 1000,
+      };
+      state.reservedUsd += reservationUsd;
+      await this.ctx.storage.put(key, state);
+      return { allowed: true, spentUsd: state.spentUsd, reservedUsd: state.reservedUsd, budgetUsd };
+    });
+  }
+
+  async reconcileAgentReservation(
+    tenantId: string, team: string, agent: string, month: string,
+    reservationId: string, actualCostUsd: number,
+  ): Promise<void> {
+    if (!Number.isFinite(actualCostUsd) || actualCostUsd < 0) {
+      throw new Error("actualCostUsd must be a non-negative finite number");
+    }
+
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const key = this.agentBudgetKey(tenantId, team, agent, month);
+      const stored = await this.ctx.storage.get<{ spentUsd: number; reservedUsd: number; reservations: Record<string, { amountUsd: number; expiresAt: number }> }>(key);
+      const state = stored || { spentUsd: 0, reservedUsd: 0, reservations: {} };
+
+      const reservation = state.reservations[reservationId];
+      if (reservation) {
+        delete state.reservations[reservationId];
+        state.reservedUsd = Math.max(0, state.reservedUsd - reservation.amountUsd);
+      }
+      state.spentUsd += actualCostUsd;
+      await this.ctx.storage.put(key, state);
+    });
+  }
+
+  async releaseAgentReservation(
+    tenantId: string, team: string, agent: string, month: string,
+    reservationId: string,
+  ): Promise<void> {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const key = this.agentBudgetKey(tenantId, team, agent, month);
+      const stored = await this.ctx.storage.get<{ spentUsd: number; reservedUsd: number; reservations: Record<string, { amountUsd: number; expiresAt: number }> }>(key);
+      const state = stored || { spentUsd: 0, reservedUsd: 0, reservations: {} };
+
+      const reservation = state.reservations[reservationId];
+      if (reservation) {
+        delete state.reservations[reservationId];
+        state.reservedUsd = Math.max(0, state.reservedUsd - reservation.amountUsd);
+      }
+      await this.ctx.storage.put(key, state);
     });
   }
 }

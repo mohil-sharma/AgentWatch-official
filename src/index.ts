@@ -26,9 +26,9 @@ async function dispatchTenantWebhook(env: Env, tenantId: string, slackPayload: s
   const tenantWebhook = await env.KV.get(`tenant:slack_webhook:${tenantId}`);
   if (!tenantWebhook) return;
   
-  const isPro = await isProOrHigher(tenantId, env);
+  const isStarter = await isStarterOrHigher(tenantId, env);
   
-  if (isPro) {
+  if (isStarter) {
     try {
       const parsed = new URL(tenantWebhook);
       if (parsed.protocol === "https:" && parsed.hostname === "hooks.slack.com") {
@@ -36,7 +36,7 @@ async function dispatchTenantWebhook(env: Env, tenantId: string, slackPayload: s
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: slackPayload
-        }).catch(() => {});
+        }).catch(err => console.error("Tenant webhook dispatch failed", err));
       }
     } catch {
       // Invalid URL — skip webhook
@@ -61,6 +61,11 @@ interface Usage {
   completionTokens?: number;
 }
 
+interface BudgetReservation {
+  sessionId: string;
+  reservationId: string;
+}
+
 async function writeAuditLog(env: Env, tenantId: string, action: string, actor: string, resource: string, status: "SUCCESS" | "FAILED" | "BLOCKED" | "WARNED", metadata?: Record<string, any>) {
   const auditLogId = crypto.randomUUID();
   const ts = new Date().toISOString();
@@ -76,7 +81,35 @@ async function writeAuditLog(env: Env, tenantId: string, action: string, actor: 
     metadata
   };
 
-  await env.KV.put(auditKey, JSON.stringify(payload), { expirationTtl: 30 * 24 * 60 * 60 }); // 30 day retention
+  // Write to KV (7-day hot cache for dashboard)
+  await env.KV.put(auditKey, JSON.stringify(payload), { expirationTtl: 7 * 24 * 60 * 60 });
+
+  // Write to Supabase (durable storage for compliance)
+  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/audit_logs`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+          prefer: "return=minimal",
+        },
+        body: JSON.stringify({
+          id: auditLogId,
+          tenant_id: tenantId,
+          timestamp: ts,
+          action,
+          actor,
+          resource,
+          status,
+          metadata,
+        }),
+      });
+    } catch (err) {
+      console.error("Audit log Supabase write failed (KV preserved)", err);
+    }
+  }
 }
 
 interface CapturedResponse {
@@ -116,12 +149,13 @@ interface LogRecord {
   iteration_index: number | null;
   cumulative_tokens_in_session: number | null;
   error: string | null;
+  metadata?: Record<string, string> | null;
 }
 
 interface AuthBody { email: string; password: string; }
 interface RevokeKeyBody { key_prefix: string; }
 interface PromoValidateBody { code: string; }
-interface CreateOrderBody { amount: number; currency?: string; promo_code?: string; receipt?: string; }
+interface CreateOrderBody { amount: number; currency?: string; promo_code?: string; receipt?: string; target_plan?: string; }
 interface VerifyPaymentBody { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string; }
 interface PromoRedeemBody { promo_code: string; subscription_id?: string; discount_amount?: number; }
 interface CostEstimateBody { steps: Array<{ model: string; prompt_tokens?: number; completion_tokens?: number; provider?: string }> }
@@ -386,7 +420,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
           method: "POST",
           headers: supabaseHeaders(env),
-          body: JSON.stringify({ email: body.email, password: body.password, email_confirm: true })
+          body: JSON.stringify({ email: body.email, password: body.password, email_confirm: false })
         });
         
         if (!authResp.ok) {
@@ -404,6 +438,17 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         const rawToken = "aw_live_" + keyHex;
         const keyPrefix = rawToken.substring(0, 16) + "...";
 
+        // Send verification email via Supabase admin API
+        const userId = (await authResp.json() as any)?.id;
+        if (userId && env.SUPABASE_URL) {
+          ctx.waitUntil(
+            fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${userId}/send_invite`, {
+              method: "POST",
+              headers: supabaseHeaders(env),
+            }).catch(e => console.error("Failed to send verification email:", e))
+          );
+        }
+
         // Sync to Supabase developer_keys if possible
         await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/create_developer_key`, {
           method: "POST",
@@ -414,7 +459,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
             p_role: "admin",
             p_key_prefix: keyPrefix
           })
-        }).catch(() => {});
+        }).catch(err => console.error("create_developer_key RPC failed (signup):", err));
 
         // Save to KV (with 90-day TTL)
         const tokenTtl = 90 * 24 * 60 * 60;
@@ -507,7 +552,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
               p_role: "admin",
               p_key_prefix: keyPrefix
             })
-          }).catch(() => {});
+          }).catch(err => console.error("create_developer_key RPC failed (login auto-provision):", err));
 
           const tokenTtl = 90 * 24 * 60 * 60;
           await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
@@ -525,6 +570,73 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
         const userData = JSON.parse(userDataStr);
         return Response.json({ rawToken: userData.rawToken, tenantId: userData.tenantId }, { status: 200, headers: corsHeaders(env) });
+      }
+      return jsonError(500, "Supabase not configured");
+    }
+
+    // Password reset request — sends reset email via Supabase
+    if (request.method === "POST" && pathname === "/v1/auth/reset-request") {
+      const resetIp = request.headers.get("cf-connecting-ip") || "unknown";
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `reset:${resetIp}` });
+        if (!success) return jsonError(429, "Too many reset attempts. Please try again later.");
+      }
+
+      let body: { email?: string };
+      try { body = await request.json() as { email?: string }; } catch { return jsonError(400, "Invalid JSON"); }
+      if (!body.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
+        return jsonError(400, "Valid email required");
+      }
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        const resp = await fetch(`${env.SUPABASE_URL}/auth/v1/recover`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: env.SUPABASE_SERVICE_ROLE_KEY },
+          body: JSON.stringify({ email: body.email, gotrue_meta_security: {} }),
+        });
+        // Always return success to prevent email enumeration
+        return Response.json({ success: true, message: "If an account exists, a reset email has been sent." }, { status: 200, headers: corsHeaders(env) });
+      }
+      return jsonError(500, "Supabase not configured");
+    }
+
+    // Password reset confirm — sets new password using Supabase admin API
+    if (request.method === "POST" && pathname === "/v1/auth/reset-confirm") {
+      let body: { access_token?: string; refresh_token?: string; new_password?: string };
+      try { body = await request.json() as typeof body; } catch { return jsonError(400, "Invalid JSON"); }
+      if (!body.access_token || !body.refresh_token || !body.new_password) {
+        return jsonError(400, "access_token, refresh_token, and new_password required");
+      }
+      const pw = String(body.new_password);
+      if (pw.length < 8 || !/[a-zA-Z]/.test(pw) || !/[0-9]/.test(pw)) {
+        return jsonError(400, "Password must be at least 8 characters and contain at least one letter and one number.");
+      }
+
+      if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+        // Exchange tokens for a session, then update the password
+        const sessionResp = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: env.SUPABASE_SERVICE_ROLE_KEY },
+          body: JSON.stringify({ refresh_token: body.refresh_token }),
+        });
+        if (!sessionResp.ok) {
+          return jsonError(401, "Invalid or expired reset token. Please request a new reset link.");
+        }
+
+        // Use admin API to update password
+        const userResp = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+            Authorization: `Bearer ${body.access_token}`,
+          },
+          body: JSON.stringify({ password: body.new_password }),
+        });
+        if (!userResp.ok) {
+          return jsonError(400, "Failed to reset password. Please try again.");
+        }
+        return Response.json({ success: true, message: "Password reset successful." }, { status: 200, headers: corsHeaders(env) });
       }
       return jsonError(500, "Supabase not configured");
     }
@@ -578,7 +690,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const existingAuth = await env.KV.get(`user_auth:${email.toLowerCase()}`);
       if (existingAuth) {
         const userData = JSON.parse(existingAuth);
-        return Response.redirect(`/login?oauth_token=${encodeURIComponent(userData.rawToken)}&oauth_tenant=${encodeURIComponent(userData.tenantId)}`, 302);
+        return Response.redirect(`/login#token=${encodeURIComponent(userData.rawToken)}&tenant=${encodeURIComponent(userData.tenantId)}`, 302);
       }
 
       // New user: create via Supabase + provision tenant (same as signup)
@@ -605,7 +717,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           method: "POST",
           headers: supabaseHeaders(env),
           body: JSON.stringify({ p_tenant_id: tenantId, p_name: "GitHub OAuth Key", p_role: "admin", p_key_prefix: keyPrefix }),
-        }).catch(() => {});
+        }).catch(err => console.error("create_developer_key RPC failed (GitHub OAuth):", err));
 
         const tokenTtl = 90 * 24 * 60 * 60;
         await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
@@ -629,7 +741,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           );
         }
 
-        return Response.redirect(`/login?oauth_token=${encodeURIComponent(rawToken)}&oauth_tenant=${encodeURIComponent(tenantId)}&new=1`, 302);
+        return Response.redirect(`/login#token=${encodeURIComponent(rawToken)}&tenant=${encodeURIComponent(tenantId)}&new=1`, 302);
       }
       return Response.redirect("/login?error=oauth_supabase_not_configured", 302);
     }
@@ -727,7 +839,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const authResult = await requireAuth(request, env);
       if (authResult instanceof Response) return authResult;
       const tenantId = authResult;
-      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Upgrade Required: Advanced Analytics are only available on the Pro or Enterprise plan.");
+      if (!(await isStarterOrHigher(tenantId, env))) return jsonError(403, "Upgrade Required: Advanced Analytics requires Starter plan or higher.");
       const url2 = new URL(request.url);
       const days = safeParseInt(url2.searchParams.get("days"), 14);
       const data = await callRpc(env, "get_dashboard_analytics_advanced", tenantId, days);
@@ -844,10 +956,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return jsonError(500, "Supabase not configured");
     }
     if (request.method === "GET" && pathname === "/v1/dashboard/keys") {
-      const authResult = await requireAuth(request, env);
+      const authResult = await requireRole(request, env, "admin");
       if (authResult instanceof Response) return authResult;
-      const tenantId = authResult;
-      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Starter plan or higher.");
+      const tenantId = authResult.tenantId;
+      if (!(await isStarterOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Starter plan or higher.");
 
       const result = env.SUPABASE_URL
         ? await callRpc(env, "get_dashboard_keys", tenantId)
@@ -856,10 +968,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/dashboard/keys") {
-      const authResult = await requireAuth(request, env);
+      const authResult = await requireRole(request, env, "admin");
       if (authResult instanceof Response) return authResult;
-      const tenantId = authResult;
-      if (!(await isProOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Starter plan or higher.");
+      const { tenantId } = authResult;
+      if (!(await isStarterOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Starter plan or higher.");
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
@@ -965,6 +1077,41 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       result.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
       return Response.json(result, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Audit log export — reads from Supabase for durable history
+    if (request.method === "GET" && pathname === "/v1/dashboard/audit_logs/export") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+
+      const url2 = new URL(request.url);
+      const days = parseInt(url2.searchParams.get("days") || "365");
+      const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+
+      if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+        return jsonError(500, "Supabase not configured for export");
+      }
+
+      try {
+        const resp = await fetch(
+          `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/audit_logs?tenant_id=eq.${tenantId}&timestamp=gte.${since}&order=timestamp.desc&limit=10000`,
+          {
+            headers: {
+              apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+              authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+            },
+          }
+        );
+        if (!resp.ok) {
+          return jsonError(500, "Export failed");
+        }
+        const logs = await resp.json() as any[];
+        return Response.json(logs, { status: 200, headers: corsHeaders(env) });
+      } catch (err) {
+        console.error("Audit log export failed:", err);
+        return jsonError(500, "Export failed");
+      }
     }
 
     // Governance Timeline — audit logs for a specific session
@@ -1089,9 +1236,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/payments/create-order") {
-      const authResult = await requireAuth(request, env);
+      const authResult = await requireRole(request, env, "admin");
       if (authResult instanceof Response) return authResult;
-      const tenantId = authResult;
+      const tenantId = authResult.tenantId;
 
       // Block Enterprise users from purchasing Pro — they're already on the highest tier
       const currentPlan = await getTenantPlan(tenantId, env);
@@ -1134,7 +1281,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         }
       }
 
-      const receipt = body.receipt || `rcpt_${tenantId.slice(0, 8)}_${Date.now()}`;
+      const targetPlan = body.target_plan || "pro";
+      const receipt = body.receipt || `rcpt_${targetPlan}_${tenantId.slice(0, 8)}_${Date.now()}`;
       // H7 FIX: Don't include promo code in receipt — it's visible in Razorpay dashboard
       // Store promo mapping server-side instead
       if (promoCode) {
@@ -1167,9 +1315,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (request.method === "POST" && pathname === "/v1/payments/verify") {
-      const authResult = await requireAuth(request, env);
+      const authResult = await requireRole(request, env, "admin");
       if (authResult instanceof Response) return authResult;
-      const tenantId = authResult;
+      const tenantId = authResult.tenantId;
 
       if (!env.RAZORPAY_KEY_SECRET) return jsonError(500, "Razorpay credentials not configured.");
 
@@ -1210,6 +1358,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       // Securely fetch the order to determine the amount paid
       let amountUsd = 0;
+      let targetPlan = "pro";
       try {
         const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
         const orderResp = await fetch(`https://api.razorpay.com/v1/orders/${razorpay_order_id}`, {
@@ -1220,8 +1369,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
           // H6 FIX: Verify order belongs to this tenant
           const orderReceipt = orderInfo.receipt || "";
-          if (!orderReceipt.includes(tenantId)) {
+          if (!orderReceipt.includes(tenantId.slice(0, 8))) {
             return jsonError(403, "Payment verification failed: Order does not belong to this account");
+          }
+          
+          if (orderReceipt.includes("rcpt_starter_")) {
+            targetPlan = "starter";
           }
 
           // Check order status is paid
@@ -1251,7 +1404,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       try {
-        const currentPlan = await getTenantPlan(tenantId, env);
         const currentData = await env.KV.get(`tenant:plan:${tenantId}`);
         const existing = currentData ? JSON.parse(currentData) : {};
         const baseDate = (existing.currentPeriodEnd && new Date(existing.currentPeriodEnd) > new Date())
@@ -1259,7 +1411,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           : new Date();
         const expiresAt = new Date(baseDate.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
         await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({
-          plan: "pro",
+          plan: targetPlan,
           upgradedAt: new Date().toISOString(),
           currentPeriodEnd: expiresAt,
           subscriptionId: existing.subscriptionId || null,
@@ -1349,6 +1501,191 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return jsonError(500, "Supabase not configured");
     }
 
+    // Razorpay subscription creation
+    if (request.method === "POST" && pathname === "/v1/payments/create-subscription") {
+      const authResult = await requireRole(request, env, "admin");
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult.tenantId;
+
+      if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) {
+        return jsonError(500, "Razorpay credentials not configured.");
+      }
+
+      let body: { plan_id?: string; customer_email?: string };
+      try { body = await request.json() as typeof body; } catch { return jsonError(400, "Invalid JSON"); }
+      if (!body.plan_id) return jsonError(400, "plan_id required");
+
+      const currentPlan = await getTenantPlan(tenantId, env);
+      if (currentPlan.plan === "enterprise") {
+        return jsonError(403, "Enterprise plan active. Contact support for billing changes.");
+      }
+
+      const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
+      const rzpResp = await fetch("https://api.razorpay.com/v1/subscriptions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Basic ${auth}` },
+        body: JSON.stringify({
+          plan_id: body.plan_id,
+          customer_notify: 1,
+          notes: { tenant_id: tenantId },
+        }),
+      });
+
+      if (!rzpResp.ok) {
+        const errText = await rzpResp.text();
+        console.error("Razorpay subscription creation failed:", errText);
+        return jsonError(500, "Subscription creation failed. Please try again.");
+      }
+
+      const subData = await rzpResp.json() as any;
+      return Response.json({
+        subscription_id: subData.id,
+        status: subData.status,
+        key_id: env.RAZORPAY_KEY_ID,
+      }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Razorpay subscription cancel
+    if (request.method === "POST" && pathname === "/v1/payments/cancel-subscription") {
+      const authResult = await requireRole(request, env, "admin");
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult.tenantId;
+
+      if (!env.RAZORPAY_KEY_SECRET) return jsonError(500, "Razorpay credentials not configured.");
+
+      let body: { subscription_id?: string };
+      try { body = await request.json() as typeof body; } catch { return jsonError(400, "Invalid JSON"); }
+      if (!body.subscription_id) return jsonError(400, "subscription_id required");
+
+      // Verify subscription belongs to this tenant
+      const planData = await env.KV.get(`tenant:plan:${tenantId}`);
+      const plan = planData ? JSON.parse(planData) : {};
+      if (plan.subscriptionId !== body.subscription_id) {
+        return jsonError(403, "Subscription does not belong to this account");
+      }
+
+      const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
+      const rzpResp = await fetch(`https://api.razorpay.com/v1/subscriptions/${body.subscription_id}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Basic ${auth}` },
+        body: JSON.stringify({ cancel_at_cycle_end: 1 }),
+      });
+
+      if (!rzpResp.ok) {
+        return jsonError(500, "Cancellation failed. Please try again.");
+      }
+
+      // Update plan to show pending cancellation
+      await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({
+        ...plan,
+        cancelAtCycleEnd: true,
+      }));
+
+      return Response.json({ success: true, message: "Subscription will cancel at end of billing cycle." }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Razorpay webhook handler (no auth — verified by signature)
+    if (request.method === "POST" && pathname === "/v1/payments/webhook") {
+      if (!env.RAZORPAY_KEY_SECRET) return jsonError(500, "Razorpay not configured.");
+
+      const rawBody = await request.text();
+      const signature = request.headers.get("x-razorpay-signature");
+      if (!signature) return jsonError(400, "Missing signature");
+
+      // Verify webhook signature
+      const encoder = new TextEncoder();
+      const key = await crypto.subtle.importKey(
+        "raw", encoder.encode(env.RAZORPAY_KEY_SECRET),
+        { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+      );
+      const sigBuffer = await crypto.subtle.sign("HMAC", key, encoder.encode(rawBody));
+      const expectedSig = Array.from(new Uint8Array(sigBuffer)).map(b => b.toString(16).padStart(2, "0")).join("");
+      if (expectedSig.length !== signature.length || !(crypto.subtle as any).timingSafeEqual(encoder.encode(expectedSig), encoder.encode(signature))) {
+        return jsonError(400, "Invalid signature");
+      }
+
+      const event = JSON.parse(rawBody) as any;
+      const eventType = event?.payload?.subscription?.entity?.id ? event.event : event?.event;
+      const subscription = event?.payload?.subscription?.entity;
+      const notes = subscription?.notes || {};
+      const tenantId = notes.tenant_id;
+
+      if (!tenantId) {
+        return Response.json({ received: true }, { status: 200, headers: corsHeaders(env) });
+      }
+
+      // Idempotency: check if already processed
+      const eventKey = `webhook:${event.event}:${subscription?.id}`;
+      const alreadyProcessed = await env.KV.get(eventKey);
+      if (alreadyProcessed) {
+        return Response.json({ received: true, duplicate: true }, { status: 200, headers: corsHeaders(env) });
+      }
+      await env.KV.put(eventKey, "1", { expirationTtl: 86400 });
+
+      const planData = await env.KV.get(`tenant:plan:${tenantId}`);
+      const existing = planData ? JSON.parse(planData) : {};
+
+      switch (event.event) {
+        case "subscription.activated":
+        case "subscription.charged": {
+          // Determine plan from Razorpay plan ID or subscription notes
+          const rzpPlanId = subscription?.plan_id;
+          let targetPlan = "pro";
+          if (rzpPlanId === env.STARTER_PLAN_ID) targetPlan = "starter";
+          else if (rzpPlanId === env.PRO_PLAN_ID) targetPlan = "pro";
+
+          const periodEnd = subscription?.current_end
+            ? new Date(subscription.current_end * 1000).toISOString()
+            : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+
+          await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({
+            plan: targetPlan,
+            subscriptionId: subscription?.id,
+            upgradedAt: existing.upgradedAt || new Date().toISOString(),
+            currentPeriodEnd: periodEnd,
+            cancelAtCycleEnd: false,
+          }));
+
+          // Add credits for the first payment
+          if (event.event === "subscription.activated" && env.TENANT_BALANCE) {
+            try {
+              const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
+              const credits = targetPlan === "starter" ? 1.00 : 5.00;
+              await balanceStub.addCredits(credits, tenantId);
+            } catch (e) { console.error("Failed to add subscription credits:", e); }
+          }
+          break;
+        }
+        case "subscription.cancelled":
+        case "subscription.halted": {
+          await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({
+            ...existing,
+            plan: "free",
+            cancelledAt: new Date().toISOString(),
+            subscriptionId: null,
+          }));
+          break;
+        }
+        case "subscription.paused": {
+          await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({
+            ...existing,
+            pausedAt: new Date().toISOString(),
+          }));
+          break;
+        }
+        case "payment.failed": {
+          await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({
+            ...existing,
+            pastDue: true,
+            lastFailedAt: new Date().toISOString(),
+          }));
+          break;
+        }
+      }
+
+      return Response.json({ received: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "GET" && pathname === "/v1/dashboard/settings/slack") {
       const authResult = await requireAuth(request, env);
       if (authResult instanceof Response) return authResult;
@@ -1371,9 +1708,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       // Pro Tier check
-      const isPro = await isProOrHigher(tenantId, env);
-      if (!isPro) {
-        return jsonError(403, "Slack Webhook integration requires a Pro or Enterprise plan.");
+      const isStarter = await isStarterOrHigher(tenantId, env);
+      if (!isStarter) {
+        return jsonError(403, "Slack Webhook integration requires Starter plan or higher.");
       }
 
       if (payload.webhookUrl) {
@@ -1436,11 +1773,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         return jsonError(400, "Invalid JSON body");
       }
 
-      const isPro = await isProOrHigher(tenantId, env);
-
+      const isStarter = await isStarterOrHigher(tenantId, env);
 
       if (payload.webhookUrl !== undefined) {
-        if (!isPro && payload.webhookUrl !== "") return jsonError(403, "Slack Webhook requires Starter plan or higher.");
+        if (!isStarter && payload.webhookUrl !== "") return jsonError(403, "Slack Webhook requires Starter plan or higher.");
         if (payload.webhookUrl) {
           // M3 fix: use full URL parsing instead of startsWith to prevent subdomain attacks
           try {
@@ -1458,7 +1794,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       if (payload.cacheEnabled !== undefined) {
-        if (!isPro) return jsonError(403, "Caching requires Starter plan or higher.");
+        if (!isStarter) return jsonError(403, "Caching requires Starter plan or higher.");
         await env.KV.put(`tenant:settings:${tenantId}`, JSON.stringify({ cache_enabled: payload.cacheEnabled }), { expirationTtl: 365 * 24 * 60 * 60 });
       }
 
@@ -1482,7 +1818,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         const email = payload.alertEmail || "";
         const threshold = Math.max(0, Math.min(100, Number(payload.alertThreshold) || 80));
         const retention = Math.max(1, Math.min(365, Number(payload.dataRetention !== undefined ? payload.dataRetention : 30)));
-        if (!isPro && retention > 0) return jsonError(403, "Data Retention policy requires Starter plan or higher.");
+        if (!isStarter && retention > 0) return jsonError(403, "Data Retention policy requires Starter plan or higher.");
         await callRpc(env, "upsert_tenant_settings", tenantId, email, threshold, retention);
       }
 
@@ -1671,8 +2007,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (authResult instanceof Response) return authResult;
       const tenantId = authResult;
 
-      const isPro = await isProOrHigher(tenantId, env);
-      if (!isPro) {
+      const isStarter = await isStarterOrHigher(tenantId, env);
+      if (!isStarter) {
         return Response.json([], { status: 200, headers: corsHeaders(env) });
       }
 
@@ -1688,8 +2024,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
 
-      const isPro = await isProOrHigher(tenantId, env);
-      if (!isPro) return jsonError(403, "Upgrade Required: Custom Anomaly Rules are only available on the Pro or Enterprise plan.");
+      const isStarter = await isStarterOrHigher(tenantId, env);
+      if (!isStarter) return jsonError(403, "Upgrade Required: Custom Anomaly Rules require Starter plan or higher.");
 
       const name = typeof body.name === "string" ? body.name.trim() : null;
       const condition = body.condition;
@@ -1723,8 +2059,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (authResult instanceof Response) return authResult;
       const tenantId = authResult;
 
-      const isPro = await isProOrHigher(tenantId, env);
-      if (!isPro) return jsonError(403, "Upgrade Required: Custom Anomaly Rules are only available on the Pro or Enterprise plan.");
+      const isStarter = await isStarterOrHigher(tenantId, env);
+      if (!isStarter) return jsonError(403, "Upgrade Required: Custom Anomaly Rules require Starter plan or higher.");
 
       const url = new URL(request.url);
       const ruleId = url.searchParams.get("id");
@@ -1927,7 +2263,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 (function() {
   var token = "${escapeJsString(sessionToken)}";
   var tenant = "${escapeJsString(mappedTenant)}";
-  window.location.replace("/login?oauth_token=" + encodeURIComponent(token) + "&oauth_tenant=" + encodeURIComponent(tenant));
+  window.location.replace("/login#token=" + encodeURIComponent(token) + "&tenant=" + encodeURIComponent(tenant));
 })();
 </script>
 </body></html>`;
@@ -2375,9 +2711,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
               return prev > 0 ? tokens / prev : 0;
             });
 
-          const isPro = await isProOrHigher(tenantId, env);
-
-          if (isPro) {
+          const isStarter = await isStarterOrHigher(tenantId, env);
+          if (isStarter) {
             const quadraticSignature = growthRatios
               .slice(-3)
               .every((ratio, i, arr) => ratio > 1.2 && (i === 0 || ratio > arr[i - 1]));
@@ -2458,7 +2793,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           session_id: sessionId,
           iteration_index: iterationIndex,
           cumulative_tokens_in_session: cumulativeTokens,
-          error: null
+          error: null,
+          metadata: typeof payload.metadata === "object" && payload.metadata !== null && !Array.isArray(payload.metadata) ? payload.metadata as Record<string, string> : null
         };
 
         ctx.waitUntil(writeSupabaseLog(env, sanitizedRecord));
@@ -2698,34 +3034,53 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     const tenantId = authResult.tenantId;
 
-    // C2 fix: look up stored residency config and apply override
-    if (env.SUPABASE_URL) {
-      try {
-        const residencyCacheKey = `tenant:residency:${tenantId}`;
-        let residencyRaw = await env.KV.get(residencyCacheKey);
-        if (!residencyRaw) {
-          const result = await callRpc(env, "get_tenant_residency", tenantId);
-          if (result) {
-            residencyRaw = JSON.stringify(result);
-            await env.KV.put(residencyCacheKey, residencyRaw, { expirationTtl: 60 });
-          }
-        }
-        if (residencyRaw) {
-          const config = JSON.parse(residencyRaw);
-          if (config.data_residency_enforced && config.region && config.region !== "global") {
-            const residencyResult = getResidencyForProvider(config, route.provider);
-            if (residencyResult && residencyResult.baseUrl) {
-              const newUrl = new URL(`${residencyResult.baseUrl.replace(/\/+$/, "")}${route.upstreamPath}`);
-              newUrl.search = new URL(route.upstreamUrl).search;
-              route.upstreamUrl = newUrl.toString();
+    let enforcementDegraded = false;
+
+    // Parallel KV reads: residency config + balance check (independent, ~20-100ms saved)
+    const [residencyRaw, balanceOk] = await Promise.all([
+      // C2 fix: look up stored residency config
+      (async () => {
+        if (!env.SUPABASE_URL) return null;
+        try {
+          const residencyCacheKey = `tenant:residency:${tenantId}`;
+          let raw = await env.KV.get(residencyCacheKey);
+          if (!raw) {
+            const result = await callRpc(env, "get_tenant_residency", tenantId);
+            if (result) {
+              raw = JSON.stringify(result);
+              await env.KV.put(residencyCacheKey, raw, { expirationTtl: 60 });
             }
+          }
+          return raw;
+        } catch { return null; }
+      })(),
+      // Zero-latency balance check from edge KV
+      (async () => {
+        try {
+          return await env.KV.get(`tenant:balance_ok:${tenantId}`);
+        } catch (error) {
+          enforcementDegraded = true;
+          console.error("Balance guard KV lookup failed; allowing proxy request", error);
+          return null;
+        }
+      })(),
+    ]);
+
+    // Apply residency override
+    if (residencyRaw) {
+      try {
+        const config = JSON.parse(residencyRaw);
+        if (config.data_residency_enforced && config.region && config.region !== "global") {
+          const residencyResult = getResidencyForProvider(config, route.provider);
+          if (residencyResult && residencyResult.baseUrl) {
+            const newUrl = new URL(`${residencyResult.baseUrl.replace(/\/+$/, "")}${route.upstreamPath}`);
+            newUrl.search = new URL(route.upstreamUrl).search;
+            route.upstreamUrl = newUrl.toString();
           }
         }
       } catch { /* best-effort */ }
     }
 
-    // Zero-latency balance check from edge KV
-    const balanceOk = await env.KV.get(`tenant:balance_ok:${tenantId}`);
     if (balanceOk === "false") {
       return jsonError(402, "Insufficient credits. Please add credits in the billing dashboard.");
     }
@@ -2756,14 +3111,14 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     const requestForLogging = request.clone();
     const capturedPayload = capturePayload(requestForLogging);
 
-    // Governance mode: read from settings (default: "soft")
+    // Governance mode: read from settings (default: "hard") — single KV read reused later
     const proxySettingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
     const proxyTenantSettings = proxySettingsRaw ? JSON.parse(proxySettingsRaw) : {};
-    const tenantGovernanceMode = proxyTenantSettings.governance_mode || "soft";
+    const tenantGovernanceMode = proxyTenantSettings.governance_mode || "hard";
     const headerGovernanceMode = request.headers.get("x-agentwatch-governance-mode");
     // M9 fix: client header can only make governance stricter, never weaker
     const governanceModeHierarchy: Record<string, number> = { "observe": 0, "soft": 1, "hard": 2 };
-    const tenantLevel = governanceModeHierarchy[tenantGovernanceMode] ?? 1;
+    const tenantLevel = governanceModeHierarchy[tenantGovernanceMode] ?? 2;
     const headerLevel = headerGovernanceMode ? (governanceModeHierarchy[headerGovernanceMode] ?? -1) : -1;
     const governanceMode = headerLevel > tenantLevel ? headerGovernanceMode! : tenantGovernanceMode;
 
@@ -2798,6 +3153,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     const agentName = request.headers.get("x-agentwatch-agent");
     let streamBudgetUsd: number | null | "ERROR" = null;
     let streamCumulativeTokens = 0;
+    let agentBudgetReservation: { tenantId: string; team: string; agent: string; month: string; reservationId: string } | null = null;
 
     if (streamSessionId) {
       // Per-session budget: check header first, fall back to team budget
@@ -2807,31 +3163,54 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       if (!isNaN(headerBudgetUsd) && headerBudgetUsd > 0) {
         if (budgetTrackerStub) {
-          streamBudgetUsd = await budgetTrackerStub.setSessionBudget(streamSessionId, headerBudgetUsd);
-        } else {
-          // Fallback: KV (legacy)
-          const sessionBudgetKey = `t:${tenantId}:s:${streamSessionId}:budget_usd`;
-          const existingBudget = await env.KV.get(sessionBudgetKey);
-          if (!existingBudget) {
-            await env.KV.put(sessionBudgetKey, String(headerBudgetUsd), { expirationTtl: 86400 });
+          try {
+            streamBudgetUsd = await budgetTrackerStub.setSessionBudget(streamSessionId, headerBudgetUsd);
+          } catch (error) {
+            enforcementDegraded = true;
+            streamBudgetUsd = "ERROR";
+            console.error("Session budget setup failed; allowing proxy request", error);
           }
-          streamBudgetUsd = parseFloat(existingBudget || String(headerBudgetUsd));
+        } else {
+          enforcementDegraded = true;
+          streamBudgetUsd = "ERROR";
+          console.error("BudgetTracker binding is unavailable; allowing proxy request");
         }
       } else {
         // Fall back to team-level monthly budget
-        streamBudgetUsd = await getTeamRemainingBudget(env, tenantId, ruleCtx.team);
+        try {
+          streamBudgetUsd = await getTeamRemainingBudget(env, tenantId, ruleCtx.team);
+        } catch (error) {
+          enforcementDegraded = true;
+          streamBudgetUsd = "ERROR";
+          console.error("Team budget lookup failed; allowing proxy request", error);
+        }
       }
 
-      // Agent budget check: cap session budget to agent's remaining monthly budget
+      // Agent budget check: atomic reserve before upstream (P0-3 fix)
       if (agentName && agentName !== "default" && env.BUDGET_TRACKER) {
-        const agentRemaining = await getAgentRemainingBudget(env, tenantId, ruleCtx.team || "default", agentName);
-        if (agentRemaining === "ERROR") {
-          // Agent budget lookup failed — don't block, just log
-        } else if (agentRemaining <= 0) {
-          return jsonError(402, `Agent budget exceeded for '${agentName}'. Monthly limit reached.`);
-        } else if (streamBudgetUsd !== null && streamBudgetUsd !== "ERROR") {
-          // Cap session budget to agent's remaining budget
-          streamBudgetUsd = Math.min(streamBudgetUsd, agentRemaining);
+        try {
+          const now = new Date();
+          const agentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+          const agentTeam = ruleCtx.team || "default";
+          const agentReservationId = crypto.randomUUID();
+          const agentReservationUsd = estimateMaximumRequestCost(payloadData, route.provider, ruleCtx.model) || 0;
+
+          if (agentReservationUsd > 0) {
+            const budgetDoId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`);
+            const budgetDoStub = env.BUDGET_TRACKER.get(budgetDoId);
+            const agentBudget = await budgetDoStub.reserveAgentCost(
+              tenantId, agentTeam, agentName, agentMonth,
+              Infinity, agentReservationId, agentReservationUsd,
+            );
+
+            if (!agentBudget.allowed) {
+              return jsonError(402, `Agent budget exceeded for '${agentName}'. Monthly limit reached.`);
+            }
+            agentBudgetReservation = { tenantId, team: agentTeam, agent: agentName, month: agentMonth, reservationId: agentReservationId };
+          }
+        } catch (error) {
+          enforcementDegraded = true;
+          console.error("Agent budget reservation failed; allowing proxy request", error);
         }
       }
 
@@ -2842,9 +3221,20 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${streamSessionId}`);
       const doStub = env.SESSION_TRACKER.get(doId);
       try {
-        const trackerResponse = await doStub.incrementTokensAndUsd(0, 0);
+        let promptHash = "";
+        if (payloadData && payloadData.rawText) {
+          try {
+            const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payloadData.rawText));
+            promptHash = Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+          } catch (e) {
+            // Ignore hash failure
+          }
+        }
+
+        const trackerResponse = await doStub.incrementTokensAndUsd(0, 0, promptHash);
         streamCumulativeTokens = trackerResponse.tokens;
         if (trackerResponse.runaway_detected) {
+            const reasonMsg = trackerResponse.runaway_reason || "Agent exceeded maximum iteration threshold.";
             // Write explicit audit log before rejecting
             try {
                 await writeAuditLog(
@@ -2854,59 +3244,21 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
                     "system", 
                     streamSessionId, 
                     "BLOCKED", 
-                    { reason: "Agent exceeded 50 requests in a single session", team: ruleCtx.team }
+                    { reason: reasonMsg, team: ruleCtx.team }
                 );
             } catch (e) {
                 console.error("Audit log error:", e);
             }
-            return jsonError(429, `runaway_loop_detected: Agent exceeded maximum iteration threshold.`);
+            return jsonError(429, `runaway_loop_detected: ${reasonMsg}`);
         }
       } catch {
         streamCumulativeTokens = 0;
-      }
-      
-      if (streamBudgetUsd !== null && streamBudgetUsd !== "ERROR") {
-        if (budgetTrackerStub) {
-          // C1 fix: retry DO with backoff, then fail-closed
-          let budgetCheck: { allowed: boolean; spentUsd: number; budgetUsd: number } | null = null;
-          for (let attempt = 0; attempt < 2; attempt++) {
-            try {
-              budgetCheck = await budgetTrackerStub.checkSessionBudget(streamSessionId, streamBudgetUsd, 0.001);
-              break;
-            } catch (err) {
-              if (attempt === 0) {
-                await new Promise(resolve => setTimeout(resolve, 50));
-              } else {
-                console.error("BudgetTracker DO failed after retries:", err);
-              }
-            }
-          }
-          if (!budgetCheck) {
-            // C1 fix: fail-closed when DO is unavailable
-            return jsonError(402, "Budget enforcement unavailable. Please retry.");
-          }
-          if (!budgetCheck.allowed) {
-            if (shouldBlock(governanceMode)) {
-              return jsonError(402, `Session budget exceeded: $${budgetCheck.spentUsd.toFixed(4)} spent of $${budgetCheck.budgetUsd.toFixed(4)} limit`);
-            } else if (shouldWarn(governanceMode)) {
-              // Soft mode: warn but don't block — warning header added to response below
-              ctx.waitUntil(writeAuditLog(
-                env, tenantId, "budget_warning", "system", streamSessionId, "WARNED",
-                { spent_usd: budgetCheck.spentUsd, budget_usd: budgetCheck.budgetUsd, action: "warn", governance_mode: governanceMode }
-              ));
-            }
-          }
-        } else {
-          // C1 fix: fail-closed when no DO available — reject instead of non-atomic KV fallback
-          return jsonError(402, "Budget enforcement unavailable. Please retry.");
-        }
       }
     }
 
     // --- State Repetition Detection ---
     if (streamSessionId && env.BUDGET_TRACKER) {
-      const settingsRaw2 = await env.KV.get(`tenant:settings:${tenantId}`);
-      const tenantSettings2 = settingsRaw2 ? JSON.parse(settingsRaw2) : {};
+      const tenantSettings2 = proxyTenantSettings; // reuse cached settings from line 2760
       const loopDetectionEnabled = tenantSettings2.loop_detection_enabled !== false;
       const loopDetectionAction = tenantSettings2.loop_detection_action || "block";
       const maxRepeats = parseInt(request.headers.get("x-agentwatch-max-repeats")
@@ -3037,12 +3389,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     let upstreamResponse: Response | null = null;
     let upstreamTtfbMs: number = 0;
     let isCacheHit = false;
+    let budgetReservation: BudgetReservation | null = null;
 
-    // Cache lookup
+    // Cache lookup — reuse cached settings from line 2760
     const payloadRecord = payloadData.json as Record<string, any> | null;
     const headerCacheEnabled = request.headers.get("x-agentwatch-cache") === "true";
-    const cacheSettingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
-    const cacheTenantSettings = cacheSettingsRaw ? JSON.parse(cacheSettingsRaw) : {};
+    const cacheTenantSettings = proxyTenantSettings; // reuse cached settings
     const isCacheEnabled = (headerCacheEnabled || cacheTenantSettings.cache_enabled === true)
       && (plan === "pro" || plan === "enterprise");
     const isStream = payloadRecord?.stream === true;
@@ -3072,6 +3424,41 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     if (!isCacheHit) {
+      if (streamSessionId && typeof streamBudgetUsd === "number") {
+        const reservationUsd = estimateMaximumRequestCost(payloadData, route.provider, ruleCtx.model);
+        if (reservationUsd === null) {
+          return jsonError(400, "Session budget enforcement requires max_tokens, max_completion_tokens, or max_output_tokens.");
+        }
+
+        if (!env.BUDGET_TRACKER) {
+          enforcementDegraded = true;
+          console.error("BudgetTracker binding is unavailable; allowing proxy request");
+        } else {
+          const reservationId = crypto.randomUUID();
+          try {
+            const budgetDoId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`);
+            const budgetDoStub = env.BUDGET_TRACKER.get(budgetDoId);
+            const reservation = await budgetDoStub.reserveSessionCost(
+              streamSessionId,
+              streamBudgetUsd,
+              reservationId,
+              reservationUsd,
+            );
+
+            if (!reservation.allowed) {
+              return jsonError(
+                402,
+                `Session budget exceeded: $${(reservation.spentUsd + reservation.reservedUsd).toFixed(4)} committed of $${reservation.budgetUsd.toFixed(4)} limit`,
+              );
+            }
+            budgetReservation = { sessionId: streamSessionId, reservationId };
+          } catch (error) {
+            enforcementDegraded = true;
+            console.error("Session budget reservation failed; allowing proxy request", error);
+          }
+        }
+      }
+
       try {
         proxyOverheadMs = Date.now() - startMs; // Time spent in AgentWatch before upstream call
         upstreamResponse = await fetch(await buildUpstreamRequest(request, route, env, customerApiKey, payloadData.rawText));
@@ -3101,6 +3488,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           route,
           tenantId,
           totalLatencyMs,
+          budgetReservation,
+          agentBudgetReservation,
         }),
       );
       return jsonError(502, "Upstream LLM provider request failed.");
@@ -3112,6 +3501,26 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     const responseForLogging = upstreamResponse.clone();
+
+    // Read custom metadata from header (JSON key-value pairs for cost attribution)
+    let requestMetadata: Record<string, string> | null = null;
+    const metadataHeader = request.headers.get("x-agentwatch-metadata");
+    if (metadataHeader) {
+      try {
+        const parsed = JSON.parse(metadataHeader);
+        if (typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)) {
+          // Sanitize: only allow string values, max 10 keys, max 100 chars per value
+          requestMetadata = {};
+          const keys = Object.keys(parsed).slice(0, 10);
+          for (const k of keys) {
+            const v = parsed[k];
+            if (typeof v === "string" && v.length <= 100) {
+              requestMetadata[k.substring(0, 50)] = v;
+            }
+          }
+        }
+      } catch { /* invalid JSON — ignore */ }
+    }
 
     ctx.waitUntil(
       logCompletedExchange({
@@ -3127,17 +3536,27 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         upstreamTtfbMs,
         startMs,
         proxyOverheadMs,
+        metadata: requestMetadata,
+        budgetReservation,
+        agentBudgetReservation,
+        isCacheHit,
       }),
     );
 
     ctx.waitUntil(logApiAccess(env, tenantId, "proxy_request", route.upstreamPath, "POST", request, upstreamResponse.status, { provider: route.provider }));
 
-    if (streamSessionId && streamBudgetUsd !== null && streamBudgetUsd !== "ERROR") {
-      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx);
+    if (streamSessionId && streamBudgetUsd !== null && streamBudgetUsd !== "ERROR" && !budgetReservation) {
+      const initialCostUsd = calculateCost(
+        estimatePromptTokens(payloadData, route.provider, ruleCtx.model),
+        0,
+        ruleCtx.model
+      );
+      const body = wrapStreamWithBudget(upstreamResponse, streamSessionId, streamBudgetUsd, streamCumulativeTokens, tenantId, route.provider, ruleCtx.model, env, ctx, initialCostUsd);
       const proxyHeaders = new Headers(upstreamResponse.headers);
       for (const [k, v] of Object.entries(corsHeaders(env))) {
         proxyHeaders.set(k, v);
       }
+      if (enforcementDegraded) proxyHeaders.set("x-agentwatch-enforcement", "degraded");
       return new Response(body, {
         status: upstreamResponse.status,
         statusText: upstreamResponse.statusText,
@@ -3150,6 +3569,21 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       for (const [k, v] of Object.entries(corsHeaders(env))) {
         proxyHeaders.set(k, v);
       }
+      if (enforcementDegraded) proxyHeaders.set("x-agentwatch-enforcement", "degraded");
+
+      const isStream = (payloadRecord as any)?.stream === true;
+      if (isStream && budgetReservation) {
+        const ceilingUsd = (estimateMaximumRequestCost(payloadData, route.provider, ruleCtx.model) || 0) * 1.5;
+        if (ceilingUsd > 0) {
+          const safeBody = wrapStreamWithCeiling(upstreamResponse, ceilingUsd, tenantId, route.provider, ruleCtx.model, env, ctx);
+          return new Response(safeBody, {
+            status: upstreamResponse.status,
+            statusText: upstreamResponse.statusText,
+            headers: proxyHeaders,
+          });
+        }
+      }
+
       return new Response(upstreamResponse.body, {
         status: upstreamResponse.status,
         statusText: upstreamResponse.statusText,
@@ -3304,9 +3738,19 @@ async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string
   return { plan: "free" };
 }
 
-async function isProOrHigher(tenantId: string, env: Env): Promise<boolean> {
+async function isStarterOrHigher(tenantId: string, env: Env): Promise<boolean> {
   const { plan } = await getTenantPlan(tenantId, env);
   return plan === "starter" || plan === "pro" || plan === "enterprise";
+}
+
+async function isProOrHigher(tenantId: string, env: Env): Promise<boolean> {
+  const { plan } = await getTenantPlan(tenantId, env);
+  return plan === "pro" || plan === "enterprise";
+}
+
+async function isEnterprise(tenantId: string, env: Env): Promise<boolean> {
+  const { plan } = await getTenantPlan(tenantId, env);
+  return plan === "enterprise";
 }
 
 async function incrementMonthlyRequests(tenantId: string, env: Env): Promise<number> {
@@ -3417,6 +3861,32 @@ async function requireAuth(request: Request, env: Env): Promise<string | Respons
   if (tenantId === "CONFIG_ERROR") return jsonError(500, "Tenant token map is not valid JSON.");
   if (!tenantId) return jsonError(401, "Missing or invalid AgentWatch bearer token.");
   return tenantId;
+}
+
+async function requireRole(request: Request, env: Env, requiredRole: "admin" | "developer"): Promise<{ tenantId: string; role: string } | Response> {
+  const authResult = await requireAuth(request, env);
+  if (authResult instanceof Response) return authResult;
+  const tenantId = authResult;
+
+  const header = request.headers.get("Authorization");
+  const token = parseBearerToken(header);
+  if (!token) return jsonError(401, "Missing or invalid bearer token.");
+
+  const kvData = await env.KV.get(`tenant:token:${token}`);
+  if (kvData) {
+    try {
+      const parsed = JSON.parse(kvData);
+      const role = parsed.role || "admin";
+      if (requiredRole === "admin" && role !== "admin") {
+        return jsonError(403, "Admin access required. Your key has role: " + role);
+      }
+      return { tenantId, role };
+    } catch {
+      return { tenantId, role: "admin" };
+    }
+  }
+
+  return { tenantId, role: "admin" };
 }
 
 function constantTimeLookup(token: string, tokens: Map<string, string>): string | null {
@@ -3612,6 +4082,10 @@ async function logCompletedExchange(params: {
   upstreamTtfbMs: number;
   startMs: number;
   proxyOverheadMs: number;
+  metadata?: Record<string, string> | null;
+  budgetReservation?: BudgetReservation | null;
+  agentBudgetReservation?: { tenantId: string; team: string; agent: string; month: string; reservationId: string } | null;
+  isCacheHit?: boolean;
 }): Promise<void> {
   const [payload, capturedResponse] = await Promise.all([
     params.capturedPayload,
@@ -3625,6 +4099,44 @@ async function logCompletedExchange(params: {
   const completionTokens =
     capturedResponse.usage.completionTokens ?? estimateTextTokens(capturedResponse.completionText, model);
   const totalLatencyMs = Date.now() - params.startMs;
+  const actualCostUsd = calculateCost(promptTokens, completionTokens, model);
+
+  if (params.budgetReservation) {
+    await settleBudgetReservation(
+      params.env,
+      params.tenantId,
+      params.budgetReservation,
+      actualCostUsd,
+      params.response.status >= 200 && params.response.status < 300,
+    );
+  }
+
+  if (params.agentBudgetReservation && params.env.BUDGET_TRACKER) {
+    try {
+      const doId = params.env.BUDGET_TRACKER.idFromName(`budget:${params.agentBudgetReservation.tenantId}`);
+      const doStub = params.env.BUDGET_TRACKER.get(doId);
+      if (params.response.status >= 200 && params.response.status < 300) {
+        await doStub.reconcileAgentReservation(
+          params.agentBudgetReservation.tenantId,
+          params.agentBudgetReservation.team,
+          params.agentBudgetReservation.agent,
+          params.agentBudgetReservation.month,
+          params.agentBudgetReservation.reservationId,
+          actualCostUsd,
+        );
+      } else {
+        await doStub.releaseAgentReservation(
+          params.agentBudgetReservation.tenantId,
+          params.agentBudgetReservation.team,
+          params.agentBudgetReservation.agent,
+          params.agentBudgetReservation.month,
+          params.agentBudgetReservation.reservationId,
+        );
+      }
+    } catch (err) {
+      console.error("Agent budget reservation settlement failed", err);
+    }
+  }
 
   await writeSupabaseLog(params.env, {
     completion_tokens: completionTokens,
@@ -3648,7 +4160,8 @@ async function logCompletedExchange(params: {
     session_id: params.sessionId || null,
     iteration_index: null,
     cumulative_tokens_in_session: null,
-  });
+    metadata: params.metadata || null,
+  }, Boolean(params.budgetReservation) || params.isCacheHit === true);
 }
 
 async function logFailedExchange(params: {
@@ -3659,10 +4172,32 @@ async function logFailedExchange(params: {
   route: RouteMatch;
   tenantId: string;
   totalLatencyMs: number;
+  budgetReservation?: BudgetReservation | null;
+  agentBudgetReservation?: { tenantId: string; team: string; agent: string; month: string; reservationId: string } | null;
 }): Promise<void> {
   const payload = await params.capturedPayload;
   const model = extractModel(payload.json);
   const identifiedRisks = analyzePayload(payload.rawText);
+
+  if (params.budgetReservation) {
+    await settleBudgetReservation(params.env, params.tenantId, params.budgetReservation, 0, false);
+  }
+
+  if (params.agentBudgetReservation && params.env.BUDGET_TRACKER) {
+    try {
+      const doId = params.env.BUDGET_TRACKER.idFromName(`budget:${params.agentBudgetReservation.tenantId}`);
+      const doStub = params.env.BUDGET_TRACKER.get(doId);
+      await doStub.releaseAgentReservation(
+        params.agentBudgetReservation.tenantId,
+        params.agentBudgetReservation.team,
+        params.agentBudgetReservation.agent,
+        params.agentBudgetReservation.month,
+        params.agentBudgetReservation.reservationId,
+      );
+    } catch (err) {
+      console.error("Agent budget reservation release failed", err);
+    }
+  }
 
   await writeSupabaseLog(params.env, {
     completion_tokens: 0,
@@ -3686,7 +4221,33 @@ async function logFailedExchange(params: {
     session_id: null,
     iteration_index: null,
     cumulative_tokens_in_session: null,
-  });
+  }, Boolean(params.budgetReservation));
+}
+
+async function settleBudgetReservation(
+  env: Env,
+  tenantId: string,
+  reservation: BudgetReservation,
+  actualCostUsd: number,
+  providerRequestSucceeded: boolean,
+): Promise<void> {
+  if (!env.BUDGET_TRACKER) return;
+
+  try {
+    const doId = env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`);
+    const doStub = env.BUDGET_TRACKER.get(doId);
+    if (providerRequestSucceeded) {
+      await doStub.reconcileSessionReservation(
+        reservation.sessionId,
+        reservation.reservationId,
+        actualCostUsd,
+      );
+    } else {
+      await doStub.releaseSessionReservation(reservation.sessionId, reservation.reservationId);
+    }
+  } catch (error) {
+    console.error("Session budget reservation settlement failed", error);
+  }
 }
 
 async function captureResponse(response: Response, provider: Provider): Promise<CapturedResponse> {
@@ -3827,6 +4388,30 @@ function extractModel(payload: unknown): string | null {
 
 function isStreamRequest(payload: unknown): boolean {
   return isRecord(payload) && payload.stream === true;
+}
+
+function getRequestedMaxOutputTokens(payload: unknown): number | null {
+  if (!isRecord(payload)) return null;
+
+  for (const field of ["max_completion_tokens", "max_tokens", "max_output_tokens"]) {
+    const value = payload[field];
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+      return Math.ceil(value);
+    }
+  }
+
+  return null;
+}
+
+function estimateMaximumRequestCost(payload: CapturedPayload, provider: Provider, model: string | null): number | null {
+  const maximumOutputTokens = getRequestedMaxOutputTokens(payload.json);
+  if (maximumOutputTokens === null) return null;
+
+  return calculateCost(
+    estimatePromptTokens(payload, provider, model),
+    maximumOutputTokens,
+    model,
+  );
 }
 
 function estimatePromptTokens(payload: CapturedPayload, provider: Provider, model: string | null): number {
@@ -4457,8 +5042,18 @@ async function getAgentRemainingBudget(
   return remaining;
 }
 
-async function writeSupabaseLog(env: Env, record: LogRecord): Promise<void> {
-  // Deduct balance using TenantBalance DO
+async function writeSupabaseLog(env: Env, record: LogRecord, skipSessionDeduction: boolean = false): Promise<void> {
+  if (env.TELEMETRY_QUEUE) {
+    try {
+      await env.TELEMETRY_QUEUE.send(record);
+    } catch (error) {
+      console.error("AgentWatch queue dispatch failed, falling back to direct insert", error);
+      await writeSupabaseLogDirect(env, record);
+    }
+  } else {
+    await writeSupabaseLogDirect(env, record);
+  }
+
   try {
     if (env.TENANT_BALANCE && record.tenant_id) {
       const doId = env.TENANT_BALANCE.idFromName(record.tenant_id);
@@ -4472,29 +5067,20 @@ async function writeSupabaseLog(env: Env, record: LogRecord): Promise<void> {
     console.error("Failed to deduct tokens from balance DO", err);
   }
 
-  // Deduct session cost via BudgetTracker DO for atomic budget tracking
-  try {
-    if (env.BUDGET_TRACKER && record.tenant_id && record.session_id) {
-      const exactCostUsd = calculateCost(record.prompt_tokens || 0, record.completion_tokens || 0, record.model);
-      if (exactCostUsd > 0 && record.response_status === 200) {
-        const doId = env.BUDGET_TRACKER.idFromName(`budget:${record.tenant_id}`);
-        const doStub = env.BUDGET_TRACKER.get(doId);
-        await doStub.deductSessionCost(record.session_id, exactCostUsd);
-      }
-    }
-  } catch (err) {
-    console.error("Failed to deduct session cost via BudgetTracker DO", err);
-  }
-
-  if (env.TELEMETRY_QUEUE) {
+  if (!skipSessionDeduction) {
     try {
-      await env.TELEMETRY_QUEUE.send(record);
-      return;
-    } catch (error) {
-      console.error("AgentWatch queue dispatch failed, falling back to direct insert", error);
+      if (env.BUDGET_TRACKER && record.tenant_id && record.session_id) {
+        const exactCostUsd = calculateCost(record.prompt_tokens || 0, record.completion_tokens || 0, record.model);
+        if (exactCostUsd > 0 && record.response_status === 200) {
+          const doId = env.BUDGET_TRACKER.idFromName(`budget:${record.tenant_id}`);
+          const doStub = env.BUDGET_TRACKER.get(doId);
+          await doStub.deductSessionCost(record.session_id, exactCostUsd);
+        }
+      }
+    } catch (err) {
+      console.error("Failed to deduct session cost via BudgetTracker DO", err);
     }
   }
-  await writeSupabaseLogDirect(env, record);
 }
 
 async function writeSupabaseLogDirect(env: Env, record: LogRecord): Promise<void> {
@@ -4649,7 +5235,9 @@ async function getTeamRemainingBudget(env: Env, tenantId: string, team: string |
 // - Otherwise, we estimate ~4 chars per token as a fallback. This is conservative — actual tokenizers
 //   typically yield 3-4 chars/token for English. The estimate may slightly undercount for non-English
 //   or code, but it's sufficient for budget enforcement where we err on the side of allowing more.
-// - KV is updated periodically (every 20 chunks) to avoid excessive function wrapStreamWithBudget(
+// - KV is updated periodically (every 20 chunks) to avoid excessive DO calls
+// - BudgetTracker is the single source of truth for session spend (P0-1 fix)
+// - initialCostUsd accounts for prompt tokens in budget cutoff (P0-2 fix)
 function wrapStreamWithBudget(
   response: Response,
   sessionId: string,
@@ -4659,21 +5247,26 @@ function wrapStreamWithBudget(
   provider: Provider,
   model: string | null,
   env: Env,
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
+  initialCostUsd: number = 0,
 ): ReadableStream {
   let localTokensToFlush = 0;
   let cumulativeTokens = startCumulativeTokens;
   let chunkCount = 0;
   let closed = false;
+  let cumulativeCostUsd = initialCostUsd;
 
   const reader = response.body?.getReader();
   if (!reader) return response.body || new ReadableStream();
 
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
-  
-  const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${sessionId}`);
-  const doStub = env.SESSION_TRACKER.get(doId);
+
+  const budgetDoId = env.BUDGET_TRACKER ? env.BUDGET_TRACKER.idFromName(`budget:${tenantId}`) : null;
+  const budgetDoStub = budgetDoId ? env.BUDGET_TRACKER.get(budgetDoId) : null;
+
+  const sessionDoId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${sessionId}`);
+  const sessionDoStub = env.SESSION_TRACKER.get(sessionDoId);
 
   return new ReadableStream({
     async pull(controller) {
@@ -4685,7 +5278,7 @@ function wrapStreamWithBudget(
       const { done, value } = await reader.read();
       if (done) {
         if (localTokensToFlush > 0) {
-          ctx.waitUntil(doStub.incrementTokens(localTokensToFlush));
+          ctx.waitUntil(sessionDoStub.incrementTokens(localTokensToFlush));
         }
         controller.close();
         return;
@@ -4725,58 +5318,81 @@ function wrapStreamWithBudget(
       if (localTokensToFlush > 0) {
         const added = localTokensToFlush;
         localTokensToFlush = 0;
-        
+
         const addedUsd = calculateCost(0, added, model);
-        
+        cumulativeCostUsd += addedUsd;
+
         try {
-          const res = await doStub.incrementTokensAndUsd(added, addedUsd);
-          const spentUsd = res.usd;
-          cumulativeTokens = res.tokens;
+          await sessionDoStub.incrementTokens(added);
+          cumulativeTokens += added;
 
-          if (spentUsd >= budgetUsd) {
-            closed = true;
-            const cutoffEvent = `data: ${JSON.stringify({
-              error: {
-                message: `Stream terminated: session budget exceeded ($${spentUsd.toFixed(4)} / $${budgetUsd.toFixed(4)})`,
-                type: "agentwatch_budget_cutoff",
-                session_id: sessionId,
-                spent_usd: spentUsd,
-                limit_usd: budgetUsd,
-                cumulative_tokens: cumulativeTokens,
-              }
-            })}\n\n`;
-            controller.enqueue(encoder.encode(cutoffEvent));
-            controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-            controller.close();
+          if (budgetDoStub) {
+            const budgetState = await budgetDoStub.getSessionSpent(sessionId);
+            const totalSpent = budgetState + addedUsd;
 
-            ctx.waitUntil(
-              (async () => {
-                await writeSupabaseLog(env, {
-                  tenant_id: tenantId,
-                  provider: provider,
-                  upstream_path: "/v1/stream-budget-cutoff",
-                  model: null,
-                  request_started_at: new Date().toISOString(),
-                  response_status: 402,
-                  is_stream: true,
-                  prompt_tokens: 0,
-                  completion_tokens: cumulativeTokens,
-                  upstream_ttfb_ms: 0,
-                  total_latency_ms: 0,
-                  proxy_overhead_ms: 0, // Stream cutoff has no proxy overhead
-                  upstream_request_id: null,
-                  identified_risks: [],
-                  project: null,
-                  team: null,
-                  agent: null,
+            if (totalSpent >= budgetUsd) {
+              closed = true;
+              const cutoffEvent = `data: ${JSON.stringify({
+                error: {
+                  message: `Stream terminated: session budget exceeded ($${totalSpent.toFixed(4)} / $${budgetUsd.toFixed(4)})`,
+                  type: "agentwatch_budget_cutoff",
                   session_id: sessionId,
-                  iteration_index: null,
-                  cumulative_tokens_in_session: cumulativeTokens,
-                  error: `budget_cutoff:$${spentUsd.toFixed(4)}/$${budgetUsd.toFixed(4)}`
-                });
-              })()
-            );
-            return;
+                  spent_usd: totalSpent,
+                  limit_usd: budgetUsd,
+                  cumulative_tokens: cumulativeTokens,
+                }
+              })}\n\n`;
+              controller.enqueue(encoder.encode(cutoffEvent));
+              controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+              controller.close();
+
+              ctx.waitUntil(
+                (async () => {
+                  await writeSupabaseLog(env, {
+                    tenant_id: tenantId,
+                    provider: provider,
+                    upstream_path: "/v1/stream-budget-cutoff",
+                    model: null,
+                    request_started_at: new Date().toISOString(),
+                    response_status: 402,
+                    is_stream: true,
+                    prompt_tokens: 0,
+                    completion_tokens: cumulativeTokens,
+                    upstream_ttfb_ms: 0,
+                    total_latency_ms: 0,
+                    proxy_overhead_ms: 0,
+                    upstream_request_id: null,
+                    identified_risks: [],
+                    project: null,
+                    team: null,
+                    agent: null,
+                    session_id: sessionId,
+                    iteration_index: null,
+                    cumulative_tokens_in_session: cumulativeTokens,
+                    error: `budget_cutoff:$${totalSpent.toFixed(4)}/$${budgetUsd.toFixed(4)}`
+                  }, true);
+                })()
+              );
+              return;
+            }
+          } else {
+            if (cumulativeCostUsd >= budgetUsd) {
+              closed = true;
+              const cutoffEvent = `data: ${JSON.stringify({
+                error: {
+                  message: `Stream terminated: session budget exceeded ($${cumulativeCostUsd.toFixed(4)} / $${budgetUsd.toFixed(4)})`,
+                  type: "agentwatch_budget_cutoff",
+                  session_id: sessionId,
+                  spent_usd: cumulativeCostUsd,
+                  limit_usd: budgetUsd,
+                  cumulative_tokens: cumulativeTokens,
+                }
+              })}\n\n`;
+              controller.enqueue(encoder.encode(cutoffEvent));
+              controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+              controller.close();
+              return;
+            }
           }
         } catch (err) {
           // H4 FIX: Fail-closed — if DO fails, terminate stream to prevent budget bypass
@@ -4811,6 +5427,93 @@ function wrapStreamWithBudget(
   });
 }
 
+// P0-5: Streaming safety net for reserved requests.
+// Monitors actual cost during streaming and terminates if it exceeds the ceiling.
+function wrapStreamWithCeiling(
+  response: Response,
+  ceilingUsd: number,
+  tenantId: string,
+  provider: Provider,
+  model: string | null,
+  env: Env,
+  ctx: ExecutionContext,
+): ReadableStream {
+  const reader = response.body?.getReader();
+  if (!reader) return response.body || new ReadableStream();
+
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let cumulativeCostUsd = 0;
+  let closed = false;
+  let chunkCount = 0;
+
+  return new ReadableStream({
+    async pull(controller) {
+      if (closed) {
+        controller.close();
+        return;
+      }
+
+      const { done, value } = await reader.read();
+      if (done) {
+        controller.close();
+        return;
+      }
+
+      chunkCount++;
+      const chunkText = decoder.decode(value, { stream: true });
+
+      for (const line of chunkText.split("\n")) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (!data || data === "[DONE]") continue;
+
+        try {
+          const parsed = JSON.parse(data);
+          const usage = parsed.usage;
+          if (usage) {
+            const promptTokens = usage.prompt_tokens ?? usage.input_tokens ?? 0;
+            const completionTokens = usage.completion_tokens ?? usage.output_tokens ?? 0;
+            cumulativeCostUsd += calculateCost(promptTokens, completionTokens, model);
+          }
+        } catch {
+          // Not JSON or no usage — continue
+        }
+      }
+
+      if (chunkCount % 10 === 0 && cumulativeCostUsd === 0) {
+        const textContent = chunkText.replace(/^data:.*$/gm, "").trim();
+        if (textContent.length > 0) {
+          cumulativeCostUsd += calculateCost(0, Math.ceil(textContent.length / 4), model);
+        }
+      }
+
+      if (cumulativeCostUsd >= ceilingUsd) {
+        closed = true;
+        const cutoffEvent = `data: ${JSON.stringify({
+          error: {
+            message: `Stream terminated: safety ceiling exceeded ($${cumulativeCostUsd.toFixed(4)} / $${ceilingUsd.toFixed(4)})`,
+            type: "agentwatch_ceiling_exceeded",
+            spent_usd: cumulativeCostUsd,
+            ceiling_usd: ceilingUsd,
+          }
+        })}\n\n`;
+        controller.enqueue(encoder.encode(cutoffEvent));
+        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+        controller.close();
+        return;
+      }
+
+      controller.enqueue(value);
+    },
+
+    cancel() {
+      closed = true;
+      reader.cancel();
+    }
+  });
+}
+
 function supabaseHeaders(env: Env): Record<string, string> {
   return {
     "Content-Type": "application/json",
@@ -4833,19 +5536,13 @@ function corsHeaders(env: Env): Record<string, string> {
   };
 }
 
-function securityHeaders(nonce?: string): Record<string, string> {
-  // Auto-generate nonce if not provided
-  if (!nonce) {
-    const arr = new Uint8Array(16);
-    crypto.getRandomValues(arr);
-    nonce = btoa(String.fromCharCode(...arr));
-  }
-  const scriptSrc = `'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com https://static.cloudflareinsights.com`;
+function securityHeaders(): Record<string, string> {
+  const scriptSrc = `'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://checkout.razorpay.com https://api.razorpay.com https://static.cloudflareinsights.com`;
   return {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
     "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-    "Content-Security-Policy": `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://fonts.googleapis.com; img-src 'self' data: https:; connect-src 'self' https://api.agent-watch.dev https://api.razorpay.com https://checkout.razorpay.com https://cdn.jsdelivr.net; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com`,
+    "Content-Security-Policy": `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://api.agent-watch.dev https://api.razorpay.com https://checkout.razorpay.com https://cdn.jsdelivr.net; frame-src 'self' https://checkout.razorpay.com https://api.razorpay.com`,
   };
 }
 
@@ -4932,7 +5629,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
                     <div style="background: #111115; border: 1px solid #27272a; border-radius: 12px; padding: 24px; margin-bottom: 32px;">
                       <p style="margin: 0 0 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; font-weight: 700; color: #71717a;">Production API Key</p>
                       <div style="background: #000000; border: 1px solid #3f3f46; border-radius: 8px; padding: 16px; margin: 0;">
-                        <code style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 15px; color: #60a5fa; word-break: break-all;">${newTenantToken}</code>
+                        <code style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 15px; color: #60a5fa; word-break: break-all;">${escapeHtml(newTenantToken)}</code>
                       </div>
                       <p style="margin: 12px 0 0; font-size: 13px; color: #71717a;">Keep this key highly secure. Do not commit it to version control.</p>
                     </div>
@@ -5002,7 +5699,7 @@ async function provisionTenant(env: Env, customerEmail: string, customerId?: str
         subject: "Welcome to AgentWatch - Your API Key Inside",
         html: emailHtml
       })
-    }).catch(() => {});
+    }).catch(err => console.error("Welcome email send failed:", err));
   }
   
   return { tenantId: newTenantId, token: newTenantToken };
@@ -5026,7 +5723,7 @@ function buildWelcomeEmail(apiKey: string): string {
 <div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:24px;margin-bottom:32px;">
 <p style="margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;color:#71717a;">Your API Key</p>
 <div style="background:#000000;border:1px solid #3f3f46;border-radius:8px;padding:16px;">
-<code style="font-family:ui-monospace,monospace;font-size:15px;color:#60a5fa;word-break:break-all;">${apiKey}</code>
+<code style="font-family:ui-monospace,monospace;font-size:15px;color:#60a5fa;word-break:break-all;">${escapeHtml(apiKey)}</code>
 </div>
 <p style="margin:12px 0 0;font-size:13px;color:#71717a;">Keep this key secure. Do not commit it to version control.</p>
 </div>
@@ -5064,7 +5761,7 @@ function buildDripDay1Email(apiKey: string): string {
 <p style="margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;color:#71717a;">2-Line Setup</p>
 <pre style="background:#000000;border:1px solid #3f3f46;border-radius:8px;padding:16px;margin:0;font-family:ui-monospace,monospace;font-size:13px;color:#a1a1aa;overflow-x:auto;"><code>import openai
 openai.base_url = "https://api.agent-watch.dev/v1/proxy/openai"
-openai.api_key = "${apiKey}:sk-proj-your-key"</code></pre>
+openai.api_key = "${escapeHtml(apiKey)}:sk-proj-your-key"</code></pre>
 </div>
 <p style="margin:0 0 24px;font-size:15px;color:#a1a1aa;line-height:1.6;">That's it. Every request is now tracked, budgeted, and protected from runaway loops.</p>
 <a href="https://agent-watch.dev/v1/dashboard" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Open Dashboard →</a>

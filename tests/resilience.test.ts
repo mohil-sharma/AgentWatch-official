@@ -75,7 +75,7 @@ describe("Error Handling and Resilience", () => {
           "x-agentwatch-budget-usd": "0.00001",
           "Content-Type": "application/json",
         },
-        body: { model: "gpt-4", messages: [{ role: "user", content: "test" }] },
+        body: { model: "gpt-4", messages: [{ role: "user", content: "test" }], max_tokens: 10 },
       });
 
       // Mock Supabase to return success for RPC calls
