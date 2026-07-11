@@ -22,6 +22,7 @@ export default defineConfig({
         items: [
           { text: 'Session Budgets', link: '/budgets' },
           { text: 'Anomaly Detection', link: '/anomaly-detection' },
+          { text: 'Custom Metadata', link: '/custom-metadata' },
           { text: 'Fail-Open Resilience', link: '/fail-open' }
         ]
       },
@@ -36,6 +37,13 @@ export default defineConfig({
         items: [
           { text: 'Security & Compliance', link: '/security' },
           { text: 'Troubleshooting', link: '/troubleshooting' }
+        ]
+      },
+      {
+        text: 'Reference',
+        items: [
+          { text: 'API Reference', link: '/api-reference' },
+          { text: 'Changelog', link: '/changelog' }
         ]
       }
     ],
