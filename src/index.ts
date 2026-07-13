@@ -212,6 +212,8 @@ let lastTenantIdForCache: string | undefined; // C5: track isolate-level tenant 
 const planCache = new Map<string, { plan: string; expiresAt: number }>();
 const settingsCache = new Map<string, { settings: Record<string, any>; expiresAt: number }>();
 
+const PLAN_CACHE_TTL_MS = 60_000;
+
 const PLAN_LIMITS: Record<string, number> = {
   free: 50000,
   starter: 150000,
@@ -3282,18 +3284,23 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return jsonError(402, "Insufficient credits. Please add credits in the billing dashboard.");
     }
 
+    const customerApiKey = authResult.customerApiKey;
+    const team = authResult.teamId || "default";
     const plan = authResult.plan || "free";
-    const requestCount = await incrementMonthlyRequests(tenantId, env);
+
+    // Parallelize 3 independent reads: monthly count, rate limit, settings
+    const [requestCount, rateLimited, proxySettingsRaw] = await Promise.all([
+      incrementMonthlyRequests(tenantId, env),
+      checkRateLimit(tenantId, team, env),
+      env.KV.get(`tenant:settings:${tenantId}`),
+    ]);
+
     const planLimit = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
     if (requestCount > planLimit) {
       return jsonError(429, `Monthly request limit exceeded for ${plan} plan (${planLimit} requests/mo). Upgrade at /dashboard.`);
     }
 
-    const customerApiKey = authResult.customerApiKey;
-
-    // Team isolation: use the team from the token record only. Ignore client header.
-    const team = authResult.teamId || "default";
-    if (!(await checkRateLimit(tenantId, team, env))) {
+    if (!rateLimited) {
       return jsonError(429, "Rate limit exceeded for team. Try again later.");
     }
 
@@ -3309,7 +3316,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     const capturedPayload = capturePayload(requestForLogging);
 
     // Governance mode: read from settings (default: "hard") — single KV read reused later
-    const proxySettingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
     const proxyTenantSettings = proxySettingsRaw ? JSON.parse(proxySettingsRaw) : {};
     const tenantGovernanceMode = proxyTenantSettings.governance_mode || "hard";
     const headerGovernanceMode = request.headers.get("x-agentwatch-governance-mode");
@@ -3740,7 +3746,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }),
     );
 
-    ctx.waitUntil(logApiAccess(env, tenantId, "proxy_request", route.upstreamPath, "POST", request, upstreamResponse.status, { provider: route.provider }));
+    ctx.waitUntil(logApiAccess(env, tenantId, "proxy_request", route.upstreamPath, "POST", request, upstreamResponse.status, { provider: route.provider, request_id: requestId }));
 
     if (streamSessionId && streamBudgetUsd !== null && streamBudgetUsd !== "ERROR" && !budgetReservation) {
       const initialCostUsd = calculateCost(
@@ -3955,14 +3961,23 @@ interface AuthResult {
 }
 
 async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string }> {
-  const cached = await env.KV.get(`tenant:plan:${tenantId}`);
-  if (cached) {
+  // In-memory cache first (zero-latency for hot tenants)
+  const now = Date.now();
+  const cached = planCache.get(tenantId);
+  if (cached && cached.expiresAt > now) {
+    return { plan: cached.plan };
+  }
+
+  // KV cache (edge-local, ~5-15ms)
+  const kvCached = await env.KV.get(`tenant:plan:${tenantId}`);
+  if (kvCached) {
     try {
-      const data = JSON.parse(cached);
+      const data = JSON.parse(kvCached);
       let plan = data.plan || "free";
       if (data.currentPeriodEnd && new Date(data.currentPeriodEnd) < new Date()) {
         plan = "free";
       }
+      planCache.set(tenantId, { plan, expiresAt: now + PLAN_CACHE_TTL_MS });
       return { plan };
     } catch { return { plan: "free" }; }
   }
@@ -3974,6 +3989,7 @@ async function getTenantPlan(tenantId: string, env: Env): Promise<{ plan: string
       if (result && result.plan) {
         // Cache back to KV for next time
         await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify(result), { expirationTtl: 86400 });
+        planCache.set(tenantId, { plan: result.plan, expiresAt: now + PLAN_CACHE_TTL_MS });
         return { plan: result.plan };
       }
     } catch (err) {
@@ -5440,6 +5456,7 @@ interface TeamBudgetStatus {
 }
 
 const budgetRpcInflight = new Map<string, { promise: Promise<string | "ERROR">; expiresAt: number }>();
+const MAX_INFLIGHT_ENTRIES = 500;
 
 async function getTeamRemainingBudget(env: Env, tenantId: string, team: string | null): Promise<number | null | "ERROR"> {
   if (!team || !env.SUPABASE_URL) return null;
@@ -5454,6 +5471,11 @@ async function getTeamRemainingBudget(env: Env, tenantId: string, team: string |
     if (inflightEntry && inflightEntry.expiresAt < now) {
       budgetRpcInflight.delete(cacheKey);
       inflightEntry = undefined;
+    }
+    // Cap map size to prevent memory growth under high concurrency
+    if (!inflightEntry && budgetRpcInflight.size >= MAX_INFLIGHT_ENTRIES) {
+      const oldest = budgetRpcInflight.keys().next().value;
+      if (oldest) budgetRpcInflight.delete(oldest);
     }
     if (!inflightEntry) {
       const promise = (async () => {
