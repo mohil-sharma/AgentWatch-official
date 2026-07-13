@@ -110,9 +110,12 @@ describe("Rate Limiting", () => {
       limit: vi.fn(async () => ({ success: false })),
     };
     const res = await call("/healthz");
-    expect(res.status).toBe(200);
-    const body = await res.text();
-    expect(body).toBe("ok");
+    // Health check bypasses rate limiting — should NOT be 429
+    // Actual status depends on infrastructure checks (200 or 503)
+    expect(res.status).not.toBe(429);
+    const body = await res.json();
+    expect(body.checks).toBeDefined();
+    expect(body.timestamp).toBeDefined();
   });
 
   it("should allow when RATE_LIMITER binding is absent (fail-open)", async () => {

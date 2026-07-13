@@ -50,11 +50,23 @@ describe("Error Handling and Resilience", () => {
   });
 
   describe("Health check resilience", () => {
-    it("should always return 200 for /healthz regardless of infrastructure", async () => {
+    it("should return 200 when KV is reachable and Supabase is not configured", async () => {
       env.SUPABASE_URL = undefined;
       const req = makeRequest("GET", "/healthz");
       const res = await worker.fetch(req, env, ctx);
       expect(res.status).toBe(200);
+      const body = await res.json() as any;
+      expect(body.status).toBe("ok");
+      expect(body.checks.kv).toBe("ok");
+    });
+
+    it("should return 503 when checks fail", async () => {
+      env.SUPABASE_URL = "https://broken.supabase.co";
+      const req = makeRequest("GET", "/healthz");
+      const res = await worker.fetch(req, env, ctx);
+      expect(res.status).toBe(503);
+      const body = await res.json() as any;
+      expect(body.status).toBe("degraded");
     });
   });
 

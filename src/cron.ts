@@ -253,7 +253,7 @@ export async function handleScheduled(
           subject: `AgentWatch Weekly Compliance Report — ${tenantId}`,
           html,
         }),
-      }).catch(() => {});
+      }).catch(err => console.error("Compliance report email failed", tenantId, err));
     } catch {
       // Best-effort: continue to next tenant
     }
@@ -378,7 +378,7 @@ async function sendDripEmail(env: Env, to: string, subject: string, html: string
       subject,
       html,
     }),
-  }).catch(() => {});
+  }).catch(err => console.error("Email send failed", err));
 }
 
 // Import drip email builders (defined in index.ts)

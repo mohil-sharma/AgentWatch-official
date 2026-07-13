@@ -4,6 +4,8 @@ import { ref, onMounted } from 'vue'
 const feedback = ref(null)
 const submitted = ref(false)
 const pagePath = ref('')
+const reason = ref('')
+const reasonSubmitted = ref(false)
 
 onMounted(() => {
   pagePath.value = window.location.pathname
@@ -11,10 +13,19 @@ onMounted(() => {
 
 function submit(value) {
   feedback.value = value
+  if (value) {
+    submitted.value = true
+    if (window.plausible) {
+      window.plausible('docs-feedback', { props: { page: pagePath.value, helpful: 'yes' } })
+    }
+  }
+}
+
+function submitReason() {
+  reasonSubmitted.value = true
   submitted.value = true
-  // Send to Plausible or your analytics
   if (window.plausible) {
-    window.plausible('docs-feedback', { props: { page: pagePath.value, helpful: value } })
+    window.plausible('docs-feedback', { props: { page: pagePath.value, helpful: 'no', reason: reason.value } })
   }
 }
 </script>
@@ -32,6 +43,20 @@ function submit(value) {
         No
       </button>
     </div>
+  </div>
+  <div class="feedback-widget" v-else-if="feedback === false && !reasonSubmitted">
+    <p class="feedback-question">What was missing?</p>
+    <div class="feedback-reason">
+      <input
+        v-model="reason"
+        type="text"
+        placeholder="e.g. missing code example, unclear steps..."
+        class="feedback-input"
+        @keyup.enter="submitReason"
+      />
+      <button @click="submitReason" class="feedback-btn feedback-submit" :disabled="!reason.trim()">Send</button>
+    </div>
+    <p class="feedback-hint">Or <a href="https://github.com/AgentWatch-dev/AgentWatch/issues" target="_blank" rel="noopener">open an issue on GitHub</a></p>
   </div>
   <div class="feedback-widget feedback-thanks" v-else>
     <p>Thanks for your feedback!</p>
@@ -73,6 +98,10 @@ function submit(value) {
   border-color: var(--vp-c-brand-1);
   color: var(--vp-c-brand-1);
 }
+.feedback-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 .feedback-yes:hover {
   background: rgba(34, 197, 94, 0.1);
   border-color: #22c55e;
@@ -82,6 +111,43 @@ function submit(value) {
   background: rgba(239, 68, 68, 0.1);
   border-color: #ef4444;
   color: #ef4444;
+}
+.feedback-reason {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 400px;
+  margin: 0 auto;
+}
+.feedback-input {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--vp-c-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--vp-c-text-1);
+  font-size: 0.875rem;
+  outline: none;
+}
+.feedback-input:focus {
+  border-color: var(--vp-c-brand-1);
+}
+.feedback-submit {
+  padding: 0.5rem 1rem;
+  background: var(--vp-c-brand-1);
+  color: white;
+  border: none;
+}
+.feedback-submit:hover {
+  opacity: 0.9;
+}
+.feedback-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  color: var(--vp-c-text-3);
+}
+.feedback-hint a {
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
 }
 .feedback-thanks p {
   margin: 0;

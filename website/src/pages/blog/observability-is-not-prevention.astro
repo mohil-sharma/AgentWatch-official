@@ -1,0 +1,105 @@
+---
+import BlogPost from '../../layouts/BlogPost.astro';
+---
+
+<BlogPost
+  title="Why LLM Observability Tools Can't Stop Runaway Agent Costs"
+  description="Helicone, Portkey, Langfuse, and LangWatch focus on tracing what happened. None of them block what's about to happen. Here's why that matters — and what to do about it."
+  date="2026-07-13"
+  author="AgentWatch Team"
+  readTime="9 min read"
+  relatedPosts={[
+    { title: "AgentWatch vs Portkey: Prevention vs Observation", url: "/blog/agentwatch-vs-portkey", description: "How pre-call budget enforcement compares to post-call observability." },
+    { title: "Why Building Your Own Budget Enforcement Costs $15K+/Year", url: "/blog/why-not-build-it-yourself", description: "The hidden costs of DIY LLM budget enforcement middleware." },
+    { title: "Migrating from Helicone", url: "/blog/migrating-from-helicone", description: "A step-by-step guide for Helicone users moving to pre-call enforcement." }
+  ]}
+>
+    <h2>The Question</h2>
+    <p>If every major LLM observability tool — Helicone, Portkey, Langfuse, LangWatch — tracks costs, logs tokens, and monitors performance, why are teams still building their own budget enforcement middleware?</p>
+    <p>Because <strong>observability is not prevention</strong>.</p>
+
+    <h2>What Each Tool Actually Does</h2>
+    <p>After reviewing the public documentation and product pages of the four leading LLM observability platforms, a clear pattern emerged: every one of them is built around <strong>post-call analysis</strong>. They trace, log, score, and alert — but they don't stop the call before it fires.</p>
+
+    <h3>Helicone</h3>
+    <p>Helicone's core product is session-based observability. You instrument your LLM calls, and Helicone captures traces, prompts, responses, and metadata for post-call analysis. Their docs emphasize sessions, events, and prompt analytics. There is no documented pre-call validation hook.</p>
+
+    <h3>Portkey</h3>
+    <p>Portkey is an AI gateway with deep observability. Their gateway logs requests, tracks token usage, and provides prompt-level analytics. But their budget features are cloud-only and soft — alerts, not blocks. The MIT-licensed OSS gateway has zero budget enforcement. Portkey documents logging and analytics, not mandatory per-call pre-validation.</p>
+
+    <h3>Langfuse</h3>
+    <p>Langfuse centers on end-to-end tracing, evaluation pipelines, and experiment scoring. Teams use Langfuse traces to detect and iterate on problematic behavior after it happens. The community and blog posts show Langfuse used for observability and evaluation — not as a universal pre-call validator.</p>
+
+    <h3>LangWatch</h3>
+    <p>LangWatch publishes CI smoke-test cookbooks and gateway health patterns. These are end-to-end checks and monitoring, not per-request pre-call validators. Their focus is verifying gateway health in CI, not preventing individual requests from exceeding budgets at runtime.</p>
+
+    <h2>Why They Don't Do Pre-Call Checks</h2>
+    <p>Four structural reasons:</p>
+    <ol>
+        <li><strong>Product scope.</strong> These vendors prioritize traces, logs, metrics, and prompt analytics. Their core value is debugging and model evaluation — what happened, why it happened, how to improve it. Pre-call enforcement is a different product.</li>
+        <li><strong>Latency concerns.</strong> A strict pre-call validation adds latency to every request. Vendors prefer gateway integrations that give customers the option to enforce policies, rather than mandatory per-call validation that could slow down their entire stack.</li>
+        <li><strong>Customer needs vary wildly.</strong> Pre-call checks differ by use case — content policy, cost guardrails, schema validation, hallucination risk tolerance. Vendors expose hooks, webhooks, and integrations instead of a one-size-fits-all pre-call engine.</li>
+        <li><strong>Policy semantics are hard.</strong> Implementing safe, correct, and auditable pre-call enforcement — validating planned agent loops, preventing infinite iterations, estimating token cost before the call — requires deep semantic understanding. Many vendors leave it to customers or specialized proxy tools.</li>
+    </ol>
+
+    <h2>How Teams Cope Today</h2>
+    <p>Without a vendor solution, engineering teams have four options:</p>
+    <ol>
+        <li><strong>Gateway/proxy enforcement.</strong> Run a custom proxy that applies budget checks, rate limits, and content policies before forwarding requests to model providers. Works, but you own the maintenance.</li>
+        <li><strong>Post-call tracing + alerts.</strong> Use Helicone, Langfuse, or Portkey to detect problems after the fact. Create rules from traces and metrics. Reactive — the bill has already landed.</li>
+        <li><strong>CI smoke tests.</strong> LangWatch-style CI checks verify gateway health before deploy. Reduces issues in production but doesn't prevent per-request budget overruns.</li>
+        <li><strong>DIY middleware.</strong> Build a pre-call layer to sanitize prompts, estimate cost, and enforce loop/budget limits. The most complete solution, but the most expensive.</li>
+    </ol>
+
+    <h2>The Real Cost of DIY</h2>
+    <p>Building your own pre-call enforcement layer is non-trivial. Here's what it actually requires:</p>
+    <div class="overflow-x-auto">
+        <table class="w-full text-[13px]">
+            <thead>
+                <tr style="border-bottom:1px solid var(--border);">
+                    <th class="text-left py-3 px-4 text-[var(--text-dim)]">Component</th>
+                    <th class="text-left py-3 px-4 text-[var(--text-dim)]">Complexity</th>
+                    <th class="text-left py-3 px-4 text-[var(--text-dim)]">Estimated Cost</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Token counting (per-provider)</td><td class="py-3 px-4">High — model-specific tokenizers</td><td class="py-3 px-4">$2,000–$4,000/yr</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Streaming proxy + SSE parsing</td><td class="py-3 px-4">High — mid-stream termination</td><td class="py-3 px-4">$3,000–$5,000/yr</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Budget enforcement (atomic)</td><td class="py-3 px-4">High — race conditions, concurrency</td><td class="py-3 px-4">$2,000–$4,000/yr</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Provider adapters (10+)</td><td class="py-3 px-4">Medium — different auth, headers, errors</td><td class="py-3 px-4">$2,000–$3,000/yr</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Anomaly/loop detection</td><td class="py-3 px-4">Medium — pattern recognition</td><td class="py-3 px-4">$1,500–$2,500/yr</td></tr>
+                <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Dashboard + alerts</td><td class="py-3 px-4">Medium — frontend + webhook infra</td><td class="py-3 px-4">$1,500–$2,500/yr</td></tr>
+                <tr><td class="py-3 px-4 font-bold">Total first year</td><td class="py-3 px-4"></td><td class="py-3 px-4 font-bold">$15,000+</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>And that's just year one. Ongoing maintenance, provider API changes, and new model support add recurring cost.</p>
+
+    <h2>How AgentWatch Fits</h2>
+    <p>AgentWatch sits between your application and LLM providers as a pre-call enforcement layer. Every request goes through a synchronous budget check. If the session has exceeded its dollar ceiling, AgentWatch returns a 402 and blocks the call — <strong>before</strong> it reaches the model.</p>
+    <p>This is the layer that observability tools don't provide:</p>
+    <ul>
+        <li><strong>Pre-call budget enforcement</strong> — not alerts, not post-call analysis. Hard blocks.</li>
+        <li><strong>Session-level dollar caps</strong> — agents make hundreds of calls per session. The budget lives at session level.</li>
+        <li><strong>Loop detection</strong> — catches recursive patterns before they spiral. Kills the loop when context grows exponentially.</li>
+        <li><strong>Under 100ms latency</strong> — Cloudflare edge deployment. The enforcement check adds negligible overhead.</li>
+    </ul>
+
+    <h2>Complementary, Not Competitive</h2>
+    <p>AgentWatch doesn't replace Helicone, Portkey, Langfuse, or LangWatch. It <strong>complements</strong> them.</p>
+    <p>The architecture looks like this:</p>
+    <ol>
+        <li>Client request hits AgentWatch proxy</li>
+        <li>Pre-call checks fire: budget, loop detection, anomaly rules</li>
+        <li>If approved, request forwards to the model provider</li>
+        <li>Post-call: traces, logs, and metadata flow to your observability backend</li>
+    </ol>
+    <p>You get prevention <em>and</em> observability. Pre-call enforcement stops the damage. Post-call tracing helps you understand why it happened and tune your policies.</p>
+
+    <h2>The Market Gap</h2>
+    <p>Industry analysis confirms: "many AI governance tools only address one layer — documentation or monitoring — while failing to enforce real-time access controls at the execution layer." AgentWatch's proxy architecture enforces at the network layer — the only solution that does this consistently.</p>
+    <p>The observability vendors have built excellent tools for understanding what happened. AgentWatch is built to prevent it from happening in the first place.</p>
+
+    <p><strong>Governance without enforcement is just documentation.</strong></p>
+    <p><a href="/">Start free with 50,000 requests/month →</a></p>
+</BlogPost>

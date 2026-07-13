@@ -1,0 +1,122 @@
+---
+const providers = [
+    "OpenAI", "Anthropic", "Groq", "xAI", "Gemini",
+    "Azure", "Bedrock", "Mistral", "Cohere", "Xiaomi"
+];
+
+// Generate randomized provider pills across columns
+const cols = 6;
+const pillsPerCol = 3;
+const pills = [];
+
+for (let c = 0; c < cols; c++) {
+    for (let i = 0; i < pillsPerCol; i++) {
+        pills.push({
+            col: c,
+            provider: providers[(c * pillsPerCol + i) % providers.length],
+            delay: -Math.random() * 20,
+            scale: 0.9 + Math.random() * 0.2,
+            offsetX: -50 + (Math.random() * 10 - 5)
+        });
+    }
+}
+---
+
+<section id="provider-ticker" class="relative z-10 w-full py-16 md:py-24 overflow-hidden bg-[var(--surface-2)]">
+    <!-- Provider Pills Background -->
+    <div class="absolute inset-0 z-0 overflow-hidden pointer-events-none opacity-60 md:opacity-80">
+        {pills.map(p => (
+            <div class={`animate-pill col-pill col-${p.col}`} style={`animation-delay: ${p.delay.toFixed(2)}s;`}>
+                <div class="provider-pill" style={`--scale: ${p.scale.toFixed(2)}; --tx: ${p.offsetX.toFixed(1)}%;`}>
+                    {p.provider}
+                </div>
+            </div>
+        ))}
+    </div>
+
+    <!-- Gradient masks -->
+    <div class="pointer-events-none absolute inset-x-0 top-0 z-[5] h-20 md:h-32" style="background:linear-gradient(to bottom, var(--surface-2) 0%, transparent 100%)"></div>
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-20 md:h-32" style="background:linear-gradient(to top, var(--surface-2) 0%, transparent 100%)"></div>
+
+    <!-- Central blur mask -->
+    <div class="pointer-events-none absolute inset-0 z-[5]" style="backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, black 10%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, black 10%, transparent 70%);"></div>
+
+    <!-- Foreground Content -->
+    <div class="relative z-[10] flex w-full flex-col items-center px-4 text-center max-w-4xl mx-auto reveal">
+        <h2 class="text-[2rem] sm:text-[2.5rem] md:text-[3.5rem] font-black tracking-tight mb-6 leading-tight">
+            Comprehensive AI risk<br/>
+            <span class="gradient-text">detection &amp; prevention</span>
+        </h2>
+        <p class="text-lg md:text-xl text-[var(--text-dim)] max-w-2xl mx-auto">
+            Everything you need to secure your AI workflows at scale, built into a single edge layer. No SDKs required.
+        </p>
+        <div class="mt-10">
+            <a href="/pricing" class="btn-secondary">Explore all features</a>
+        </div>
+    </div>
+</section>
+
+<style>
+    @keyframes pillFloat {
+        0% { transform: translateY(8vh) scale(0.9); opacity: 0; }
+        10% { opacity: 0.85; }
+        90% { opacity: 0.85; }
+        100% { transform: translateY(-108vh) scale(1.05); opacity: 0; }
+    }
+    
+    .animate-pill {
+        animation: pillFloat 20s linear infinite;
+        will-change: transform, opacity;
+    }
+    
+    .col-pill {
+        position: absolute;
+        top: 100%;
+    }
+    
+    .col-0 { left: 5%; }
+    .col-1 { left: 18%; display: none; }
+    .col-2 { left: 31%; }
+    .col-3 { left: 69%; }
+    .col-4 { left: 82%; display: none; }
+    .col-5 { left: 95%; }
+    
+    @media (min-width: 768px) {
+        .col-1, .col-4 { display: block; }
+    }
+    
+    .provider-pill {
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        border-radius: 80px;
+        padding: 10px 24px;
+        font-family: var(--font-sans);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-dim);
+        background: var(--glass-bg-03);
+        border: 1px solid var(--glass-border-08);
+        backdrop-filter: blur(8px);
+        transform: translateX(var(--tx, -50%)) scale(var(--scale, 1));
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        transition: color 0.3s, border-color 0.3s, background 0.3s;
+        letter-spacing: 0.02em;
+    }
+
+    .provider-pill:hover {
+        color: var(--text);
+        border-color: rgba(88,166,255,0.4);
+        background: rgba(88,166,255,0.1);
+        box-shadow: 0 0 15px rgba(88,166,255,0.2);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .animate-pill {
+            animation: none;
+            display: none;
+        }
+    }
+</style>

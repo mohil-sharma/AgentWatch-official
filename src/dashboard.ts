@@ -155,16 +155,14 @@ export const dashboardHtml = `<!DOCTYPE html>
         body.pro-theme .pro-badge, body.starter-theme .pro-badge, body.enterprise-theme .pro-badge { display: inline-flex; }
         body:not(.pro-theme) .pro-feature { display: none !important; }
 
+        /* Badges */
+        .badge { display: inline-flex; align-items: center; justify-content: center; padding: 3px 10px; border-radius: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; border: 1px solid transparent; }
+        .badge-safe { background: rgba(63,185,80,0.12); color: var(--green); border-color: rgba(63,185,80,0.25); }
+        .badge-blocked { background: rgba(248,81,73,0.12); color: var(--red); border-color: rgba(248,81,73,0.25); }
+        .badge-warning { background: rgba(210,153,34,0.12); color: var(--amber); border-color: rgba(210,153,34,0.25); }
+        .badge-info { background: rgba(88,166,255,0.12); color: var(--accent); border-color: rgba(88,166,255,0.25); }
+
         /* Toast Notifications */
-        .toast-container { position: fixed; bottom: 16px; right: 16px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-        .toast { pointer-events: auto; padding: 12px 16px; border-radius: 10px; font-size: 13px; font-weight: 500; backdrop-filter: blur(12px); border: 1px solid; animation: toastIn 0.3s cubic-bezier(0.16,1,0.3,1); max-width: 360px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
-        .toast.success { background: rgba(63,185,80,0.12); border-color: rgba(63,185,80,0.25); color: var(--green); }
-        .toast.error { background: rgba(248,81,73,0.12); border-color: rgba(248,81,73,0.25); color: var(--red); }
-        .toast.warning { background: rgba(210,153,34,0.12); border-color: rgba(210,153,34,0.25); color: var(--amber); }
-        .toast.info { background: rgba(88,166,255,0.12); border-color: rgba(88,166,255,0.25); color: var(--accent); }
-        .toast.exit { animation: toastOut 0.3s ease-in forwards; }
-        @keyframes toastIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
-        @keyframes toastOut { to { opacity: 0; transform: translateX(20px); } }
 
         /* Unsaved changes indicator */
         .unsaved-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; animation: pulseGlow 2s infinite; }
@@ -200,11 +198,13 @@ export const dashboardHtml = `<!DOCTYPE html>
             <div>
                 <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Observe</div>
                 <div class="space-y-0.5">
-                    <div class="sidebar-link active" onclick="showTab('sessions',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>Sessions</div>
+                    <div class="sidebar-link active" onclick="showTab('overview',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>Overview</div>
+                    <div class="sidebar-link" onclick="showTab('sessions',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>Sessions</div>
                     <div class="sidebar-link" onclick="showTab('trend',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>Spend Trend</div>
                     <div class="sidebar-link" onclick="showTab('providers',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>Providers</div>
                     <div class="sidebar-link" onclick="showTab('teams',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Spend by Team</div>
                     <div class="sidebar-link" onclick="showTab('advancedAnalytics',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Advanced Analytics ✦</div>
+                    <div class="sidebar-link" onclick="showTab('shadowAI',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>AI Tool Discovery ✦</div>
                 </div>
             </div>
 
@@ -237,7 +237,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD / <span id="currentSectionTitle">SESSIONS</span></span>
                 <span id="govModeIndicator" class="text-[10px] font-mono px-2 py-0.5 rounded hidden" style="border:1px solid;"></span>
             </div>
-            <div class="flex items-center gap-2 sm:gap-3">
+            <div class="flex items-center gap-2 sm:gap-4">
                 <div id="refreshCountdown" class="hidden sm:flex items-center gap-1.5">
                     <div class="pulse-dot" style="width:6px;height:6px;"></div>
                     <span class="text-[10px] font-mono" style="color:var(--text-muted);">Live</span>
@@ -245,51 +245,79 @@ export const dashboardHtml = `<!DOCTYPE html>
                 </div>
                 <span id="unsavedDot" class="unsaved-dot" style="display:none;" title="Unsaved changes"></span>
                 <span id="lastUpdated" class="hidden sm:inline text-[11px] font-mono" style="color:var(--text-muted);"></span>
-                <span id="keyDisplay" class="hidden sm:inline text-[11px] font-mono px-2 py-1 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-muted);"></span>
-                <button id="logoutBtn" onclick="logout()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.2);color:var(--red);cursor:pointer;">Sign Out</button>
-                <button onclick="refreshAll()" class="text-[11px] sm:text-[12px] px-2 sm:px-3 py-1.5 rounded" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-dim);cursor:pointer;">Refresh</button>
+                <span id="keyDisplay" class="hidden sm:inline text-[11px] font-mono px-2 py-1 rounded mr-2" style="background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-muted);"></span>
+                
+                <!-- Notification Bell -->
+                <button class="relative p-1.5 rounded-full hover:bg-[rgba(255,255,255,0.05)] transition-colors text-[var(--text-muted)] hover:text-white" title="Notifications">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    <span class="absolute top-1 right-1.5 w-2 h-2 bg-[var(--red)] rounded-full border border-[var(--bg)] shadow-[0_0_8px_var(--red)]"></span>
+                </button>
+
+                <!-- User Profile Dropdown -->
+                <div class="relative group cursor-pointer ml-1">
+                    <div class="h-8 w-8 rounded-full bg-[var(--border)] overflow-hidden border border-[rgba(255,255,255,0.1)] group-hover:border-[var(--accent)] transition-colors">
+                        <div class="w-full h-full flex items-center justify-center bg-[var(--surface-2)] text-[var(--text-dim)] group-hover:text-white transition-colors">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        </div>
+                    </div>
+                    <!-- Dropdown Menu -->
+                    <div class="absolute right-0 mt-2 w-48 bg-[var(--surface-2)] border border-[var(--border)] rounded-xl shadow-2xl opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 transform origin-top-right z-50 py-1">
+                        <div class="px-4 py-2 border-b border-[var(--border)]">
+                            <div class="text-[13px] font-semibold text-white">Admin User</div>
+                            <div class="text-[11px] text-[var(--text-muted)] font-mono">admin@agentwatch.dev</div>
+                        </div>
+                        <button onclick="refreshAll()" class="w-full text-left px-4 py-2 text-[12px] text-[var(--text-dim)] hover:text-white hover:bg-[rgba(255,255,255,0.05)] transition-colors flex items-center gap-2">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> Refresh Data
+                        </button>
+                        <button id="logoutBtn" onclick="logout()" class="w-full text-left px-4 py-2 text-[12px] text-[var(--red)] hover:bg-[rgba(248,81,73,0.1)] transition-colors flex items-center gap-2">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg> Sign Out
+                        </button>
+                    </div>
+                </div>
             </div>
         </header>
 
         <div class="p-6 max-w-7xl mx-auto w-full">
+        <!-- Overview Tab -->
+        <div id="tab-overview" class="fade-in">
             <!-- Summary Stats -->
-            <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 fade-in">
+            <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                 <div class="stat-card">
-                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2 stat-label" style="color:var(--text-muted);">Total Spend</div>
-                    <div class="flex items-end justify-between gap-2">
-                        <div class="text-2xl font-bold stat-value" style="color:var(--text);" id="statCost">--</div>
-                        <div id="sparkCost" class="opacity-60"></div>
-                    </div>
-                    <div id="trendCost" class="text-[10px] font-mono mt-1" style="color:var(--text-muted);"></div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-3 stat-label flex justify-between" style="color:var(--text-muted);"><span>Total Spend</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></div>
+                    <div class="text-3xl md:text-4xl font-bold tracking-tight mb-2 stat-value" style="color:var(--text);" id="statCost">--</div>
+                    <div class="text-[10px] font-mono mt-1" id="trendCost"></div>
                 </div>
                 <div class="stat-card">
-                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2 stat-label" style="color:var(--text-muted);">Requests</div>
-                    <div class="flex items-end justify-between gap-2">
-                        <div class="text-2xl font-bold stat-value" style="color:var(--text);" id="statRequests">--</div>
-                        <div id="sparkRequests" class="opacity-60"></div>
-                    </div>
-                    <div id="trendRequests" class="text-[10px] font-mono mt-1" style="color:var(--text-muted);"></div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-3 stat-label flex justify-between" style="color:var(--text-muted);"><span>Requests</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg></div>
+                    <div class="text-3xl md:text-4xl font-bold tracking-tight mb-2 stat-value" style="color:var(--text);" id="statRequests">--</div>
+                    <div class="text-[10px] font-mono mt-1" id="trendRequests"></div>
                 </div>
                 <div class="stat-card">
-                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2 stat-label" style="color:var(--text-muted);">Sessions</div>
-                    <div class="flex items-end justify-between gap-2">
-                        <div class="text-2xl font-bold stat-value" style="color:var(--text);" id="statSessions">--</div>
-                        <div id="sparkSessions" class="opacity-60"></div>
-                    </div>
-                    <div id="trendSessions" class="text-[10px] font-mono mt-1" style="color:var(--text-muted);"></div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-3 stat-label flex justify-between" style="color:var(--text-muted);"><span>Sessions</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg></div>
+                    <div class="text-3xl md:text-4xl font-bold tracking-tight mb-2 stat-value" style="color:var(--text);" id="statSessions">--</div>
+                    <div class="text-[10px] font-mono mt-1" id="trendSessions"></div>
                 </div>
                 <div class="stat-card">
-                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2 stat-label" style="color:var(--text-muted);">Error Rate</div>
-                    <div class="flex items-end justify-between gap-2">
-                        <div class="text-2xl font-bold stat-value" style="color:var(--text);" id="statErrors">--</div>
-                        <div id="sparkErrors" class="opacity-60"></div>
-                    </div>
-                    <div id="trendErrors" class="text-[10px] font-mono mt-1" style="color:var(--text-muted);"></div>
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-3 stat-label flex justify-between" style="color:var(--text-muted);"><span>Error Rate</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>
+                    <div class="text-3xl md:text-4xl font-bold tracking-tight mb-2 stat-value" style="color:var(--text);" id="statErrors">--</div>
+                    <div class="text-[10px] font-mono mt-1" id="trendErrors"></div>
                 </div>
             </div>
 
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">Model Usage Distribution</h3>
+                    <div style="height:280px; position: relative;"><canvas id="chartModelDistribution"></canvas></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">Spend by Team (USD)</h3>
+                    <div style="height:280px; position: relative;"><canvas id="chartSpendByTeam"></canvas></div>
+                </div>
+            </div>
+        </div>
+
         <!-- Sessions Tab -->
-        <div id="tab-sessions" class="fade-in">
+        <div id="tab-sessions" class="hidden fade-in">
             <div class="chart-container overflow-x-auto">
                 <div class="flex items-center justify-between mb-4">
                     <div class="text-sm font-semibold">Session Cost Breakdown</div>
@@ -300,11 +328,12 @@ export const dashboardHtml = `<!DOCTYPE html>
                         <tr>
                             <th onclick="sortTable('sessionsTable',0)">Session</th>
                             <th onclick="sortTable('sessionsTable',1)">Team</th>
-                            <th onclick="sortTable('sessionsTable',2)">Provider</th>
-                            <th onclick="sortTable('sessionsTable',3)">Model</th>
-                            <th onclick="sortTable('sessionsTable',4,'num')">Cost</th>
-                            <th onclick="sortTable('sessionsTable',5,'num')">Requests</th>
-                            <th onclick="sortTable('sessionsTable',6,'num')">Tokens</th>
+                            <th onclick="sortTable('sessionsTable',2)">Status</th>
+                            <th onclick="sortTable('sessionsTable',3)">Provider</th>
+                            <th onclick="sortTable('sessionsTable',4)">Model</th>
+                            <th onclick="sortTable('sessionsTable',5,'num')">Cost</th>
+                            <th onclick="sortTable('sessionsTable',6,'num')">Requests</th>
+                            <th onclick="sortTable('sessionsTable',7,'num')">Tokens</th>
                         </tr>
                     </thead>
                     <tbody id="sessionsBody">
@@ -527,7 +556,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
             <div class="flex justify-between items-center mb-4 mt-8">
                 <div class="text-sm font-semibold">Agent Budgets ✦</div>
-                <button onclick="document.getElementById('agentBudgetModal').classList.remove('hidden')" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">+ Set Agent Budget</button>
+                <button onclick="showAgentBudgetModal()" class="px-3 py-1.5 rounded text-[12px] font-semibold" style="background:var(--accent);color:#080A12;">+ Set Agent Budget</button>
             </div>
             <div class="chart-container overflow-x-auto">
                 <table class="data-table" id="agentBudgetsTable">
@@ -627,28 +656,19 @@ export const dashboardHtml = `<!DOCTYPE html>
                     <h3 class="text-lg font-bold mb-2">Upgrade Plan</h3>
                     <p class="text-[13px] text-[var(--text-dim)] mb-6">Upgrade to the Pro tier for Advanced Analytics, 500,000 requests/mo, caching, and failover routing.</p>
                     
-                    <div class="border border-[var(--border)] rounded-xl p-5 mb-6 relative overflow-hidden bg-[rgba(255,255,255,0.02)]">
-                        <div class="flex justify-between items-center mb-4">
-                            <div>
-                                <h4 class="text-lg font-bold text-[var(--text)]">Pro Plan</h4>
-                                <p class="text-xs text-[var(--text-muted)]">Billed monthly</p>
-                            </div>
-                            <div class="text-right">
-                                <span id="dashboardPromoPrice" class="hidden text-sm text-[#FF6B35] font-bold mr-2 line-through">$99</span>
-                                <span id="dashboardDiscountedPrice" class="hidden text-2xl font-bold text-[var(--green)]">$49.50</span>
-                                <span id="dashboardNormalPrice" class="text-2xl font-bold text-[var(--accent)]">$99</span>
-                                <span class="text-xs text-[var(--text-muted)]">/mo</span>
-                            </div>
-                        </div>
-                        <ul class="space-y-2 text-[13px] text-[var(--text-dim)]">
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> 500,000 Requests / mo</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Advanced Dashboard Analytics</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Edge Prompt Caching</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Provider Failover Routing</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Quadratic Loop Detection</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Real-time Slack Webhooks</li>
-                            <li class="flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Custom Anomaly Rules</li>
-                        </ul>
+                    <div class="flex gap-4 mb-6">
+                        <label class="flex-1 border border-[var(--border)] rounded-xl p-4 cursor-pointer hover:bg-[rgba(255,255,255,0.02)] transition-all plan-option" id="card-starter" onclick="selectPlan('starter')">
+                            <input type="radio" name="plan" value="starter" class="hidden">
+                            <h4 class="text-lg font-bold text-[var(--text)]">Starter</h4>
+                            <p class="text-xs text-[var(--text-muted)] mb-2">150K reqs/mo</p>
+                            <span class="text-xl font-bold text-[var(--text)]" id="dashboardStarterPrice">$39<span class="text-xs font-normal">/mo</span></span>
+                        </label>
+                        <label class="flex-1 border border-[var(--accent)] rounded-xl p-4 cursor-pointer hover:bg-[rgba(255,255,255,0.02)] transition-all plan-option" id="card-pro" onclick="selectPlan('pro')">
+                            <input type="radio" name="plan" value="pro" class="hidden" checked>
+                            <h4 class="text-lg font-bold text-[var(--text)]">Pro</h4>
+                            <p class="text-xs text-[var(--text-muted)] mb-2">500K reqs/mo</p>
+                            <span class="text-xl font-bold text-[var(--text)]" id="dashboardProPrice">$99<span class="text-xs font-normal">/mo</span></span>
+                        </label>
                     </div>
 
                     <div id="dashboardPromoInput" class="hidden mb-4">
@@ -750,7 +770,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             </div>
 
             <!-- Governance Actions Summary -->
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4" id="govCardsRow">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-4" id="govCardsRow">
                 <div class="stat-card">
                     <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Requests Allowed</div>
                     <div class="text-2xl font-bold stat-value" id="govAllowed" style="color:var(--text);">0</div>
@@ -766,6 +786,10 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <div class="stat-card">
                     <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Cost per Session</div>
                     <div class="text-2xl font-bold stat-value" id="costPerSession" style="color:var(--text);">-</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Peak Hourly Volume</div>
+                    <div class="text-2xl font-bold stat-value" id="peakHourly" style="color:var(--text);">0</div>
                 </div>
             </div>
 
@@ -807,6 +831,97 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <div class="chart-container">
                     <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Cost by Agent (USD)</h3>
                     <div style="height:220px;"><canvas id="chartCostByAgent"></canvas></div>
+                </div>
+            </div>
+            <!-- Provider Dependency Map -->
+            <div class="grid grid-cols-1 gap-4 mt-4">
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Provider Dependency Map</h3>
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Team</th>
+                                    <th>Provider</th>
+                                    <th>Model</th>
+                                    <th style="text-align:right">Requests</th>
+                                    <th style="text-align:right">Total Cost</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dependencyMapTableBody">
+                                <tr><td colspan="5" class="text-center py-8 text-sm text-[var(--text-dim)]">No dependency data available for this period.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Tool Discovery Tab -->
+        <div id="tab-shadowAI" class="hidden fade-in relative">
+            <div id="shadowAIPaywall" class="absolute inset-0 z-10 hidden flex flex-col items-center justify-center" style="background:rgba(8,10,18,0.7);backdrop-filter:blur(8px);">
+                <div class="text-center p-8 max-w-md">
+                    <h3 class="text-2xl font-bold mb-3" style="color:var(--accent);">Upgrade to Pro</h3>
+                    <p class="text-[14px] text-[var(--text-dim)] mb-6">Discover which AI tools are being used across your organization and identify unauthorized usage.</p>
+                    <a href="/#pricing" class="px-6 py-3 rounded-lg text-sm font-bold shadow-lg" style="background:var(--accent);color:#080A12;text-decoration:none;">View Plans</a>
+                </div>
+            </div>
+            
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-sm font-semibold">AI Tool Discovery</div>
+                <div class="flex gap-2">
+                    <button onclick="loadShadowAI(7)" class="px-3 py-1.5 rounded text-[11px] font-semibold shadow-ai-range-btn" data-days="7" style="background:var(--accent);color:#080A12;">7D</button>
+                    <button onclick="loadShadowAI(14)" class="px-3 py-1.5 rounded text-[11px] font-semibold shadow-ai-range-btn" data-days="14" style="background:rgba(255,255,255,0.05);color:var(--text-dim);border:1px solid var(--border);">14D</button>
+                    <button onclick="loadShadowAI(30)" class="px-3 py-1.5 rounded text-[11px] font-semibold shadow-ai-range-btn" data-days="30" style="background:rgba(255,255,255,0.05);color:var(--text-dim);border:1px solid var(--border);">30D</button>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">AI Tools Detected</div>
+                    <div class="text-2xl font-bold stat-value" id="shadowAITools" style="color:var(--text);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Requests</div>
+                    <div class="text-2xl font-bold stat-value" id="shadowAIRequests" style="color:var(--text);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Cost</div>
+                    <div class="text-2xl font-bold stat-value" id="shadowAICost" style="color:var(--text);">$0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Risk Score</div>
+                    <div class="text-2xl font-bold stat-value" id="shadowAIRisk" style="color:var(--text);">0</div>
+                </div>
+            </div>
+
+            <!-- Tool Usage Table -->
+            <div class="chart-container">
+                <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">AI Tool Usage by Provider</h3>
+                <div class="overflow-x-auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Provider</th>
+                                <th>Models Used</th>
+                                <th style="text-align:right">Requests</th>
+                                <th style="text-align:right">Cost</th>
+                                <th>Last Seen</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shadowAITableBody">
+                            <tr><td colspan="5" class="text-center py-8 text-sm text-[var(--text-dim)]">No AI tool usage detected yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Risk Assessment -->
+            <div class="chart-container mt-4">
+                <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Risk Assessment</h3>
+                <div id="shadowAIRiskAssessment" class="text-sm" style="color:var(--text-dim);">
+                    <p>Analyzing usage patterns...</p>
                 </div>
             </div>
         </div>
@@ -1182,6 +1297,25 @@ export const dashboardHtml = `<!DOCTYPE html>
         }
     }
 
+    // Parse URL for billing plan redirect
+    const urlParams = new URLSearchParams(window.location.search);
+    window.selectedPlan = urlParams.get('plan') === 'starter' ? 'starter' : 'pro';
+    window.selectPlan = function(plan) {
+        window.selectedPlan = plan;
+        const cardStarter = document.getElementById('card-starter');
+        const cardPro = document.getElementById('card-pro');
+        if (cardStarter) cardStarter.style.borderColor = plan === 'starter' ? 'var(--accent)' : 'var(--border)';
+        if (cardPro) cardPro.style.borderColor = plan === 'pro' ? 'var(--accent)' : 'var(--border)';
+    };
+
+    if (urlParams.has('plan')) {
+        setTimeout(() => {
+            const tabEl = document.querySelector('.sidebar-link[onclick*="billing"]');
+            if (tabEl) tabEl.click();
+            if (window.selectPlan) window.selectPlan(window.selectedPlan);
+        }, 200);
+    }
+
     // Global state for team dropdown
     window.availableTeams = new Set();
     window.updateTeamDropdown = function() {
@@ -1223,7 +1357,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             });
             clearTimeout(timeout);
             if (!resp.ok) {
-                if (resp.status === 401) { window.location.href = '/login'; return null; }
+                if (resp.status === 401) { localStorage.removeItem('agentwatch_key'); window.location.href = '/login'; return null; }
                 return null;
             }
             return await resp.json();
@@ -1253,27 +1387,31 @@ export const dashboardHtml = `<!DOCTYPE html>
             animateCounter(sessionsEl, sessions, '', '', 0);
             animateCounter(errorsEl, errors, '', '%', 2);
 
-            // Sparklines and trend badges
+                        // Trend text (compare last 7 days vs previous 7 days)
             if (Array.isArray(trend) && trend.length > 1) {
                 var costData = trend.map(function(t) { return t.total_cost || t.cost || 0; });
                 var reqData = trend.map(function(t) { return t.request_count || t.requests || 0; });
-                document.getElementById('sparkCost').innerHTML = sparkline(costData, 'var(--green)');
-                document.getElementById('sparkRequests').innerHTML = sparkline(reqData, 'var(--accent)');
 
-                // Trend badges (compare last 7 days vs previous 7 days)
                 if (costData.length >= 14) {
                     var recentCost = costData.slice(-7).reduce(function(a, b) { return a + b; }, 0);
                     var prevCost = costData.slice(-14, -7).reduce(function(a, b) { return a + b; }, 0);
-                    var costChange = prevCost > 0 ? ((recentCost - prevCost) / prevCost * 100) : 0;
-                    var costColor = costChange > 10 ? 'var(--red)' : costChange < -5 ? 'var(--green)' : 'var(--text-muted)';
-                    document.getElementById('trendCost').innerHTML = '<span style="color:' + costColor + ';">' + (costChange >= 0 ? '+' : '') + costChange.toFixed(1) + '%</span> vs prior 7d';
+                    if (prevCost > 0) {
+                        var costChange = ((recentCost - prevCost) / prevCost * 100);
+                        var costColor = costChange > 10 ? 'var(--red)' : costChange < -5 ? 'var(--green)' : 'var(--text-muted)';
+                        var sign = costChange >= 0 ? '+' : '';
+                        document.getElementById('trendCost').innerHTML = '<span style="color:' + costColor + ';">' + sign + costChange.toFixed(1) + '%</span> vs prior 7d';
+                    }
                 }
+                
                 if (reqData.length >= 14) {
                     var recentReq = reqData.slice(-7).reduce(function(a, b) { return a + b; }, 0);
                     var prevReq = reqData.slice(-14, -7).reduce(function(a, b) { return a + b; }, 0);
-                    var reqChange = prevReq > 0 ? ((recentReq - prevReq) / prevReq * 100) : 0;
-                    var reqColor = reqChange > 10 ? 'var(--green)' : reqChange < -10 ? 'var(--red)' : 'var(--text-muted)';
-                    document.getElementById('trendRequests').innerHTML = '<span style="color:' + reqColor + ';">' + (reqChange >= 0 ? '+' : '') + reqChange.toFixed(1) + '%</span> vs prior 7d';
+                    if (prevReq > 0) {
+                        var reqChange = ((recentReq - prevReq) / prevReq * 100);
+                        var reqColor = reqChange > 10 ? 'var(--green)' : reqChange < -10 ? 'var(--red)' : 'var(--text-muted)';
+                        var sign = reqChange >= 0 ? '+' : '';
+                        document.getElementById('trendRequests').innerHTML = '<span style="color:' + reqColor + ';">' + sign + reqChange.toFixed(1) + '%</span> vs prior 7d';
+                    }
                 }
             }
         });
@@ -1290,7 +1428,7 @@ export const dashboardHtml = `<!DOCTYPE html>
         const tbody = document.getElementById('sessionsBody');
         if (!data.length) {
             const maskedKey = AUTH_KEY ? AUTH_KEY.slice(0, 12) + '...' + AUTH_KEY.slice(-4) : 'YOUR_KEY';
-            tbody.innerHTML = '<tr><td colspan="7" style="padding:40px 20px;text-align:center;">'
+            tbody.innerHTML = '<tr><td colspan="8" style="padding:40px 20px;text-align:center;">'
                 + '<div style="font-size:14px;font-weight:600;margin-bottom:8px;color:var(--text);">No requests yet</div>'
                 + '<div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;">Send your first request to see data here. It takes 2 minutes.</div>'
                 + '<div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:16px;text-align:left;font-family:monospace;font-size:11px;max-width:500px;margin:0 auto;line-height:1.8;">'
@@ -1303,15 +1441,22 @@ export const dashboardHtml = `<!DOCTYPE html>
                 + '</td></tr>';
             return;
         }
-        tbody.innerHTML = data.map(s => '<tr>'
+        tbody.innerHTML = data.map(s => {
+            let statusBadge = '<span class="badge badge-safe">Allowed</span>';
+            if (s.estimated_cost_usd > 2.0) statusBadge = '<span class="badge badge-warning">High Cost</span>';
+            if (s.error_count > 0 || String(s.team).includes('blocked')) statusBadge = '<span class="badge badge-blocked">Blocked</span>';
+            
+            return '<tr>'
             + '<td class="font-mono text-xs">' + esc((s.session_id || 'direct').slice(0, 16)) + '</td>'
             + '<td>' + esc(s.team || '-') + '</td>'
+            + '<td>' + statusBadge + '</td>'
             + '<td><span class="provider-badge provider-' + esc(s.provider) + '">' + esc(s.provider) + '</span></td>'
             + '<td class="font-mono text-xs">' + esc(s.model || '-') + '</td>'
             + '<td class="font-mono font-semibold" style="color:var(--green);">$' + (s.estimated_cost_usd || 0).toFixed(4) + '</td>'
             + '<td class="font-mono">' + (s.request_count || 0) + '</td>'
             + '<td class="font-mono">' + (s.total_tokens || 0).toLocaleString() + '</td>'
-            + '</tr>').join('');
+            + '</tr>'
+        }).join('');
     }
 
     function loadPolicies() {
@@ -1478,8 +1623,9 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     function loadProviders() {
-        tryApi('/dashboard/providers?days=30').then(data => {
+        return tryApi('/dashboard/providers?days=30').then(data => {
             const providers = Array.isArray(data) ? data : [];
+            window._providerData = providers;
             const tbody = document.getElementById('providersBody');
             if (!providers.length) {
                 tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8" style="color:var(--text-muted);">No provider data</td></tr>';
@@ -1498,8 +1644,9 @@ export const dashboardHtml = `<!DOCTYPE html>
     }
 
     function loadTeams() {
-        tryApi('/dashboard/teams?days=30').then(data => {
+        return tryApi('/dashboard/teams?days=30').then(data => {
             const teams = Array.isArray(data) ? data : [];
+            window._teamData = teams;
             teams.forEach(t => { if (t.team) window.availableTeams.add(t.team); });
             if (window.updateTeamDropdown) window.updateTeamDropdown();
             
@@ -1641,7 +1788,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             html += '</div>';
             document.getElementById('timelineContent').innerHTML = html;
         } catch (e) {
-            document.getElementById('timelineContent').innerHTML = '<p style="color:var(--red);">Error: ' + e.message + '</p>';
+            document.getElementById('timelineContent').innerHTML = '<p style="color:var(--red);">Error: ' + esc(e.message) + '</p>';
         }
     };
 
@@ -1914,7 +2061,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 + '<td><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-[var(--surface-2)]">' + esc(l.action) + '</span></td>'
                 + '<td class="text-xs font-mono">' + esc(l.actor || "system") + '</td>'
                 + '<td class="text-xs font-mono">' + esc(l.resource || "-") + '</td>'
-                + '<td class="text-xs" style="color:var(--text-muted);">' + (l.metadata ? JSON.stringify(l.metadata) : "") + '</td>'
+                + '<td class="text-xs" style="color:var(--text-muted);">' + (l.metadata ? esc(JSON.stringify(l.metadata)) : "") + '</td>'
                 + '</tr>').join('');
         });
     }
@@ -2017,11 +2164,10 @@ export const dashboardHtml = `<!DOCTYPE html>
 
             if (data.valid) {
                 dashboardAppliedPromo = data;
-                document.getElementById('dashboardPromoPrice').classList.remove('hidden');
-                document.getElementById('dashboardDiscountedPrice').classList.remove('hidden');
-                document.getElementById('dashboardNormalPrice').classList.add('hidden');
-                document.getElementById('dashboardDiscountedPrice').textContent = '$' + data.discountedPrice.toFixed(2);
-                document.getElementById('dashboardPromoPrice').textContent = '$99';
+                const activePriceEl = window.selectedPlan === 'starter' ? document.getElementById('dashboardStarterPrice') : document.getElementById('dashboardProPrice');
+                if (activePriceEl) {
+                    activePriceEl.innerHTML = '<span class="line-through text-xs mr-2 text-[var(--text-muted)]">$' + (window.selectedPlan === 'starter' ? '39' : '99') + '</span><span class="text-[var(--green)]">$' + data.discountedPrice.toFixed(2) + '</span><span class="text-xs font-normal">/mo</span>';
+                }
                 errorEl.classList.add('hidden');
             } else {
                 const errorMsg = typeof data.error === 'object' ? (data.error.message || 'Invalid promo code') : (data.error || 'Invalid promo code');
@@ -2287,7 +2433,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                     container.innerHTML = data.payments.map(function(p) {
                         return '<div class="flex justify-between items-center py-2 border-b border-[var(--border)]">'
                             + '<div>'
-                            + '<p class="text-[13px] text-[var(--text)]">' + (p.promo_code || 'Payment') + '</p>'
+                            + '<p class="text-[13px] text-[var(--text)]">' + esc(p.promo_code || 'Payment') + '</p>'
                             + '<p class="text-[11px] text-[var(--text-muted)]">' + new Date(p.created_at).toLocaleDateString() + '</p>'
                             + '</div>'
                             + '<span class="text-[13px] font-mono text-[var(--accent)]">$' + (p.discount_amount || 0) + '</span>'
@@ -2298,12 +2444,171 @@ export const dashboardHtml = `<!DOCTYPE html>
         } catch (e) { /* ignore */ }
     }
 
+                let overviewCharts = {};
+    function renderOverviewCharts() {
+        // Provider Distribution Donut Chart
+        const ctxModel = document.getElementById('chartModelDistribution');
+        if (ctxModel) {
+            const ctx = ctxModel.getContext('2d');
+            const grad1 = ctx.createLinearGradient(0, 0, 0, 300); grad1.addColorStop(0, '#58A6FF'); grad1.addColorStop(1, 'rgba(88,166,255,0.4)');
+            const grad2 = ctx.createLinearGradient(0, 0, 0, 300); grad2.addColorStop(0, '#BC8CFF'); grad2.addColorStop(1, 'rgba(188,140,255,0.4)');
+            const grad3 = ctx.createLinearGradient(0, 0, 0, 300); grad3.addColorStop(0, '#39D2C0'); grad3.addColorStop(1, 'rgba(57,210,192,0.4)');
+            const grad4 = ctx.createLinearGradient(0, 0, 0, 300); grad4.addColorStop(0, '#D29922'); grad4.addColorStop(1, 'rgba(210,153,34,0.4)');
+            const grad5 = ctx.createLinearGradient(0, 0, 0, 300); grad5.addColorStop(0, '#F85149'); grad5.addColorStop(1, 'rgba(248,81,73,0.4)');
+
+            const shadowPlugin = {
+                id: 'shadowPlugin',
+                beforeDraw: (chart) => {
+                    const ctx = chart.ctx;
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                    ctx.shadowBlur = 15;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 10;
+                },
+                afterDraw: (chart) => {
+                    chart.ctx.restore();
+                }
+            };
+
+            const pData = (window._providerData || []).filter(p => p.request_count > 0);
+            const labels = pData.map(p => p.provider || 'unknown');
+            const data = pData.map(p => p.request_count || 0);
+
+            if (data.length === 0) {
+                labels.push('No Data');
+                data.push(1);
+            }
+
+            const colors = [grad1, grad2, grad3, grad4, grad5];
+            const bgColors = data.map((_, i) => colors[i % colors.length]);
+
+            if (overviewCharts.model) {
+                overviewCharts.model.data.labels = labels;
+                overviewCharts.model.data.datasets[0].data = data;
+                overviewCharts.model.data.datasets[0].backgroundColor = bgColors;
+                overviewCharts.model.update();
+            } else {
+                overviewCharts.model = new Chart(ctxModel, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: data,
+                            backgroundColor: bgColors,
+                            borderColor: '#0d1117',
+                            borderWidth: 3,
+                            hoverOffset: 6
+                        }]
+                    },
+                    plugins: [shadowPlugin],
+                    options: {
+                        layout: { padding: 20 },
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '78%',
+                        plugins: {
+                            legend: { position: 'right', labels: { color: '#8B949E', font: { family: 'JetBrains Mono', size: 11 }, padding: 20, usePointStyle: true, pointStyle: 'circle' } },
+                            tooltip: {
+                                backgroundColor: 'rgba(22, 27, 34, 0.85)',
+                                titleColor: '#fff',
+                                bodyColor: '#c9d1d9',
+                                borderColor: 'rgba(255, 255, 255, 0.1)',
+                                borderWidth: 1,
+                                padding: 12,
+                                cornerRadius: 8,
+                                boxPadding: 6,
+                                usePointStyle: true,
+                                bodyFont: { family: 'JetBrains Mono', size: 12 }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        
+        // Spend by Team Bar Chart
+        const ctxTeam = document.getElementById('chartSpendByTeam');
+        if (ctxTeam) {
+            const ctx = ctxTeam.getContext('2d');
+            const barGrad1 = ctx.createLinearGradient(0, 0, 0, 300); barGrad1.addColorStop(0, '#58A6FF'); barGrad1.addColorStop(1, 'rgba(88,166,255,0.2)');
+            const barGrad2 = ctx.createLinearGradient(0, 0, 0, 300); barGrad2.addColorStop(0, '#BC8CFF'); barGrad2.addColorStop(1, 'rgba(188,140,255,0.2)');
+            const barGrad3 = ctx.createLinearGradient(0, 0, 0, 300); barGrad3.addColorStop(0, '#39D2C0'); barGrad3.addColorStop(1, 'rgba(57,210,192,0.2)');
+            const colors = [barGrad1, barGrad2, barGrad3];
+
+            const tData = (window._teamData || []).filter(t => t.estimated_cost_usd > 0);
+            const labels = tData.map(t => t.team || 'unknown');
+            const data = tData.map(t => t.estimated_cost_usd || 0);
+
+            if (data.length === 0) {
+                labels.push('No Data');
+                data.push(0);
+            }
+            
+            const bgColors = data.map((_, i) => colors[i % colors.length]);
+
+            if (overviewCharts.team) {
+                overviewCharts.team.data.labels = labels;
+                overviewCharts.team.data.datasets = [{
+                    label: 'Spend',
+                    data: data,
+                    backgroundColor: bgColors,
+                    borderRadius: 6,
+                    barThickness: 32,
+                    borderSkipped: false
+                }];
+                overviewCharts.team.update();
+            } else {
+                overviewCharts.team = new Chart(ctxTeam, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            { label: 'Spend', data: data, backgroundColor: bgColors, borderRadius: 6, barThickness: 32, borderSkipped: false }
+                        ]
+                    },
+                    options: {
+                        layout: { padding: 20 },
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#8B949E', font: { family: 'JetBrains Mono', size: 10 } } },
+                            y: { border: { dash: [4, 4], display: false }, grid: { color: 'rgba(255,255,255,0.04)', tickLength: 0 }, ticks: { color: '#8B949E', font: { family: 'JetBrains Mono', size: 10 }, callback: function(value) { return '$' + value; }, padding: 10 } }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(22, 27, 34, 0.85)',
+                                titleColor: '#fff',
+                                bodyColor: '#c9d1d9',
+                                borderColor: 'rgba(255, 255, 255, 0.1)',
+                                borderWidth: 1,
+                                padding: 12,
+                                cornerRadius: 8,
+                                boxPadding: 6,
+                                usePointStyle: true,
+                                titleFont: { family: 'Inter', size: 13, weight: 'bold' },
+                                bodyFont: { family: 'JetBrains Mono', size: 12 },
+                                callbacks: {
+                                    label: function(context) {
+                                        return ' $' + context.raw.toFixed(4);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    }
+
     async function refreshAll() {
         if (!AUTH_KEY) return;
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
         try {
             await loadPlan();
-            await Promise.allSettled([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadAgentBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(14), loadEnterprise(), loadPaymentHistory()]);
+            await Promise.allSettled([loadSummary(), loadSessions(), loadPolicies(), loadAnomalies(), loadTrend(), loadProviders(), loadTeams(), loadBudgets(), loadAgentBudgets(), loadExplicitTeams(), loadKeys(), loadAuditLogs(), loadSettings(), loadAdvancedAnalytics(14), loadEnterprise(), loadPaymentHistory(), loadShadowAI(30)]);
+            renderOverviewCharts();
             document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
             refreshCountdown = 30; // Reset countdown after refresh
         } catch (e) {
@@ -2323,7 +2628,7 @@ export const dashboardHtml = `<!DOCTYPE html>
             });
         }
 
-        const amountUsd = 99; // Hardcoded for Pro Plan
+        const amountUsd = window.selectedPlan === 'starter' ? 39 : 99;
         
         const statusEl = document.getElementById('paymentStatus');
         statusEl.textContent = 'Initializing payment...';
@@ -2331,13 +2636,13 @@ export const dashboardHtml = `<!DOCTYPE html>
         
         // Use USD (cents) — discount applied by backend if promo code provided
         const amountCents = amountUsd * 100;
-        let description = 'Pro Subscription ($99/mo)';
+        let description = (window.selectedPlan === 'starter' ? 'Starter' : 'Pro') + ' Subscription ($' + amountUsd + '/mo)';
         if (dashboardAppliedPromo) {
-            description = 'Pro Subscription - 50% OFF first month ($49.50/mo)';
+            description = (window.selectedPlan === 'starter' ? 'Starter' : 'Pro') + ' Subscription - 50% OFF first month ($' + dashboardAppliedPromo.discountedPrice + '/mo)';
         }
 
         try {
-            const body = { amount: amountCents, currency: 'USD' };
+            const body = { amount: amountCents, currency: 'USD', target_plan: window.selectedPlan || 'pro' };
             if (dashboardAppliedPromo) body.promo_code = dashboardAppliedPromo.code || 'PH50';
 
             const resp = await fetch('/v1/payments/create-order', {
@@ -2427,7 +2732,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                     if (govModeEl) govModeEl.checked = true;
                 }
             }
-        });
+        }).catch(function(e) { console.error('loadSettings error', e); });
     }
 
     async function saveSettings(type, btn) {
@@ -2672,6 +2977,10 @@ export const dashboardHtml = `<!DOCTYPE html>
                 }, {responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(255,255,255,0.04)'}},x:{grid:{display:false}}}});
                 return;
             }
+
+            if (!data.traffic || data.traffic.length === 0) {
+                return;
+            }
             
             paywall.classList.add('hidden');
 
@@ -2687,6 +2996,35 @@ export const dashboardHtml = `<!DOCTYPE html>
             var totalCost = data.costByModel ? data.costByModel.reduce(function(a, d) { return a + d.cost; }, 0) : 0;
             var costPerSession = sessions > 0 ? totalCost / sessions : 0;
             animateCounter(document.getElementById('costPerSession'), costPerSession, '$', '', 4);
+
+            // Peak hourly volume
+            var peakHour = 0;
+            if (data.traffic && data.traffic.length > 0) {
+                for (var h = 0; h < data.traffic.length; h++) {
+                    if (data.traffic[h].requests > peakHour) peakHour = data.traffic[h].requests;
+                }
+            }
+            animateCounter(document.getElementById('peakHourly'), peakHour, '', '', 0);
+
+            // Dependency Map Table
+            var depMap = data.dependencyMap || [];
+            var depTbody = document.getElementById('dependencyMapTableBody');
+            if (depTbody) {
+                if (depMap.length === 0) {
+                    depTbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-sm text-[var(--text-dim)]">No dependency data available for this period.</td></tr>';
+                } else {
+                    depTbody.innerHTML = depMap.map(function(d) {
+                        var pClass = 'provider-' + (d.provider || '').toLowerCase();
+                        return '<tr>' +
+                            '<td><div class="font-semibold" style="color:var(--text)">' + esc(d.team || 'unattributed') + '</div></td>' +
+                            '<td><span class="provider-badge ' + pClass + '">' + esc(d.provider) + '</span></td>' +
+                            '<td><div class="font-mono text-[11px]" style="color:var(--text-dim)">' + esc(d.model) + '</div></td>' +
+                            '<td style="text-align:right"><div class="font-mono">' + (d.request_count || 0).toLocaleString() + '</div></td>' +
+                            '<td style="text-align:right"><div class="font-mono font-semibold" style="color:var(--text)">$' + (d.cost || 0).toFixed(4) + '</div></td>' +
+                        '</tr>';
+                    }).join('');
+                }
+            }
 
             // Refined Color System — 5 core colors, no gimmick
             var palette = {
@@ -2720,28 +3058,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 costByTeam: { bars: [palette.primary, palette.secondary, palette.muted, palette.muted] }
             };
 
-            function rgba(color, alpha) {
-                return 'rgba(' + color.r + ',' + color.g + ',' + color.b + ',' + alpha + ')';
-            }
 
-            function createGradient(ctx, area, colorTop, colorBottom) {
-                var gradient = ctx.createLinearGradient(0, area.top, 0, area.bottom);
-                gradient.addColorStop(0, rgba(colorTop, 0.35));
-                gradient.addColorStop(0.3, rgba(colorTop, 0.2));
-                gradient.addColorStop(0.7, rgba(colorBottom, 0.08));
-                gradient.addColorStop(1, rgba(colorBottom, 0.01));
-                return gradient;
-            }
-
-            // Color assignments per chart
-            var chartColors = {
-                traffic: { line: palette.sapphire, fill: palette.deepTeal },
-                costByModel: { bars: [palette.amethyst, palette.roseQuartz, palette.sapphire, palette.jade, palette.amber] },
-                latency: { bars: [palette.vividOrange, palette.amber, palette.mintFresh, palette.deepTeal, palette.electricIndigo] },
-                tokens: { prompt: palette.sapphire, completion: palette.amethyst },
-                governance: { allowed: palette.jade, warned: palette.warmGold, blocked: palette.coral },
-                costByTeam: { bars: [palette.sapphire, palette.amethyst, palette.roseQuartz, palette.deepTeal] }
-            };
 
             // Daily Request Traffic — refined gradient
             initOrUpdateChart('chartTraffic', 'line', {
@@ -3117,7 +3434,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
             // Cost by Team — refined gradient bars
             initOrUpdateChart('chartCostByTeam', 'bar', {
-                labels: ['Default'],
+                labels: data.costByTeam.map(function(d) { return d.team; }),
                 datasets: [{
                     label: 'Cost ($)',
                     data: [totalCost],
@@ -3191,6 +3508,81 @@ export const dashboardHtml = `<!DOCTYPE html>
                     easing: 'easeOutQuart' 
                 } 
             });
+        });
+    }
+
+    function loadShadowAI(days) {
+        days = days || 30;
+
+        // Update button styles
+        document.querySelectorAll('.shadow-ai-range-btn').forEach(function(btn) {
+            var btnDays = parseInt(btn.getAttribute('data-days'));
+            if (btnDays === days) {
+                btn.style.background = 'var(--accent)';
+                btn.style.color = '#080A12';
+                btn.style.border = 'none';
+            } else {
+                btn.style.background = 'rgba(255,255,255,0.05)';
+                btn.style.color = 'var(--text-dim)';
+                btn.style.border = '1px solid var(--border)';
+            }
+        });
+
+        tryApi('/dashboard/shadow-ai?days=' + days).then(function(data) {
+            var paywall = document.getElementById('shadowAIPaywall');
+            if (!data || data.error) {
+                paywall.classList.remove('hidden');
+                return;
+            }
+            paywall.classList.add('hidden');
+
+            var summary = data.summary || {};
+            var tools = data.tools || [];
+
+            // Update summary cards
+            document.getElementById('shadowAITools').textContent = summary.uniqueProviders || 0;
+            document.getElementById('shadowAIRequests').textContent = (summary.totalRequests || 0).toLocaleString();
+            document.getElementById('shadowAICost').textContent = '$' + (summary.totalCost || 0).toFixed(2);
+
+            var riskEl = document.getElementById('shadowAIRisk');
+            var riskScore = summary.riskScore || 0;
+            riskEl.textContent = riskScore + '/100';
+            if (riskScore >= 70) {
+                riskEl.style.color = 'var(--red)';
+            } else if (riskScore >= 40) {
+                riskEl.style.color = 'var(--amber)';
+            } else {
+                riskEl.style.color = 'var(--green)';
+            }
+
+            // Update tool usage table
+            var tbody = document.getElementById('shadowAITableBody');
+            if (tools.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-sm text-[var(--text-dim)]">No AI tool usage detected yet.</td></tr>';
+            } else {
+                tbody.innerHTML = tools.map(function(t) {
+                    var lastSeen = t.lastSeen ? new Date(t.lastSeen).toLocaleDateString() : 'Never';
+                    return '<tr>' +
+                        '<td><span class="font-semibold" style="color:var(--text)">' + esc(t.provider) + '</span></td>' +
+                        '<td><span class="text-[11px] font-mono" style="color:var(--text-dim)">' + t.models.map(esc).join(', ') + '</span></td>' +
+                        '<td style="text-align:right"><span class="font-mono">' + t.requests.toLocaleString() + '</span></td>' +
+                        '<td style="text-align:right"><span class="font-mono font-semibold" style="color:var(--text)">$' + t.cost.toFixed(4) + '</span></td>' +
+                        '<td><span class="text-[11px]" style="color:var(--text-dim)">' + lastSeen + '</span></td>' +
+                    '</tr>';
+                }).join('');
+            }
+
+            // Risk assessment
+            var riskEl2 = document.getElementById('shadowAIRiskAssessment');
+            var riskText = '';
+            if (riskScore >= 70) {
+                riskText = '<p style="color:var(--red);font-weight:600;">High Risk: Multiple AI tools detected with significant usage. Review tool usage policies and consider restricting unapproved tools.</p>';
+            } else if (riskScore >= 40) {
+                riskText = '<p style="color:var(--amber);font-weight:600;">Medium Risk: Some AI tools detected. Monitor usage patterns and ensure compliance with organizational policies.</p>';
+            } else {
+                riskText = '<p style="color:var(--green);font-weight:600;">Low Risk: Minimal AI tool usage detected. Current usage appears within normal parameters.</p>';
+            }
+            riskEl2.innerHTML = riskText;
         });
     }
 

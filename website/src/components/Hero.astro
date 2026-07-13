@@ -28,10 +28,12 @@ const starsLarge = generateStars(10);
     </div>
 
     <!-- Hero spotlight glow -->
-    <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(88,166,255,0.12) 0%, transparent 60%);"></div>
+    <div class="absolute inset-0 pointer-events-none" style="background:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(var(--blue-rgb),0.12) 0%, transparent 60%);"></div>
+
+
 
     <!-- Cost Line Visualization (scroll-driven) -->
-    <div class="absolute inset-0 pointer-events-none z-0" data-cost-line-wrapper style="opacity:0.2;">
+    <div class="absolute inset-0 pointer-events-none z-0 hidden md:block" data-cost-line-wrapper style="opacity:0;">
         <svg viewBox="0 0 1200 400" class="w-full h-full" preserveAspectRatio="none">
             <defs>
                 <linearGradient id="costGradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -48,35 +50,34 @@ const starsLarge = generateStars(10);
     </div>
 
     <!-- Cost Counter (bottom-right of hero) -->
-    <div class="absolute bottom-32 right-8 md:right-16 text-right z-20" data-cost-counter style="opacity:0;">
+    <div class="absolute bottom-24 md:bottom-32 right-4 lg:right-8 2xl:right-16 text-right z-20 hidden md:block scale-75 xl:scale-90 2xl:scale-100 origin-bottom-right transition-transform" data-cost-counter style="opacity:0;">
         <div class="font-mono text-[10px] uppercase tracking-[0.2em] mb-1" style="color:var(--text-muted);">Agent Spend</div>
         <div class="font-mono text-2xl md:text-4xl font-bold tabular-nums" style="color:#3FB950;" data-cost-value>$0.00</div>
     </div>
 
     <!-- "Blocked." flash -->
     <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-30" data-blocked-flash style="opacity:0;">
-        <div class="text-5xl md:text-8xl font-black tracking-tight" style="color:#EF4444;text-shadow:0 0 80px rgba(239,68,68,0.5), 0 0 160px rgba(239,68,68,0.2);">Blocked.</div>
+        <div class="text-5xl md:text-8xl font-black tracking-tight" style="color:var(--red);text-shadow:0 0 80px rgba(var(--red-rgb),0.5), 0 0 160px rgba(var(--red-rgb),0.2);">Blocked.</div>
     </div>
 
-    <div class="max-w-6xl mx-auto w-full">
+    <div class="max-w-6xl mx-auto w-full relative z-40">
         <!-- Live badge & Marketing badge -->
         <div class="inline-flex flex-wrap items-center justify-center gap-3 mb-8 w-full">
-            <div class="section-label hero-badge" style="color:var(--green);padding:6px 14px;border-color:rgba(63,185,80,0.2);background:rgba(63,185,80,0.06);">
+            <div class="section-label hero-badge" style="color:var(--green);padding:6px 14px;border-color:rgba(var(--green-rgb),0.2);background:rgba(var(--green-rgb),0.06);">
                 <span class="dot" style="background:var(--green);"></span>
                 Control Plane Live
             </div>
-            <a href="https://github.com/AgentWatch-dev/AgentWatch" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide transition-opacity hover:opacity-80" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:var(--text-dim);">
+            <a href="https://github.com/AgentWatch-dev/AgentWatch" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wide transition-opacity hover:opacity-80" style="background:var(--glass-bg-05);border:1px solid var(--glass-border-10);color:var(--text-dim);">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
                 Open Source on GitHub
             </a>
         </div>
 
-        <!-- Main headline — centered -->
-        <div class="text-center mb-10">
-            <h1 data-hero-text class="hero-headline mb-8 text-white">
-                <span class="inline-block"><span class="hero-gradient-text">Stop runaway AI agents</span></span>
-                <br>
-                <span class="inline-block"><em class="hero-emphasize">before</em> <span class="hero-gradient-text">they burn your budget.</span></span>
+        <!-- Main headline — centered, kinetic typography -->
+        <div class="text-center mb-10 max-w-[90vw] mx-auto">
+            <h1 data-hero-text class="hero-headline mb-8 max-w-5xl mx-auto" style="opacity: 1 !important;">
+                <span class="hero-line-block"><span class="hero-word-anim" style="--word-delay:0s">Stop</span> <span class="hero-word-anim" style="--word-delay:0.08s">runaway</span> <span class="hero-word-anim"><span class="hero-gradient-text">AI</span></span> <span class="hero-word-anim"><span class="hero-gradient-text">agents</span></span></span>
+                <span class="hero-line-block"><em class="hero-emphasize hero-word-anim" style="--word-delay:0.36s">before</em> <span class="hero-word-anim" style="--word-delay:0.44s">they</span> <span class="hero-word-anim" style="--word-delay:0.52s">burn</span> <span class="hero-word-anim"><span class="hero-gradient-text">your</span></span> <span class="hero-word-anim"><span class="hero-gradient-text">budget.</span></span></span>
             </h1>
 
             <p data-hero-sub class="hero-sub mb-10 max-w-xl mx-auto">
@@ -126,11 +127,11 @@ const starsLarge = generateStars(10);
 <!-- Terminal and Dashboard Section (below the fold) -->
 <section class="relative z-10 pb-20 md:pb-32 px-5 md:px-6 pt-10">
     <div class="max-w-6xl mx-auto w-full">
-        <!-- Two-column: Code Terminal + Dashboard Mockup -->
-        <div class="grid lg:grid-cols-2 gap-6 items-start max-w-5xl mx-auto">
+        <!-- Single-column: Code Terminal -->
+        <div class="max-w-4xl mx-auto">
             <!-- Code Terminal -->
-            <div class="relative">
-                <div class="terminal-block relative glass rounded-2xl border border-white/5 bg-slate-900/40 backdrop-blur-xl shadow-2xl overflow-hidden group">
+            <div class="relative w-full">
+                <div class="terminal-block relative rounded-2xl border overflow-hidden group" style="background:#0a0a0a; border-color:rgba(255,255,255,0.08); box-shadow: 0 40px 100px -20px rgba(0,0,0,0.8), 0 0 40px rgba(0,0,0,0.4);">
                     <div class="terminal-header flex items-center gap-1.5 pr-2">
                         <div class="flex items-center gap-1.5 shrink-0">
                             <div class="terminal-dot" style="background:#FF5F57;"></div>
@@ -144,8 +145,13 @@ const starsLarge = generateStars(10);
                         </div>
                     </div>
 
-                    <div class="terminal-body" id="code-py-byok" set:html={`
-<pre style="margin:0;font-size:12px;line-height:1.7;"><span class="cmt"># Zero dependencies. Just change your base URL and combine your keys.</span>
+                    <!-- Typing animation terminal (shown on initial load) -->
+                    <div class="terminal-body" id="terminal-typing" set:html={`
+<pre style="margin:0;font-size:14px;line-height:1.8;padding:8px;"><div class="typing-line" data-delay="0"><span class="cmt"># Zero dependencies. Just change your base URL.</span></div><div class="typing-line" data-delay="200"><span class="kw">from</span> openai <span class="kw">import</span> <span class="fn">OpenAI</span></div><div class="typing-line" data-delay="400"> </div><div class="typing-line" data-delay="500">client = <span class="fn">OpenAI</span>(</div><div class="typing-line" data-delay="600">    <span class="op">base_url</span>=<span class="str">"https://api.agent-watch.dev/v1/proxy/openai"</span>,</div><div class="typing-line" data-delay="700">    <span class="op">api_key</span>=<span class="str">"aw_live_...:sk-proj-..."</span></div><div class="typing-line" data-delay="800">)</div><div class="typing-line" data-delay="900"> </div><div class="typing-line" data-delay="1000"><span class="cmt"># Budget enforced at the edge</span></div><div class="typing-line" data-delay="1100">response = client.chat.completions.<span class="fn">create</span>(</div><div class="typing-line" data-delay="1200">    model=<span class="str">"gpt-5"</span>,</div><div class="typing-line" data-delay="1300">    messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]</div><div class="typing-line" data-delay="1400">)</div><div class="typing-line typing-result" data-delay="1800" style="opacity:0;"><span class="cmt" style="color:var(--red);"># 402 Blocked: Budget exceeded ($2.01 / $2.00)</span></div></pre>`} />
+
+                    <!-- Static code blocks (hidden, for language switching) -->
+                    <div class="terminal-body hidden" id="code-py-byok" set:html={`
+<pre style="margin:0;font-size:14px;line-height:1.8;padding:8px;"><span class="cmt"># Zero dependencies. Just change your base URL and combine your keys.</span>
 <span class="kw">from</span> openai <span class="kw">import</span> <span class="fn">OpenAI</span>
 
 client = <span class="fn">OpenAI</span>(
@@ -159,7 +165,7 @@ response = client.chat.completions.<span class="fn">create</span>(
     messages=[{<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"..."</span>}]
 )</pre>`} />
                     <div class="terminal-body hidden" id="code-ts-byok" set:html={`
-<pre style="margin:0;font-size:12px;line-height:1.7;"><span class="cmt">// Zero dependencies. Just change your base URL and combine your keys.</span>
+<pre style="margin:0;font-size:14px;line-height:1.8;padding:8px;"><span class="cmt">// Zero dependencies. Just change your base URL and combine your keys.</span>
 <span class="kw">import</span> <span class="fn">OpenAI</span> <span class="kw">from</span> <span class="str">'openai'</span>;
 
 <span class="kw">const</span> client = <span class="kw">new</span> <span class="fn">OpenAI</span>({
@@ -173,7 +179,7 @@ response = client.chat.completions.<span class="fn">create</span>(
     messages: [{ role: <span class="str">"user"</span>, content: <span class="str">"..."</span> }]
 });</pre>`} />
                     <div class="terminal-body hidden" id="code-curl-byok" set:html={`
-<pre style="margin:0;font-size:12px;line-height:1.7;"><span class="cmt"># Zero dependencies. Just combine your keys and hit the proxy.</span>
+<pre style="margin:0;font-size:14px;line-height:1.8;padding:8px;"><span class="cmt"># Zero dependencies. Just combine your keys and hit the proxy.</span>
 curl <span class="op">-X</span> POST https://api.agent-watch.dev/v1/proxy/openai/chat/completions \
   <span class="op">-H</span> <span class="str">"Authorization: Bearer aw_live_...:sk-proj-..."</span> \
   <span class="op">-H</span> <span class="str">"Content-Type: application/json"</span> \
@@ -183,11 +189,6 @@ curl <span class="op">-X</span> POST https://api.agent-watch.dev/v1/proxy/openai
   }'</span></pre>`} />
                 </div>
             </div>
-
-            <!-- Dashboard Mockup -->
-            <div class="relative hidden lg:block">
-                <DashboardMockup />
-            </div>
         </div>
     </div>
 </section>
@@ -195,11 +196,26 @@ curl <span class="op">-X</span> POST https://api.agent-watch.dev/v1/proxy/openai
 <style>
     .hero-headline {
         font-family: 'Inter', sans-serif;
-        font-size: clamp(3rem, 7vw, 5.5rem);
+        font-size: clamp(2.5rem, 6vw, 5.5rem);
         font-weight: 700;
-        line-height: 1.1;
-        letter-spacing: -0.05em;
+        line-height: 1.15;
+        letter-spacing: -0.04em;
         color: #ffffff;
+    }
+    .hero-line-block {
+        display: block;
+    }
+    .hero-word-anim {
+        display: inline-block;
+        opacity: 0;
+        animation: heroWordFadeIn 0.6s ease forwards;
+        animation-delay: var(--word-delay, 0s);
+        color: #ffffff !important;
+        text-shadow: 0 0 30px rgba(255,255,255,0.3);
+    }
+    @keyframes heroWordFadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
     }
     .hero-gradient-text {
         background: linear-gradient(270deg, #58A6FF, #BC8CFF, #FF7EB3, #BC8CFF, #58A6FF);
@@ -242,7 +258,7 @@ curl <span class="op">-X</span> POST https://api.agent-watch.dev/v1/proxy/openai
         color: var(--text);
     }
     .hero-trusted-dot {
-        color: rgba(255,255,255,0.15);
+        color: var(--glass-border-15);
     }
     .lang-btn {
         font-size: 10px;
@@ -253,7 +269,54 @@ curl <span class="op">-X</span> POST https://api.agent-watch.dev/v1/proxy/openai
         transition: all 0.15s;
     }
     .lang-btn:hover { color: var(--text); }
-    .lang-btn-active { background: rgba(255,255,255,0.1); color: var(--text); }
+    .lang-btn-active { background: var(--glass-border-10); color: var(--text); }
+    /* Typing animation terminal */
+    .hero-line-block {
+        transition: opacity 0.5s;
+    }
+    
+    @keyframes heroFloat1 {
+        0%, 100% { transform: translateY(0px) rotate(-1deg); }
+        50% { transform: translateY(-12px) rotate(1deg); }
+    }
+    
+    @keyframes heroFloat2 {
+        0%, 100% { transform: translateY(0px) rotate(1deg); }
+        50% { transform: translateY(15px) rotate(-1deg); }
+    }
+    
+    @media (prefers-reduced-motion: reduce) {
+        .perspective-container > div[style*="animation"] {
+            animation: none !important;
+        }
+    }
+    .typing-line {
+        opacity: 0;
+        transform: translateX(-4px);
+        transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .typing-line.visible {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    .typing-result.visible {
+        opacity: 1 !important;
+        animation: blockFlash 0.5s ease;
+    }
+    @keyframes blockFlash {
+        0%, 100% { background: transparent; }
+        50% { background: rgba(var(--red-rgb),0.1); }
+    }
+
+    /* Budget gauge entrance */
+    [data-budget-gauge] {
+        animation: gaugeEntrance 1s cubic-bezier(0.16,1,0.3,1) 0.5s forwards;
+    }
+    @keyframes gaugeEntrance {
+        from { opacity: 0; transform: scale(0.8); }
+        to { opacity: 1; transform: scale(1); }
+    }
+
     @media (max-width: 640px) {
         .terminal-body pre {
             font-size: 11px;
@@ -272,18 +335,12 @@ curl <span class="op">-X</span> POST https://api.agent-watch.dev/v1/proxy/openai
         }
     }
     
-    @keyframes animStar {
-        from {
-            transform: translateY(0);
-        }
-        to {
-            transform: translateY(-100vh);
-        }
-    }
+
 </style>
 
 <script is:inline>
 let currentLang = 'py';
+let typingStarted = false;
 
 function updateView() {
     document.getElementById('btn-py').className = currentLang === 'py' ? 'lang-btn lang-btn-active' : 'lang-btn';
@@ -292,12 +349,51 @@ function updateView() {
     document.getElementById('code-py-byok').className = currentLang === 'py' ? 'terminal-body' : 'terminal-body hidden';
     document.getElementById('code-ts-byok').className = currentLang === 'ts' ? 'terminal-body' : 'terminal-body hidden';
     document.getElementById('code-curl-byok').className = currentLang === 'curl' ? 'terminal-body' : 'terminal-body hidden';
+    // Show typing terminal only for default Python view
+    const typingTerminal = document.getElementById('terminal-typing');
+    if (typingTerminal) {
+        typingTerminal.className = currentLang === 'py' && !typingStarted ? 'terminal-body' : 'terminal-body hidden';
+    }
 }
 
-window.toggleLang = (lang) => {
+function toggleLang(lang) {
     currentLang = lang;
     updateView();
-};
+}
+
+// Typing animation for terminal
+function startTypingAnimation() {
+    if (typingStarted) return;
+    typingStarted = true;
+    const lines = document.querySelectorAll('#terminal-typing .typing-line');
+    lines.forEach((line, i) => {
+        const delay = parseInt(line.dataset.delay) || i * 150;
+        setTimeout(() => {
+            line.classList.add('visible');
+        }, delay);
+    });
+}
+
+
+
+// Initialize on page load
+document.addEventListener('astro:page-load', () => {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        startTypingAnimation();
+    }
+});
+
+if (document.readyState === 'complete') {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        startTypingAnimation();
+    }
+} else {
+    window.addEventListener('load', () => {
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            startTypingAnimation();
+        }
+    });
+}
 </script>
 
 <script>
@@ -335,7 +431,7 @@ window.toggleLang = (lang) => {
             });
 
             // Show cost line wrapper
-            costTl.to(costLineWrapper, { opacity: 0.35, duration: 0.1 }, 0);
+            costTl.to(costLineWrapper, { opacity: 0.55, duration: 0.1 }, 0);
 
             // Draw the cost line as user scrolls
             costTl.to(costLine, {
@@ -365,12 +461,7 @@ window.toggleLang = (lang) => {
             // Show counter
             costTl.to(counter, { opacity: 1, duration: 0.05 }, 0);
 
-            // Background tints red as cost climbs
-            costTl.fromTo(heroSection, 
-                { background: 'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(88,166,255,0.12) 0%, transparent 60%)' },
-                { background: 'radial-gradient(ellipse 80% 50% at 50% 30%, rgba(239,68,68,0.1) 0%, transparent 60%)', duration: 0.7 },
-                0.1
-            );
+
 
             // "Blocked." flash at 85%
             costTl.to(blockedFlash, {
@@ -387,15 +478,18 @@ window.toggleLang = (lang) => {
 
             // Background snaps back to calm blue
             costTl.to(heroSection, {
-                background: 'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(88,166,255,0.12) 0%, transparent 60%)',
+                background: 'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(var(--blue-rgb),0.12) 0%, transparent 60%)',
                 duration: 0.05,
             }, 0.88);
 
             // Hide blocked flash
             costTl.to(blockedFlash, { opacity: 0, duration: 0.1 }, 0.92);
 
-            // Hero content fades/zooms out as user scrolls
-            costTl.to('[data-hero-text]', { scale: 0.92, opacity: 0.2, y: -60, ease: 'none', duration: 1 }, 0);
+            // Add perspective to hero section for true 3D effects
+            gsap.set(heroSection, { perspective: 1000 });
+
+            // True 3D scroll effect (tilts back and fades out as user scrolls)
+            costTl.to('[data-hero-text]', { scale: 0.9, rotateX: 25, opacity: 0, y: -80, transformOrigin: 'center center', ease: 'power1.inOut', duration: 1 }, 0);
             costTl.to('[data-hero-sub]', { opacity: 0, y: -40, ease: 'none', duration: 0.8 }, 0.05);
             costTl.to('[data-hero-cta]', { opacity: 0, y: -30, ease: 'none', duration: 0.7 }, 0.1);
             costTl.to('[data-hero-trust]', { opacity: 0, ease: 'none', duration: 0.5 }, 0.1);

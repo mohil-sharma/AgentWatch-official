@@ -12,7 +12,7 @@ import { generateReportHtml, generateSoc2Export, type ComplianceReport, type Soc
 import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, type SamlConfig } from "./saml";
 import { calculateCost, EXACT_MATCH_PRICING } from "./pricing";
-import { escapeHtml, escapeJsString, generateNonce, cspHeaders } from "./utils";
+import { escapeHtml, escapeJsString, generateNonce, cspHeaders, sanitizeErrorText } from "./utils";
 
 import { AwsClient } from "aws4fetch";
 
@@ -73,42 +73,57 @@ async function writeAuditLog(env: Env, tenantId: string, action: string, actor: 
   
   const payload = {
     id: auditLogId,
-    timestamp: ts,
+    tenant_id: tenantId,
     action,
     actor,
     resource,
     status,
-    metadata
+    metadata,
+    created_at: ts
   };
 
-  // Write to KV (7-day hot cache for dashboard)
-  await env.KV.put(auditKey, JSON.stringify(payload), { expirationTtl: 7 * 24 * 60 * 60 });
+  // Layer 1: Write to KV (7-day hot cache for dashboard)
+  try {
+    await env.KV.put(auditKey, JSON.stringify(payload), { expirationTtl: 7 * 24 * 60 * 60 });
+  } catch (err) {
+    console.error("Audit log KV write failed", err);
+  }
 
-  // Write to Supabase (durable storage for compliance)
-  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+  // Layer 2: Send to Audit Queue (durable storage for compliance)
+  if (env.AUDIT_QUEUE) {
     try {
-      await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/audit_logs`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
-          prefer: "return=minimal",
-        },
-        body: JSON.stringify({
-          id: auditLogId,
-          tenant_id: tenantId,
-          timestamp: ts,
-          action,
-          actor,
-          resource,
-          status,
-          metadata,
-        }),
-      });
+      await env.AUDIT_QUEUE.send(payload);
     } catch (err) {
-      console.error("Audit log Supabase write failed (KV preserved)", err);
+      console.error("Audit log Queue send failed, falling back to Supabase direct", err);
+      // Layer 3: Fallback — write directly to Supabase
+      await writeAuditLogToSupabase(env, payload);
     }
+  } else {
+    // No queue configured — write directly to Supabase
+    await writeAuditLogToSupabase(env, payload);
+  }
+}
+
+async function writeAuditLogToSupabase(env: Env, payload: Record<string, any>) {
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return;
+  try {
+    await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/audit_logs`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        prefer: "return=minimal",
+      },
+      body: JSON.stringify({
+        tenant_id: payload.tenant_id,
+        action: payload.action,
+        details: { actor: payload.actor, resource: payload.resource, status: payload.status, metadata: payload.metadata },
+        created_at: payload.created_at,
+      }),
+    });
+  } catch (err) {
+    console.error("Audit log Supabase write failed (all layers exhausted)", err);
   }
 }
 
@@ -194,6 +209,8 @@ const MAX_ENCODER_CACHE = 20;
 const encoderCache = new Map<string, Tiktoken>();
 const MAX_RULES_CACHE = 500;
 let lastTenantIdForCache: string | undefined; // C5: track isolate-level tenant for cache invalidation
+const planCache = new Map<string, { plan: string; expiresAt: number }>();
+const settingsCache = new Map<string, { settings: Record<string, any>; expiresAt: number }>();
 
 const PLAN_LIMITS: Record<string, number> = {
   free: 50000,
@@ -221,7 +238,37 @@ const worker: ExportedHandler<Env> = {
     const normalizedPathname = rawPathname === "/" ? "/" : rawPathname.replace(/\/+$/, "");
 
     if (normalizedPathname === "/healthz") {
-      return new Response("ok", { status: 200, headers: { "content-type": "text/plain" } });
+      const checks: Record<string, string> = {};
+
+      // KV check — null return is fine (key doesn't exist), only errors are failures
+      try {
+        await env.KV.get("healthz:ping");
+        checks.kv = "ok";
+      } catch {
+        checks.kv = "error";
+      }
+
+      // Supabase check — only if configured
+      if (env.SUPABASE_URL) {
+        try {
+          const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/`, { method: "HEAD", signal: AbortSignal.timeout(3000) });
+          checks.supabase = resp.ok ? "ok" : "error";
+        } catch {
+          checks.supabase = "error";
+        }
+      }
+
+      const hasErrors = Object.values(checks).some(v => v === "ok" ? false : true);
+      const httpStatus = hasErrors ? 503 : 200;
+
+      return Response.json({
+        status: hasErrors ? "degraded" : "ok",
+        checks,
+        timestamp: new Date().toISOString()
+      }, {
+        status: httpStatus,
+        headers: { "content-type": "application/json" }
+      });
     }
 
     if (request.method === "GET" && pathname === "/robots.txt") {
@@ -417,16 +464,29 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
-          method: "POST",
-          headers: supabaseHeaders(env),
-          body: JSON.stringify({ email: body.email, password: body.password, email_confirm: false })
-        });
+        const authController = new AbortController();
+        const authTimeout = setTimeout(() => authController.abort(), 5000);
+        let authResp: Response;
+        try {
+          authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
+            method: "POST",
+            headers: supabaseHeaders(env),
+            body: JSON.stringify({ email: body.email, password: body.password, email_confirm: false }),
+            signal: authController.signal
+          });
+        } catch (e) {
+          clearTimeout(authTimeout);
+          if (e instanceof DOMException && e.name === "AbortError") {
+            return jsonError(504, "Authentication service timed out. Please try again.");
+          }
+          return jsonError(500, "Authentication service unavailable.");
+        }
+        clearTimeout(authTimeout);
         
         if (!authResp.ok) {
           const errText = await authResp.text();
           // Don't expose upstream error details to clients
-          console.error("Supabase signup error:", errText);
+          console.error("Supabase signup error:", sanitizeErrorText(errText));
           return jsonError(authResp.status, "Failed to create user. Please try again.");
         }
 
@@ -461,17 +521,24 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           })
         }).catch(err => console.error("create_developer_key RPC failed (signup):", err));
 
-        // Save to KV (with 90-day TTL)
+        // Save to KV (with 90-day TTL) — wrapped in try/catch for resilience
         const tokenTtl = 90 * 24 * 60 * 60;
-        await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
-        await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }), { expirationTtl: tokenTtl });
+        try {
+          await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
+          await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }), { expirationTtl: tokenTtl });
+        } catch (kvErr) {
+          console.error("KV write failed during signup (user created in Supabase but token not stored):", kvErr);
+          return jsonError(500, "Account created but token storage failed. Please contact support.");
+        }
 
         // Provision free tier tokens (100K tokens)
         try {
           const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
           await balanceStub.addCredits(0.10, tenantId); // $0.10 = 100K tokens at $1/1M
         } catch (e) { console.error("Failed to provision free tokens:", e); }
-        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({ plan: "free" }));
+        try {
+          await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({ plan: "free" }));
+        } catch (e) { console.error("Failed to write plan to KV:", e); }
 
         // Send welcome email
         if (env.RESEND_API_KEY) {
@@ -484,12 +551,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
             }).catch(e => console.error("Failed to send welcome email:", e))
           );
 
-          // Store signup info for email drip sequence
+          // Store signup info for email drip sequence (no rawToken — look up from tenant:token: when sending)
           ctx.waitUntil(
             env.KV.put(`drip:${tenantId}`, JSON.stringify({
               email: body.email,
               tenantId,
-              rawToken,
               signedUpAt: new Date().toISOString(),
               dripDay1Sent: false,
               dripDay3Sent: false,
@@ -518,11 +584,24 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (!EMAIL_RE.test(body.email)) return jsonError(400, "Invalid email format");
 
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
-        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-          method: "POST",
-          headers: supabaseHeaders(env),
-          body: JSON.stringify({ email: body.email, password: body.password })
-        });
+        const loginController = new AbortController();
+        const loginTimeout = setTimeout(() => loginController.abort(), 5000);
+        let authResp: Response;
+        try {
+          authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+            method: "POST",
+            headers: supabaseHeaders(env),
+            body: JSON.stringify({ email: body.email, password: body.password }),
+            signal: loginController.signal
+          });
+        } catch (e) {
+          clearTimeout(loginTimeout);
+          if (e instanceof DOMException && e.name === "AbortError") {
+            return jsonError(504, "Authentication service timed out. Please try again.");
+          }
+          return jsonError(500, "Authentication service unavailable.");
+        }
+        clearTimeout(loginTimeout);
 
         if (!authResp.ok) {
           return jsonError(401, "Invalid email or password");
@@ -555,11 +634,15 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           }).catch(err => console.error("create_developer_key RPC failed (login auto-provision):", err));
 
           const tokenTtl = 90 * 24 * 60 * 60;
-          await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
-          
           const newUserData = { tenantId, rawToken };
-          await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify(newUserData), { expirationTtl: tokenTtl });
-          
+          try {
+            await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
+            await env.KV.put(`user_auth:${body.email.toLowerCase()}`, JSON.stringify(newUserData), { expirationTtl: tokenTtl });
+          } catch (kvErr) {
+            console.error("KV write failed during login auto-provision:", kvErr);
+            return jsonError(500, "Auto-provisioning failed. Please contact support.");
+          }
+
           try {
             const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
             await balanceStub.addCredits(0.10, tenantId);
@@ -697,13 +780,23 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         // Generate a random password for the Supabase user (they'll use OAuth, not password)
         const randomPw = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("") + "A1";
-        const authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
-          method: "POST",
-          headers: supabaseHeaders(env),
-          body: JSON.stringify({ email, password: randomPw, email_confirm: true }),
-        });
+        const ghAuthController = new AbortController();
+        const ghAuthTimeout = setTimeout(() => ghAuthController.abort(), 5000);
+        let authResp: Response;
+        try {
+          authResp = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users`, {
+            method: "POST",
+            headers: supabaseHeaders(env),
+            body: JSON.stringify({ email, password: randomPw, email_confirm: true }),
+            signal: ghAuthController.signal
+          });
+        } catch (e) {
+          clearTimeout(ghAuthTimeout);
+          return Response.redirect("/login?error=oauth_service_unavailable", 302);
+        }
+        clearTimeout(ghAuthTimeout);
         if (!authResp.ok) {
-          console.error("Supabase GitHub user creation failed:", await authResp.text());
+          console.error("Supabase GitHub user creation failed:", sanitizeErrorText(await authResp.text()));
           return Response.redirect("/login?error=oauth_user_creation_failed", 302);
         }
 
@@ -720,14 +813,21 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         }).catch(err => console.error("create_developer_key RPC failed (GitHub OAuth):", err));
 
         const tokenTtl = 90 * 24 * 60 * 60;
-        await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
-        await env.KV.put(`user_auth:${email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }), { expirationTtl: tokenTtl });
+        try {
+          await env.KV.put(`tenant:token:${rawToken}`, JSON.stringify({ tenantId, role: "admin" }), { expirationTtl: tokenTtl });
+          await env.KV.put(`user_auth:${email.toLowerCase()}`, JSON.stringify({ tenantId, rawToken }), { expirationTtl: tokenTtl });
+        } catch (kvErr) {
+          console.error("KV write failed during GitHub OAuth:", kvErr);
+          return Response.redirect("/login?error=oauth_token_storage_failed", 302);
+        }
 
         try {
           const balanceStub = env.TENANT_BALANCE.get(env.TENANT_BALANCE.idFromName(tenantId));
           await balanceStub.addCredits(0.10, tenantId);
         } catch (e) { console.error("Failed to provision free tokens:", e); }
-        await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({ plan: "free" }));
+        try {
+          await env.KV.put(`tenant:plan:${tenantId}`, JSON.stringify({ plan: "free" }));
+        } catch (e) { console.error("Failed to write plan to KV:", e); }
 
         // Send welcome email
         if (env.RESEND_API_KEY) {
@@ -890,6 +990,53 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return Response.json(result, { status: 200, headers: corsHeaders(env) });
     }
 
+    // Shadow AI Discovery — aggregate proxy usage to show which AI tools are being used
+    if (request.method === "GET" && pathname === "/v1/dashboard/shadow-ai") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+
+      const url2 = new URL(request.url);
+      const days = safeParseInt(url2.searchParams.get("days"), 30);
+
+      // Use Supabase RPC for fast aggregation instead of KV iteration
+      const result = env.SUPABASE_URL
+        ? await callRpc(env, "get_shadow_ai_usage", tenantId, days)
+        : null;
+
+      // Fallback: if no Supabase, return empty state
+      if (!result) {
+        return Response.json({
+          tools: [],
+          summary: { totalRequests: 0, uniqueProviders: 0, totalCost: 0, riskScore: 0, period: `${days} days` },
+        }, { status: 200, headers: corsHeaders(env) });
+      }
+
+      const data = result as any;
+      const tools = (data.tools || []).map((t: any) => ({
+        provider: t.provider || "unknown",
+        requests: t.requests || 0,
+        cost: Math.round((t.cost || 0) * 10000) / 10000,
+        models: t.models || [],
+        lastSeen: t.last_seen || "",
+      }));
+
+      const totalRequests = tools.reduce((sum: number, t: any) => sum + t.requests, 0);
+      const uniqueProviders = tools.length;
+      const riskScore = Math.min(100, Math.round((uniqueProviders * 15) + (totalRequests > 1000 ? 30 : totalRequests > 100 ? 15 : 0)));
+
+      return Response.json({
+        tools,
+        summary: {
+          totalRequests,
+          uniqueProviders,
+          totalCost: Math.round(tools.reduce((sum: number, t: any) => sum + t.cost, 0) * 10000) / 10000,
+          riskScore,
+          period: `${days} days`,
+        },
+      }, { status: 200, headers: corsHeaders(env) });
+    }
+
     if (request.method === "GET" && pathname === "/v1/dashboard/manage-teams") {
       const authResult = await requireAuth(request, env);
       if (authResult instanceof Response) return authResult;
@@ -924,7 +1071,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           return Response.json(result, { status: 200, headers: corsHeaders(env) });
         } else {
           const errText = await resp.text();
-          console.error("Supabase create_team error:", errText);
+           console.error("Supabase create_team error:", sanitizeErrorText(errText));
           return jsonError(500, "Failed to create team. Please try again.");
         }
       }
@@ -949,7 +1096,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
         } else {
           const errText = await resp.text();
-          console.error("Supabase delete_team error:", errText);
+           console.error("Supabase delete_team error:", sanitizeErrorText(errText));
           return jsonError(500, "Failed to delete team. Please try again.");
         }
       }
@@ -972,6 +1119,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (authResult instanceof Response) return authResult;
       const { tenantId } = authResult;
       if (!(await isStarterOrHigher(tenantId, env))) return jsonError(403, "Access Control requires Starter plan or higher.");
+
+      // Rate limit key generation
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `keys:${tenantId}` });
+        if (!success) return jsonError(429, "Too many key generation requests. Please try again later.");
+      }
 
       let body: Record<string, unknown>;
       try { body = await request.json() as Record<string, unknown>; } catch { return jsonError(400, "Invalid JSON"); }
@@ -1006,7 +1159,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           result = await resp.json();
         } else {
           const errText = await resp.text();
-          console.error("Supabase create_developer_key error:", errText);
+           console.error("Supabase create_developer_key error:", sanitizeErrorText(errText));
           return jsonError(500, "Failed to create key. Please try again.");
         }
       } else {
@@ -1095,7 +1248,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       try {
         const resp = await fetch(
-          `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/audit_logs?tenant_id=eq.${tenantId}&timestamp=gte.${since}&order=timestamp.desc&limit=10000`,
+          `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/audit_logs?tenant_id=eq.${tenantId}&created_at=gte.${since}&order=created_at.desc&limit=10000`,
           {
             headers: {
               apikey: env.SUPABASE_SERVICE_ROLE_KEY,
@@ -1240,6 +1393,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (authResult instanceof Response) return authResult;
       const tenantId = authResult.tenantId;
 
+      // Rate limit payment creation
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `payment:${tenantId}` });
+        if (!success) return jsonError(429, "Too many payment requests. Please try again later.");
+      }
+
       // Block Enterprise users from purchasing Pro — they're already on the highest tier
       const currentPlan = await getTenantPlan(tenantId, env);
       if (currentPlan.plan === "enterprise") {
@@ -1291,14 +1450,27 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       // Call Razorpay API natively using fetch and Basic Auth
       const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
-      const rzpResp = await fetch("https://api.razorpay.com/v1/orders", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Basic ${auth}`
-        },
-        body: JSON.stringify({ amount, currency, receipt })
-      });
+      const rzpController = new AbortController();
+      const rzpTimeout = setTimeout(() => rzpController.abort(), 10000);
+      let rzpResp: Response;
+      try {
+        rzpResp = await fetch("https://api.razorpay.com/v1/orders", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Basic ${auth}`
+          },
+          body: JSON.stringify({ amount, currency, receipt }),
+          signal: rzpController.signal
+        });
+      } catch (e) {
+        clearTimeout(rzpTimeout);
+        if (e instanceof DOMException && e.name === "AbortError") {
+          return jsonError(504, "Payment provider timed out. Please try again.");
+        }
+        return jsonError(500, "Payment processing failed.");
+      }
+      clearTimeout(rzpTimeout);
 
       if (!rzpResp.ok) {
         const errText = await rzpResp.text();
@@ -1766,6 +1938,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (authResult instanceof Response) return authResult;
       const tenantId = authResult;
 
+      // Rate limit settings changes
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `settings:${tenantId}` });
+        if (!success) return jsonError(429, "Too many settings changes. Please try again later.");
+      }
+
       let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, cacheEnabled?: boolean, governance_mode?: string, block_on_pii?: boolean, loop_detection_action?: string };
       try {
         payload = await request.json() as any;
@@ -1831,7 +2009,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const tenantId = authResult;
 
       if (!env.SUPABASE_URL) return jsonError(500, "Database not configured");
-      const res = await fetch(`${env.SUPABASE_URL}/rest/v1/llm_request_logs?tenant_id=eq.${tenantId}`, {
+      const res = await fetch(`${env.SUPABASE_URL}/rest/v1/llm_request_logs?tenant_id=eq.${encodeURIComponent(tenantId)}`, {
         headers: {
           ...supabaseHeaders(env),
           "Accept": "text/csv"
@@ -1866,6 +2044,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       const authResult = await requireAuth(request, env);
       if (authResult instanceof Response) return authResult;
       const tenantId = authResult;
+
+      // Rate limit workspace deletion
+      if (env.RATE_LIMITER) {
+        const { success } = await env.RATE_LIMITER.limit({ key: `delete:${tenantId}` });
+        if (!success) return jsonError(429, "Too many deletion requests. Please try again later.");
+      }
       if (env.SUPABASE_URL) await callRpc(env, "delete_workspace", tenantId);
       // H3 fix: use tenant-scoped prefix to avoid scanning all tenant keys
       const kvPrefix = `tenant:${tenantId}:`;
@@ -2126,9 +2310,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (env.SSO_ENABLED !== "true") {
         return jsonError(501, "SSO/SAML is experimental and not enabled. Set SSO_ENABLED=true to activate.");
       }
-      const url = new URL(request.url);
-      const tenantId = url.searchParams.get("tenant_id");
-      if (!tenantId) return jsonError(400, "Missing tenant_id parameter");
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
 
       const ssoPlanData = await getTenantPlan(tenantId, env);
       if (ssoPlanData.plan !== "enterprise") {
@@ -2876,7 +3060,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       let payments: any[] = [];
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         try {
-          const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/promo_redemptions?tenant_id=eq.${tenantId}&order=created_at.desc&limit=20`, {
+          const resp = await fetch(`${env.SUPABASE_URL}/rest/v1/promo_redemptions?tenant_id=eq.${encodeURIComponent(tenantId)}&order=created_at.desc&limit=20`, {
             headers: supabaseHeaders(env)
           });
           if (resp.ok) payments = await resp.json();
@@ -2903,7 +3087,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         try {
           const samlConfig = await callRpc(env, "get_tenant_saml_config", tenantId);
           configured = !!(samlConfig && samlConfig !== null && (samlConfig as any).idp_sso_url);
-        } catch {}
+        } catch (err) {
+          console.error("SSO config check failed", err);
+        }
       }
 
       return Response.json({ configured, enabled: env.SSO_ENABLED === "true" }, { status: 200, headers: corsHeaders(env) });
@@ -2928,10 +3114,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
       if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
         const [accessResp, authResp] = await Promise.all([
-          fetch(`${env.SUPABASE_URL}/rest/v1/api_access_log?tenant_id=eq.${tenantId}&created_at=gte.${thirtyDaysAgo}&order=created_at.desc&limit=100`, {
+          fetch(`${env.SUPABASE_URL}/rest/v1/api_access_log?tenant_id=eq.${encodeURIComponent(tenantId)}&created_at=gte.${thirtyDaysAgo}&order=created_at.desc&limit=100`, {
             headers: supabaseHeaders(env)
           }),
-          fetch(`${env.SUPABASE_URL}/rest/v1/auth_events?tenant_id=eq.${tenantId}&created_at=gte.${thirtyDaysAgo}&order=created_at.desc&limit=100`, {
+          fetch(`${env.SUPABASE_URL}/rest/v1/auth_events?tenant_id=eq.${encodeURIComponent(tenantId)}&created_at=gte.${thirtyDaysAgo}&order=created_at.desc&limit=100`, {
             headers: supabaseHeaders(env)
           })
         ]);
@@ -3015,6 +3201,13 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         if (assetResponse.status !== 404) {
           return assetResponse;
         }
+        // Fallback: try appending /index.html for clean URLs (Astro static pages)
+        if (!pathname.endsWith(".html") && !pathname.endsWith("/")) {
+          const indexResponse = await env.ASSETS.fetch(new URL(pathname + "/index.html", request.url)).catch(() => null);
+          if (indexResponse && indexResponse.status !== 404) {
+            return indexResponse;
+          }
+        }
       }
       const notFoundResponse = await env.ASSETS.fetch(new URL("/404.html", request.url)).catch(() => null);
       if (notFoundResponse && notFoundResponse.ok) {
@@ -3033,6 +3226,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     }
 
     const tenantId = authResult.tenantId;
+    const requestId = crypto.randomUUID();
 
     let enforcementDegraded = false;
 
@@ -3052,7 +3246,10 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
             }
           }
           return raw;
-        } catch { return null; }
+        } catch (err) {
+          console.error("Residency config lookup failed", err);
+          return null;
+        }
       })(),
       // Zero-latency balance check from edge KV
       (async () => {
@@ -3556,7 +3753,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       for (const [k, v] of Object.entries(corsHeaders(env))) {
         proxyHeaders.set(k, v);
       }
-      if (enforcementDegraded) proxyHeaders.set("x-agentwatch-enforcement", "degraded");
+      if (enforcementDegraded) {
+        proxyHeaders.set("x-agentwatch-enforcement", "degraded");
+        console.warn(`ENFORCEMENT DEGRADED: Budget/check enforcement bypassed for tenant ${tenantId} — infrastructure failure detected. Request proceeded without enforcement.`);
+      }
+      proxyHeaders.set("x-request-id", requestId);
       return new Response(body, {
         status: upstreamResponse.status,
         statusText: upstreamResponse.statusText,
@@ -3569,7 +3770,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       for (const [k, v] of Object.entries(corsHeaders(env))) {
         proxyHeaders.set(k, v);
       }
-      if (enforcementDegraded) proxyHeaders.set("x-agentwatch-enforcement", "degraded");
+      if (enforcementDegraded) {
+        proxyHeaders.set("x-agentwatch-enforcement", "degraded");
+        console.warn(`ENFORCEMENT DEGRADED: Budget/check enforcement bypassed for tenant ${tenantId} — infrastructure failure detected. Request proceeded without enforcement.`);
+      }
+      proxyHeaders.set("x-request-id", requestId);
 
       const isStream = (payloadRecord as any)?.stream === true;
       if (isStream && budgetReservation) {
@@ -3582,6 +3787,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
             headers: proxyHeaders,
           });
         }
+      }
+
+      const contentLength = parseInt(upstreamResponse.headers.get("content-length") || "0", 10);
+      const MAX_UPSTREAM_BYTES = 100 * 1024 * 1024; // 100MB
+      if (contentLength > MAX_UPSTREAM_BYTES) {
+        return jsonError(413, "Upstream response too large.");
       }
 
       return new Response(upstreamResponse.body, {
@@ -3601,13 +3812,48 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
   },
 
   async queue(batch: MessageBatch<any>, env: Env): Promise<void> {
+    const isAuditQueue = batch.queue === "agentwatch-audit-logs";
+    
     for (const msg of batch.messages) {
       try {
-        await writeSupabaseLogDirect(env, msg.body);
+        // Validate message body before processing
+        if (!msg.body || typeof msg.body !== "object") {
+          console.error("AgentWatch Queue: malformed message body, acking to prevent poison message", msg.id);
+          msg.ack();
+          continue;
+        }
+        
+        if (isAuditQueue) {
+          // Audit log queue — write to audit_logs table
+          await writeAuditLogToSupabase(env, msg.body);
+        } else {
+          // Telemetry queue — write to llm_request_logs table
+          await writeSupabaseLogDirect(env, msg.body);
+        }
         msg.ack();
       } catch (err) {
-        console.error("AgentWatch Queue sync error", err);
-        msg.retry();
+        // Check if error is unrecoverable (e.g., schema validation failure)
+        const errMsg = err instanceof Error ? err.message : String(err);
+        if (errMsg.includes("invalid input syntax") || errMsg.includes("violates not-null constraint") || errMsg.includes("violates foreign key")) {
+          console.error("AgentWatch Queue: unrecoverable message error, storing dead letter and acking", msg.id, errMsg);
+          // Store failed message in KV for later inspection (7-day retention)
+          try {
+            const deadLetterKey = `dead-letter:${batch.queue}:${Date.now()}_${msg.id}`;
+            await env.KV.put(deadLetterKey, JSON.stringify({
+              queue: batch.queue,
+              messageId: msg.id,
+              error: errMsg,
+              body: msg.body,
+              timestamp: new Date().toISOString()
+            }), { expirationTtl: 7 * 24 * 60 * 60 });
+          } catch (dlErr) {
+            console.error("AgentWatch Queue: failed to store dead letter", dlErr);
+          }
+          msg.ack();
+        } else {
+          console.error("AgentWatch Queue sync error, retrying", msg.id, err);
+          msg.retry();
+        }
       }
     }
   }
@@ -3775,10 +4021,18 @@ async function incrementMonthlyRequests(tenantId: string, env: Env): Promise<num
         }
       }
     }
-    // C1 fix: fail-closed — return planLimit + 1 to block the request
-    return planLimit + 1;
+    // C1 fix: fail-open — allow request with enforcementDegraded warning instead of blocking
+    console.error("BudgetTracker DO failed for monthly requests after retries:", "returning permissive count");
+    return 0; // Fail-open: allow request, set enforcementDegraded in caller
   }
 
+  // ACCEPTED RISK: The KV fallback path has a known race condition (read-modify-write without locking).
+  // Impact: Concurrent requests may both read the same count, increment, and write — losing one increment.
+  // This means the monthly counter may undercount by a small margin during DO outages.
+  // Mitigation: (1) DO path is primary and atomic — KV fallback only triggers during DO failure,
+  // (2) billing enforcement happens at session-budget level (BudgetTracker DO), not monthly counter,
+  // (3) undercounting means MORE requests allowed, not fewer — fail-open for availability.
+  // TODO: Replace with atomic KV counter (Cloudflare KV supports conditional writes) when DO is restored.
   // Fallback: KV (non-atomic, legacy)
   const kvKey = `tenant:usage:${tenantId}:${monthKey}`;
   try {
@@ -3876,17 +4130,17 @@ async function requireRole(request: Request, env: Env, requiredRole: "admin" | "
   if (kvData) {
     try {
       const parsed = JSON.parse(kvData);
-      const role = parsed.role || "admin";
+      const role = parsed.role || "developer";
       if (requiredRole === "admin" && role !== "admin") {
-        return jsonError(403, "Admin access required. Your key has role: " + role);
+        return jsonError(403, "Admin access required.");
       }
       return { tenantId, role };
     } catch {
-      return { tenantId, role: "admin" };
+      return { tenantId, role: "developer" };
     }
   }
 
-  return { tenantId, role: "admin" };
+  return { tenantId, role: "developer" };
 }
 
 function constantTimeLookup(token: string, tokens: Map<string, string>): string | null {
@@ -4795,7 +5049,7 @@ async function upsertTenantRule(
 }
 
 async function deleteTenantRule(env: Env, tenantId: string, ruleId: number): Promise<boolean> {
-  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/tenant_rules?id=eq.${ruleId}&tenant_id=eq.${tenantId}`;
+  const url = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/tenant_rules?id=eq.${ruleId}&tenant_id=eq.${encodeURIComponent(tenantId)}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
 
@@ -4961,7 +5215,7 @@ async function callRpc(env: Env, functionName: string, tenantId: string, ...args
     });
 
     if (!response.ok) {
-      console.error(`AgentWatch RPC ${functionName} failed`, response.status, await response.text());
+      console.error(`AgentWatch RPC ${functionName} failed`, response.status, sanitizeErrorText(await response.text()));
       return null;
     }
 
@@ -5000,7 +5254,7 @@ async function callRpcWithParams(
     });
 
     if (!response.ok) {
-      console.error(`AgentWatch RPC ${functionName} failed`, response.status, await response.text());
+      console.error(`AgentWatch RPC ${functionName} failed`, response.status, sanitizeErrorText(await response.text()));
       return null;
     }
 
@@ -5103,7 +5357,7 @@ async function writeSupabaseLogDirect(env: Env, record: LogRecord): Promise<void
     });
 
     if (!response.ok) {
-      console.error("AgentWatch Supabase log insert failed", response.status, await response.text());
+      console.error("AgentWatch Supabase log insert failed", response.status, sanitizeErrorText(await response.text()));
       throw new Error(`Supabase insert failed: ${response.status}`);
     }
   } catch (error) {
@@ -5185,7 +5439,7 @@ interface TeamBudgetStatus {
   status: string;
 }
 
-const budgetRpcInflight = new Map<string, Promise<string | "ERROR">>();
+const budgetRpcInflight = new Map<string, { promise: Promise<string | "ERROR">; expiresAt: number }>();
 
 async function getTeamRemainingBudget(env: Env, tenantId: string, team: string | null): Promise<number | null | "ERROR"> {
   if (!team || !env.SUPABASE_URL) return null;
@@ -5194,9 +5448,15 @@ async function getTeamRemainingBudget(env: Env, tenantId: string, team: string |
   let budgetsJson = await env.KV.get(cacheKey);
   if (!budgetsJson) {
     // Deduplicate concurrent RPCs for the same tenant
-    let inflight = budgetRpcInflight.get(cacheKey);
-    if (!inflight) {
-      inflight = (async () => {
+    const now = Date.now();
+    let inflightEntry = budgetRpcInflight.get(cacheKey);
+    // Evict stale inflight entries (30s TTL)
+    if (inflightEntry && inflightEntry.expiresAt < now) {
+      budgetRpcInflight.delete(cacheKey);
+      inflightEntry = undefined;
+    }
+    if (!inflightEntry) {
+      const promise = (async () => {
         try {
           const result = await callRpc(env, "check_team_budgets", tenantId);
           const json = JSON.stringify(result || []);
@@ -5208,9 +5468,10 @@ async function getTeamRemainingBudget(env: Env, tenantId: string, team: string |
           budgetRpcInflight.delete(cacheKey);
         }
       })();
-      budgetRpcInflight.set(cacheKey, inflight);
+      inflightEntry = { promise, expiresAt: now + 30000 };
+      budgetRpcInflight.set(cacheKey, inflightEntry);
     }
-    budgetsJson = await inflight;
+    budgetsJson = await inflightEntry.promise;
   }
 
   if (budgetsJson === "ERROR") return "ERROR";
@@ -5222,7 +5483,9 @@ async function getTeamRemainingBudget(env: Env, tenantId: string, team: string |
     if (tBudget && tBudget.hard_stop) {
       return Math.max(0, tBudget.monthly_budget_usd - tBudget.current_spend);
     }
-  } catch {}
+  } catch (err) {
+    console.error("Team budget parse failed", err);
+  }
   return null;
 }
 
@@ -5793,8 +6056,8 @@ function buildDripDay3Email(): string {
 <p style="margin:0;font-size:14px;color:#a1a1aa;line-height:1.5;">Set a hard dollar limit per session. If an agent goes rogue, it stops before burning your budget.</p>
 </div>
 <div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:20px;margin-bottom:16px;">
-<h3 style="margin:0 0 8px;font-size:15px;font-weight:600;color:#60a5fa;">2. Provider Failover</h3>
-<p style="margin:0;font-size:14px;color:#a1a1aa;line-height:1.5;">If OpenAI goes down, AgentWatch automatically reroutes to Anthropic or Groq. Zero downtime.</p>
+<h3 style="margin:0 0 8px;font-size:15px;font-weight:600;color:#60a5fa;">2. PII Redaction</h3>
+<p style="margin:0;font-size:14px;color:#a1a1aa;line-height:1.5;">Automatically scan and redact sensitive information before it reaches the provider.</p>
 </div>
 <div style="background:#111115;border:1px solid #27272a;border-radius:12px;padding:20px;margin-bottom:24px;">
 <h3 style="margin:0 0 8px;font-size:15px;font-weight:600;color:#60a5fa;">3. Edge Caching</h3>
@@ -5829,7 +6092,6 @@ function buildDripDay7Email(): string {
 <ul style="margin:0;padding-left:20px;font-size:14px;color:#a1a1aa;line-height:1.8;">
 <li>500K requests/month (10x free tier)</li>
 <li>Edge prompt caching (instant responses)</li>
-<li>Automatic provider failover</li>
 <li>Team-based cost attribution</li>
 <li>Advanced analytics dashboard</li>
 <li>Slack webhook alerts</li>
@@ -5865,7 +6127,6 @@ function buildExpiryReminderEmail(daysLeft: number): string {
 <li>500,000 requests/month → 50,000</li>
 <li>Advanced analytics dashboard</li>
 <li>Edge prompt caching</li>
-<li>Provider failover routing</li>
 <li>Custom anomaly rules</li>
 <li>Slack webhook alerts</li>
 </ul>

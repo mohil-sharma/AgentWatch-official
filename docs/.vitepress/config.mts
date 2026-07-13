@@ -6,7 +6,8 @@ export default defineConfig({
   head: [['link', { rel: 'icon', href: 'https://agent-watch.dev/favicon.svg', type: 'image/svg+xml' }]],
   themeConfig: {
     nav: [
-      { text: 'Get API Key', link: 'https://agent-watch.dev' }
+      { text: 'Get API Key', link: 'https://agent-watch.dev' },
+      { text: 'Changelog', link: '/changelog' }
     ],
     sidebar: [
       {
