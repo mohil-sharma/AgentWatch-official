@@ -264,6 +264,9 @@ export async function handleScheduled(
 
   // Expiry reminder: notify Pro users 3 days before plan expires
   await sendExpiryReminders(env);
+
+  // Weekly governance digest
+  await sendWeeklyDigest(env);
 }
 
 async function sendDripEmails(env: Env): Promise<void> {
@@ -383,3 +386,171 @@ async function sendDripEmail(env: Env, to: string, subject: string, html: string
 
 // Import drip email builders (defined in index.ts)
 import { buildDripDay1Email, buildDripDay3Email, buildDripDay7Email, buildExpiryReminderEmail } from "./index";
+
+// ── Weekly Governance Digest ──
+export async function sendWeeklyDigest(env: Env): Promise<void> {
+  if (!env.RESEND_API_KEY || !env.SUPABASE_URL) return;
+
+  // Find tenants with digest configured
+  let cursor: string | undefined;
+  const tenants: Array<{ tenantId: string; email: string }> = [];
+
+  try {
+    do {
+      const result = await env.KV.list({ prefix: "digest:", cursor });
+      for (const key of result.keys) {
+        const val = await env.KV.get(key.name);
+        if (val) {
+          try {
+            const config = JSON.parse(val);
+            if (config.enabled && config.email) {
+              tenants.push({ tenantId: key.name.replace("digest:", ""), email: config.email });
+            }
+          } catch { /* ignore */ }
+        }
+      }
+      cursor = result.list_complete ? undefined : result.cursor;
+    } while (cursor);
+  } catch (err) {
+    console.error("Failed to list digest tenants", err);
+  }
+
+  if (tenants.length === 0) return;
+
+  for (const { tenantId, email } of tenants) {
+    try {
+      const rpcUrl = `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/get_weekly_governance_digest`;
+      const resp = await fetch(rpcUrl, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+          authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`,
+        },
+        body: JSON.stringify({ p_tenant_id: tenantId }),
+      });
+
+      if (!resp.ok) continue;
+
+      const digest = await resp.json() as Record<string, unknown>;
+      const summary = digest.summary as Record<string, unknown> || {};
+      const topAgents = (digest.top_agents || []) as Array<Record<string, unknown>>;
+
+      const totalRequests = Number(summary.total_requests ?? 0);
+      const blockedRequests = Number(summary.blocked_requests ?? 0);
+      const costSaved = Number(summary.cost_saved_usd ?? 0);
+      const totalCost = Number(summary.total_cost_usd ?? 0);
+      const anomalyCount = Number(summary.anomaly_count ?? 0);
+      const sessions = Number(summary.total_sessions ?? 0);
+      const agents = Number(summary.total_agents ?? 0);
+      const avgLatency = Number(summary.avg_latency_ms ?? 0);
+
+      const agentRows = topAgents.length > 0
+        ? topAgents.map(a => `
+          <tr>
+            <td style="padding: 10px 16px; border-bottom: 1px solid #1f1f22; color: #f4f4f5; font-size: 13px; font-family: monospace;">${escapeHtml(String(a.agent_id || "unknown"))}</td>
+            <td style="padding: 10px 16px; border-bottom: 1px solid #1f1f22; color: #a1a1aa; font-size: 13px; text-align: right;">${Number(a.requests ?? 0).toLocaleString()}</td>
+            <td style="padding: 10px 16px; border-bottom: 1px solid #1f1f22; color: #60a5fa; font-size: 13px; text-align: right;">$${Number(a.cost_usd ?? 0).toFixed(2)}</td>
+            <td style="padding: 10px 16px; border-bottom: 1px solid #1f1f22; color: ${Number(a.blocked ?? 0) > 0 ? "#f87171" : "#a1a1aa"}; font-size: 13px; text-align: right;">${Number(a.blocked ?? 0)}</td>
+          </tr>
+        `).join('')
+        : '<tr><td colspan="4" style="padding: 16px; color: #71717a; font-size: 13px; font-style: italic;">No agent activity detected this week.</td></tr>';
+
+      const isHealthy = blockedRequests === 0 && anomalyCount === 0;
+      const statusColor = isHealthy ? "#34d399" : "#f87171";
+      const statusBg = isHealthy ? "rgba(16, 185, 129, 0.1)" : "rgba(239, 68, 68, 0.1)";
+      const statusBorder = isHealthy ? "rgba(16, 185, 129, 0.2)" : "rgba(239, 68, 68, 0.2)";
+      const statusText = isHealthy ? "All Clear" : "Review Needed";
+
+      const html = `
+      <!DOCTYPE html>
+      <html lang="en">
+      <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+      <body style="background-color: #050505; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;">
+        <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #050505; padding: 40px 20px;">
+          <tr><td align="center">
+            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 640px; background-color: #0a0a0a; border: 1px solid #1f1f22; border-radius: 16px; overflow: hidden;">
+              <tr>
+                <td align="center" style="padding: 40px 40px 24px; border-bottom: 1px solid #1f1f22;">
+                  <h1 style="margin: 0; font-size: 22px; font-weight: 700; color: #ffffff;">Agent<span style="color: #58A6FF;">Watch</span> Weekly Digest</h1>
+                  <p style="margin: 8px 0 0; font-size: 13px; color: #a1a1aa;">Governance summary for the past 7 days</p>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding: 32px 40px;">
+                  <div style="display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 700; background: ${statusBg}; color: ${statusColor}; border: 1px solid ${statusBorder}; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 24px;">${statusText}</div>
+
+                  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">
+                    <tr>
+                      <td width="31%" style="background: #111115; border: 1px solid #1f1f22; border-radius: 10px; padding: 16px; text-align: center;">
+                        <p style="margin: 0; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px;">Requests</p>
+                        <p style="margin: 6px 0 0; font-size: 22px; font-weight: 700; color: #fff;">${totalRequests.toLocaleString()}</p>
+                      </td>
+                      <td width="4%"></td>
+                      <td width="31%" style="background: #111115; border: 1px solid #1f1f22; border-radius: 10px; padding: 16px; text-align: center;">
+                        <p style="margin: 0; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px;">Blocked</p>
+                        <p style="margin: 6px 0 0; font-size: 22px; font-weight: 700; color: ${blockedRequests > 0 ? '#f87171' : '#34d399'};">${blockedRequests}</p>
+                      </td>
+                      <td width="4%"></td>
+                      <td width="31%" style="background: #111115; border: 1px solid #1f1f22; border-radius: 10px; padding: 16px; text-align: center;">
+                        <p style="margin: 0; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px;">Saved</p>
+                        <p style="margin: 6px 0 0; font-size: 22px; font-weight: 700; color: #34d399;">$${costSaved.toFixed(2)}</p>
+                      </td>
+                    </tr>
+                  </table>
+
+                  <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">
+                    <tr>
+                      <td width="48%" style="background: #111115; border: 1px solid #1f1f22; border-radius: 10px; padding: 16px;">
+                        <p style="margin: 0; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px;">Total Cost</p>
+                        <p style="margin: 6px 0 0; font-size: 18px; font-weight: 700; color: #60a5fa;">$${totalCost.toFixed(2)}</p>
+                      </td>
+                      <td width="4%"></td>
+                      <td width="48%" style="background: #111115; border: 1px solid #1f1f22; border-radius: 10px; padding: 16px;">
+                        <p style="margin: 0; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px;">Anomalies</p>
+                        <p style="margin: 6px 0 0; font-size: 18px; font-weight: 700; color: ${anomalyCount > 0 ? '#fbbf24' : '#34d399'};">${anomalyCount}</p>
+                      </td>
+                    </tr>
+                  </table>
+
+                  <p style="margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #ffffff;">Top Agents</p>
+                  <table width="100%" cellpadding="0" cellspacing="0" style="border: 1px solid #1f1f22; border-radius: 10px; overflow: hidden; margin-bottom: 24px;">
+                    <tr style="background: #111115;">
+                      <td style="padding: 10px 16px; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600;">Agent</td>
+                      <td style="padding: 10px 16px; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; text-align: right;">Requests</td>
+                      <td style="padding: 10px 16px; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; text-align: right;">Cost</td>
+                      <td style="padding: 10px 16px; font-size: 11px; color: #a1a1aa; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; text-align: right;">Blocked</td>
+                    </tr>
+                    ${agentRows}
+                  </table>
+
+                  <p style="margin: 0; font-size: 12px; color: #52525b; text-align: center;">
+                    <a href="https://agent-watch.dev/v1/dashboard" style="color: #58A6FF; text-decoration: none;">View Full Dashboard</a> · 
+                    <a href="https://agent-watch.dev/v1/dashboard" style="color: #58A6FF; text-decoration: none;">Manage Digest Settings</a>
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td></tr>
+        </table>
+      </body></html>`;
+
+      await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>",
+          to: [email],
+          subject: `AgentWatch Weekly Digest — ${blockedRequests > 0 ? blockedRequests + " agents blocked, $" + costSaved.toFixed(2) + " saved" : "All clear this week"}`,
+          html,
+        }),
+      }).catch(err => console.error("Weekly digest email failed", tenantId, err));
+
+    } catch (err) {
+      console.error("Weekly digest generation failed", tenantId, err);
+    }
+  }
+}

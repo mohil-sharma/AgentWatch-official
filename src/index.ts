@@ -1359,6 +1359,28 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return Response.json(fpData || { agent_id: agentId, total_sessions: 0 }, { status: 200, headers: corsHeaders(env) });
     }
 
+    // ── Governance Digest endpoints ──
+
+    // Get weekly governance digest
+    if (request.method === "GET" && pathname === "/v1/digest/weekly") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const digestData = await callRpc(env, "get_weekly_governance_digest", tenantId, tenantId);
+      return Response.json(digestData || { summary: { total_requests: 0, blocked_requests: 0, cost_saved_usd: 0 } }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Configure digest email
+    if (request.method === "POST" && pathname === "/v1/digest/configure") {
+      const authResult = await requireRole(request, env, "admin");
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult.tenantId;
+      const body = await request.json() as { email?: string; enabled?: boolean };
+      const config = { email: body.email || "", enabled: body.enabled !== false, configured_at: new Date().toISOString() };
+      await env.KV.put(`digest:${tenantId}`, JSON.stringify(config), { expirationTtl: 86400 * 365 });
+      return Response.json({ configured: true }, { status: 200, headers: corsHeaders(env) });
+    }
+
     // ── Policy-as-Code endpoints ──
 
     // Webhook: Git push triggers policy sync
