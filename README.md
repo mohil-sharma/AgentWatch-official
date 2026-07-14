@@ -103,6 +103,28 @@ Pro and Enterprise users can define custom rules to block, throttle, alert, or t
 ### 6.10. SAML SSO
 Enterprise customers can integrate their identity provider via SAML 2.0. AgentWatch supports XML signature verification, subject-to-tenant mapping with domain-based routing, and session management.
 
+### 6.11. Agent Behavior Replay
+Every API call in a session is logged as a flight recorder. The replay system provides three levels of visibility:
+- **Session Replay**: Every API call in a session as a vertical timeline — model, tokens, cost, latency, status, risks. Color-coded (green/red/amber).
+- **Agent Behavior Summary**: Cost trends, model distribution, anomaly count across sessions. Behavioral fingerprinting detects when an agent deviates from its baseline.
+- **Cross-Provider Analysis**: Track the same agent across OpenAI, Anthropic, Groq, and more. Cost comparison, latency analysis, optimization suggestions.
+- **What-If Simulation**: "What if this session had a $5 budget instead of $2?" See which requests would have been blocked and how much would be saved.
+
+### 6.12. Policy-as-Code
+Define governance policies in YAML, version-controlled in your Git repo. AgentWatch syncs on every push via webhook.
+- **Budget rules**: Per-session and per-team budget ceilings with monthly request limits.
+- **Model controls**: Allowlist/blocklist specific models (e.g., block GPT-4 for cost control).
+- **Provider controls**: Allowlist/blocklist providers (e.g., allow only OpenAI + Anthropic).
+- **Custom rules**: Block, throttle, or alert based on estimated cost, PII detection, time of day.
+- **Governance modes**: Observe (log only), Soft (warn + alert), Hard (block on violation).
+
+### 6.13. Weekly Governance Digest
+Automated weekly email summarizing your agent governance status:
+- Total requests, blocked requests, cost saved
+- Anomaly count, average latency
+- Top agents by cost with breakdown
+- Configurable per-tenant via dashboard or API
+
 ---
 
 ## 7. Business & Go-To-Market Strategy
@@ -120,9 +142,10 @@ AgentWatch relies on **bottom-up developer adoption**. Because it requires zero 
 - **Monetization:** As their application scales to production, they organically hit the Free Tier limits and upgrade to the Pro Tier to unlock Edge Caching and higher rate limits.
 
 ### 7.3. Pricing Model
-1. **Free Tier:** Aimed at solo developers and hobbyists. Includes basic proxying, anomaly detection alerts, and a strict 50,000 requests/month limit.
-2. **Pro Plan ($99/mo):** Aimed at startups in production. Includes 500,000 requests/month, Edge Prompt Caching, and team-based cost attribution.
-3. **Enterprise (Custom Pricing):** Dedicated proxy infrastructure, strict Data Residency controls (EU/US), SOC2 compliance reporting, SAML/SSO integration, and unlimited requests.
+1. **Free Tier:** 50,000 requests/month. Budget enforcement, anomaly detection, basic dashboard. No credit card required.
+2. **Starter ($39/mo):** 150,000 requests/month. Advanced analytics, policies, team budgets, Slack alerts.
+3. **Pro ($99/mo):** 500,000 requests/month. Edge caching, real-time webhooks, custom anomaly rules.
+4. **Enterprise (Custom):** Unlimited requests, SLA guarantee, SOC 2 compliance, SSO, custom data residency, dedicated support.
 
 ---
 
@@ -219,6 +242,28 @@ Control proxy behavior per-request by appending headers to your HTTP client:
 
 ## 11. Roadmap
 
-- **Q3 2026:** Native integration with LangChain and LlamaIndex telemetry formats.
-- **Q4 2026:** Advanced semantic caching (fuzzy matching for similar prompts).
-- **Q2 2027:** SOC2 Type II Certification and full HIPAA compliance mode.
+### Current (Built)
+- Pre-call budget enforcement with session-level dollar caps
+- Agent Behavior Replay (session, agent, cross-provider, what-if, fingerprint)
+- Policy-as-Code (YAML sync via webhook, model/provider allowlist/blocklist)
+- Weekly governance digest (automated email)
+- PII detection, loop detection, kill switch, SOC 2 exports
+- 10 providers: OpenAI, Anthropic, Groq, xAI, Gemini, Azure, Bedrock, Mistral, Cohere, Xiaomi
+
+### Next (Validation Phase)
+- Get 5 real users on free tier
+- Collect 3 testimonials
+- Activate channel partnerships
+- Approval workflows (budget increase requires manager approval)
+
+### Then (Moat Building)
+- Cost optimization recommendations ("Switch GPT-4 to GPT-4o-mini, save $800/mo")
+- Agent fleet health dashboard
+- Compliance-as-code (Jira/Slack integration)
+- Decision replay (why did the agent make this choice?)
+
+### Long-Term (12-24 months)
+- Dynamic model routing (cheapest/best model per prompt)
+- Agent wallets (per-agent spending accounts)
+- Agent identity layer (authentication for autonomous agents)
+- AI-to-AI micro-transaction clearinghouse
