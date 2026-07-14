@@ -9,6 +9,75 @@ export function sanitizeErrorText(text: string): string {
     .slice(0, 200);
 }
 
+// Simple YAML parser for AgentWatch policy schema
+// Handles our specific nested structure — not a general-purpose YAML parser
+export function parsePolicyYaml(yaml: string): Record<string, unknown> {
+  const lines = yaml.split("\n");
+  const root: Record<string, unknown> = {};
+  // Stack tracks the current nesting path
+  const stack: Array<{ key: string; obj: any; indent: number }> = [{ key: "", obj: root, indent: -1 }];
+
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/\r$/, "");
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+
+    const indent = line.search(/\S/);
+    const content = line.trim();
+
+    // Pop stack to find parent at correct indent level
+    while (stack.length > 1 && indent <= stack[stack.length - 1].indent) {
+      stack.pop();
+    }
+
+    const parent = stack[stack.length - 1];
+
+    // List item: - value
+    if (content.startsWith("- ")) {
+      const item = content.slice(2).trim().replace(/^["']|["']$/g, "");
+      if (!Array.isArray(parent.obj)) {
+        // Convert parent to array
+        const parentObj = stack.length >= 2 ? stack[stack.length - 2].obj : root;
+        const key = parent.key;
+        parent.obj = [];
+        parentObj[key] = parent.obj;
+      }
+      parent.obj.push(item);
+      continue;
+    }
+
+    // Key: value or Key: (nested)
+    if (content.includes(":")) {
+      const colonIdx = content.indexOf(":");
+      const key = content.slice(0, colonIdx).trim();
+      const value = content.slice(colonIdx + 1).trim();
+
+      if (value) {
+        // Leaf value
+        const parsed = isNaN(Number(value)) ? value.replace(/^["']|["']$/g, "") : Number(value);
+        if (Array.isArray(parent.obj)) {
+          // We're inside an array — shouldn't happen with key:value, treat as object
+          const newObj: Record<string, unknown> = {};
+          newObj[key] = parsed;
+          const grandparent = stack.length >= 2 ? stack[stack.length - 2].obj : root;
+          const lastIdx = parent.obj.length - 1;
+          if (lastIdx >= 0 && typeof parent.obj[lastIdx] === "object") {
+            parent.obj[lastIdx][key] = parsed;
+          }
+        } else {
+          parent.obj[key] = parsed;
+        }
+      } else {
+        // Nested object or array placeholder
+        const newObj: Record<string, unknown> = {};
+        parent.obj[key] = newObj;
+        stack.push({ key, obj: newObj, indent });
+      }
+    }
+  }
+
+  return root;
+}
+
 export function escapeJsString(text: string): string {
   return text
     .replace(/\\/g, "\\\\")

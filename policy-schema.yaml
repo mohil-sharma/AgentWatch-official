@@ -1,0 +1,75 @@
+# AgentWatch Policy-as-Code
+# Place this file in your repo as `agentwatch-policy.yaml`
+# AgentWatch syncs on every push via webhook.
+
+version: "1.0"
+
+# Budget controls
+budgets:
+  # Default applies to all sessions unless overridden
+  default:
+    session_budget_usd: 5.00
+    monthly_limit_requests: 100000
+
+  # Per-team overrides
+  teams:
+    engineering:
+      session_budget_usd: 20.00
+      monthly_limit_requests: 500000
+      allowed_models:
+        - gpt-4o
+        - gpt-4o-mini
+        - claude-3-sonnet
+    marketing:
+      session_budget_usd: 2.00
+      monthly_limit_requests: 50000
+      allowed_models:
+        - gpt-4o-mini
+
+# Governance mode
+governance:
+  mode: hard  # observe | soft | hard
+  pii_detection: block  # block | alert | off
+
+# Model controls
+models:
+  allow: []  # empty = all allowed
+  block:
+    - gpt-4  # too expensive for general use
+    - claude-3-opus  # too expensive for general use
+
+# Provider controls
+providers:
+  allow:
+    - openai
+    - anthropic
+    - groq
+    - gemini
+  block: []
+
+# Custom rules
+rules:
+  - name: "Block high-cost requests"
+    condition:
+      estimated_cost_usd: "> 1.00"
+    action: block
+    message: "Request estimated cost exceeds $1.00"
+
+  - name: "Alert on PII in prompts"
+    condition:
+      pii_detected: true
+    action: alert
+    message: "PII detected in request payload"
+
+  - name: "Throttle weekend usage"
+    condition:
+      day_of_week: "saturday,sunday"
+      requests_per_hour: "> 100"
+    action: throttle
+    message: "Weekend usage throttled"
+
+# Notification settings
+notifications:
+  slack_webhook: ""  # Set via env or dashboard
+  email_on_block: true
+  email_on_anomaly: true

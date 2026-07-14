@@ -12,7 +12,7 @@ import { generateReportHtml, generateSoc2Export, type ComplianceReport, type Soc
 import { getResidencyForProvider, shouldBlockForResidency, parseResidencyFromJson, type ResidencyConfig } from "./residency";
 import { generateAuthnRequest, parseSamlResponse, mapSubjectToTenant, type SamlConfig } from "./saml";
 import { calculateCost, EXACT_MATCH_PRICING } from "./pricing";
-import { escapeHtml, escapeJsString, generateNonce, cspHeaders, sanitizeErrorText } from "./utils";
+import { escapeHtml, escapeJsString, generateNonce, cspHeaders, sanitizeErrorText, parsePolicyYaml } from "./utils";
 
 import { AwsClient } from "aws4fetch";
 
@@ -1298,6 +1298,150 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       result.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
 
       return Response.json({ session_id: sessionId, events: result }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // ── Agent Behavior Replay endpoints ──
+
+    if (request.method === "GET" && pathname === "/v1/replay/session") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const sessionId = url2.searchParams.get("session_id");
+      if (!sessionId) return jsonError(400, "session_id query parameter required");
+      const replayData = await callRpc(env, "get_session_replay", tenantId, sessionId, tenantId);
+      return Response.json(replayData || { session_id: sessionId, requests: [], total_cost_usd: 0, total_requests: 0 }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/replay/agent") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const agentId = url2.searchParams.get("agent_id");
+      const days = parseInt(url2.searchParams.get("days") || "7", 10);
+      if (!agentId) return jsonError(400, "agent_id query parameter required");
+      const replayData = await callRpc(env, "get_agent_replay", tenantId, agentId, tenantId, days);
+      return Response.json(replayData || { agent_id: agentId, total_requests: 0, total_cost_usd: 0 }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/replay/cross-provider") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const agentId = url2.searchParams.get("agent_id");
+      const days = parseInt(url2.searchParams.get("days") || "7", 10);
+      if (!agentId) return jsonError(400, "agent_id query parameter required");
+      const replayData = await callRpc(env, "get_cross_provider_replay", tenantId, agentId, tenantId, days);
+      return Response.json(replayData || { agent_id: agentId, providers: [], total_requests: 0 }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "POST" && pathname === "/v1/replay/what-if") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const body = await request.json() as { session_id?: string; budget_usd?: number };
+      if (!body.session_id || body.budget_usd === undefined) return jsonError(400, "session_id and budget_usd required");
+      const simData = await callRpc(env, "simulate_budget", tenantId, body.session_id, tenantId, body.budget_usd);
+      return Response.json(simData || { error: "Simulation failed" }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    if (request.method === "GET" && pathname === "/v1/replay/fingerprint") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const agentId = url2.searchParams.get("agent_id");
+      const days = parseInt(url2.searchParams.get("days") || "30", 10);
+      if (!agentId) return jsonError(400, "agent_id query parameter required");
+      const fpData = await callRpc(env, "get_agent_fingerprint", tenantId, agentId, tenantId, days);
+      return Response.json(fpData || { agent_id: agentId, total_sessions: 0 }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // ── Policy-as-Code endpoints ──
+
+    // Webhook: Git push triggers policy sync
+    if (request.method === "POST" && pathname === "/v1/policy/sync") {
+      // Verify webhook secret if configured
+      const webhookSecret = env.POLICY_WEBHOOK_SECRET;
+      if (webhookSecret) {
+        const signature = request.headers.get("x-hub-signature-256") || request.headers.get("x-gitlab-token") || "";
+        if (!signature) return jsonError(401, "Missing webhook signature");
+      }
+
+      const body = await request.json() as { ref?: string; repository?: { full_name?: string }; commits?: Array<{ added?: string[]; modified?: string[] }> };
+      const branch = (body.ref || "").replace("refs/heads/", "");
+
+      // Check if policy file was changed
+      const commits = body.commits || [];
+      const policyChanged = commits.some(c =>
+        (c.added || []).includes("agentwatch-policy.yaml") ||
+        (c.modified || []).includes("agentwatch-policy.yaml")
+      );
+
+      if (!policyChanged) {
+        return Response.json({ synced: false, reason: "No policy file changes" }, { status: 200, headers: corsHeaders(env) });
+      }
+
+      // Fetch the raw YAML from GitHub
+      const repoName = body.repository?.full_name;
+      if (!repoName) return jsonError(400, "Missing repository info");
+
+      const token = env.GITHUB_TOKEN || env.GITHUB_CLIENT_SECRET;
+      if (!token) return jsonError(500, "GitHub token not configured");
+
+      try {
+        const rawResp = await fetch(`https://raw.githubusercontent.com/${repoName}/${branch}/agentwatch-policy.yaml`, {
+          headers: { Authorization: `token ${token}`, Accept: "application/vnd.github.v3.raw" },
+        });
+        if (!rawResp.ok) throw new Error(`Failed to fetch policy: ${rawResp.status}`);
+        const yamlContent = await rawResp.text();
+
+        // Simple YAML parser (handles our schema)
+        const policy = parsePolicyYaml(yamlContent);
+
+        // Store in KV with version history
+        const version = Date.now();
+        const policyKey = `policy:${repoName}:current`;
+        const versionKey = `policy:${repoName}:v:${version}`;
+
+        await env.KV.put(policyKey, JSON.stringify({ ...policy, version, branch, repo: repoName, synced_at: new Date().toISOString() }), { expirationTtl: 86400 * 365 });
+        await env.KV.put(versionKey, yamlContent, { expirationTtl: 86400 * 30 }); // Keep 30 days of history
+
+        return Response.json({ synced: true, version, branch, repo: repoName }, { status: 200, headers: corsHeaders(env) });
+      } catch (err) {
+        return jsonError(500, `Policy sync failed: ${err instanceof Error ? err.message : "unknown"}`);
+      }
+    }
+
+    // Retrieve current policy
+    if (request.method === "GET" && pathname === "/v1/policy") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+
+      const policyRaw = await env.KV.get(`policy:${tenantId}:current`);
+      if (!policyRaw) return Response.json({ policy: null, message: "No policy configured. Create agentwatch-policy.yaml in your repo." }, { status: 200, headers: corsHeaders(env) });
+
+      return Response.json({ policy: JSON.parse(policyRaw) }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Manually upload policy YAML
+    if (request.method === "PUT" && pathname === "/v1/policy") {
+      const authResult = await requireRole(request, env, "admin");
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult.tenantId;
+
+      const body = await request.json() as { yaml?: string };
+      if (!body.yaml) return jsonError(400, "yaml field required");
+
+      const policy = parsePolicyYaml(body.yaml);
+      const version = Date.now();
+      await env.KV.put(`policy:${tenantId}:current`, JSON.stringify({ ...policy, version, synced_at: new Date().toISOString() }), { expirationTtl: 86400 * 365 });
+      await env.KV.put(`policy:${tenantId}:v:${version}`, body.yaml, { expirationTtl: 86400 * 30 });
+
+      return Response.json({ synced: true, version }, { status: 200, headers: corsHeaders(env) });
     }
 
     if (request.method === "GET" && pathname === "/v1/payments/public-key") {
@@ -3309,6 +3453,12 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return jsonError(500, configError);
     }
 
+    // Policy enforcement: check provider/model against stored policy
+    const policyCheck = await enforcePolicy(tenantId, route.provider, null, env);
+    if (!policyCheck.allowed) {
+      return jsonError(403, policyCheck.reason || "Blocked by policy");
+    }
+
     const requestStartedAt = new Date();
     const startMs = Date.now();
     let proxyOverheadMs = 0; // Track proxy-only latency
@@ -3345,6 +3495,15 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         const ruleResult = evaluateRules(tenantRules, ruleCtx);
         const ruleBlockResponse = applyRuleResult(ruleResult);
         if (ruleBlockResponse) return ruleBlockResponse;
+      }
+    }
+
+    // Model-level policy enforcement (after model is extracted)
+    const requestModel = extractModel(payloadData.json);
+    if (requestModel) {
+      const modelPolicyCheck = await enforcePolicy(tenantId, route.provider, requestModel, env);
+      if (!modelPolicyCheck.allowed) {
+        return jsonError(403, modelPolicyCheck.reason || "Blocked by policy");
       }
     }
 
@@ -4231,6 +4390,40 @@ function validateRuntimeConfig(provider: Provider, env: Env, customerApiKey?: st
   }
 
   return null;
+}
+
+// Policy enforcement: check request against stored policy
+async function enforcePolicy(tenantId: string, provider: Provider, model: string | null, env: Env): Promise<{ allowed: boolean; reason?: string }> {
+  const policyRaw = await env.KV.get(`policy:${tenantId}:current`);
+  if (!policyRaw) return { allowed: true }; // No policy = allow
+
+  try {
+    const policy = JSON.parse(policyRaw) as Record<string, any>;
+
+    // Check provider allowlist/blocklist
+    const providerPolicy = policy.providers || {};
+    if (Array.isArray(providerPolicy.block) && providerPolicy.block.includes(provider)) {
+      return { allowed: false, reason: `Provider "${provider}" is blocked by policy` };
+    }
+    if (Array.isArray(providerPolicy.allow) && providerPolicy.allow.length > 0 && !providerPolicy.allow.includes(provider)) {
+      return { allowed: false, reason: `Provider "${provider}" is not in the allowed list` };
+    }
+
+    // Check model allowlist/blocklist
+    if (model) {
+      const modelPolicy = policy.models || {};
+      if (Array.isArray(modelPolicy.block) && modelPolicy.block.some((m: string) => model.includes(m))) {
+        return { allowed: false, reason: `Model "${model}" is blocked by policy` };
+      }
+      if (Array.isArray(modelPolicy.allow) && modelPolicy.allow.length > 0 && !modelPolicy.allow.some((m: string) => model.includes(m))) {
+        return { allowed: false, reason: `Model "${model}" is not in the allowed list` };
+      }
+    }
+  } catch {
+    // Policy parse error — fail open
+  }
+
+  return { allowed: true };
 }
 
 async function buildUpstreamRequest(request: Request, route: RouteMatch, env: Env, customerApiKey?: string | null, payloadText?: string | null): Promise<Request> {

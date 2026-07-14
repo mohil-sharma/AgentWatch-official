@@ -25,6 +25,7 @@ export interface Env {
   CORS_ALLOWED_ORIGIN?: string;
   SLACK_WEBHOOK_URL?: string;
   TELEMETRY_QUEUE?: Queue<any>;
+  AUDIT_QUEUE?: Queue<any>;
 
   SSO_ENABLED?: string;
   ADMIN_SECRET?: string;
@@ -45,4 +46,6 @@ export interface Env {
   GITHUB_CLIENT_SECRET?: string;
   STARTER_PLAN_ID?: string;
   PRO_PLAN_ID?: string;
+  POLICY_WEBHOOK_SECRET?: string;
+  GITHUB_TOKEN?: string;
 }

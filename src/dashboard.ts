@@ -213,6 +213,8 @@ export const dashboardHtml = `<!DOCTYPE html>
                 <div class="space-y-0.5">
                     <div class="sidebar-link" onclick="showTab('policies',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>Policies ✦</div>
                     <div class="sidebar-link" onclick="showTab('anomalies',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>Anomalies ✦</div>
+                    <div class="sidebar-link" onclick="showTab('replay',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>Replay</div>
+                    <div class="sidebar-link" onclick="showTab('policy',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>Policy</div>
                     <div class="sidebar-link" onclick="showTab('budgets',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Teams & Budgets ✦</div>
                     <div class="sidebar-link" onclick="showTab('keys',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>Access Control ✦</div>
                     <div class="sidebar-link" onclick="showTab('audit',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>Audit Logs ✦</div>
@@ -435,6 +437,118 @@ export const dashboardHtml = `<!DOCTYPE html>
             </div>
             <div class="space-y-3" id="anomaliesList">
                 <div class="text-center py-8" style="color:var(--text-muted);">Loading...</div>
+            </div>
+        </div>
+
+        <!-- Replay Tab -->
+        <div id="tab-replay" class="hidden fade-in relative" style="min-height: 400px;">
+            <div class="space-y-6">
+                <!-- Session Replay -->
+                <div>
+                    <h3 class="text-lg font-bold mb-4" style="color:var(--text);">Session Replay</h3>
+                    <div class="flex gap-3 mb-4">
+                        <input type="text" id="replaySessionId" placeholder="Enter Session ID" class="flex-1 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                        <button onclick="loadSessionReplay()" class="px-5 py-2.5 rounded-lg text-sm font-bold" style="background:var(--accent);color:#080A12;">Load Replay</button>
+                    </div>
+                    <div id="sessionReplayStats" class="hidden grid grid-cols-2 md:grid-cols-5 gap-3 mb-4"></div>
+                    <div id="sessionReplayTimeline" class="space-y-2"></div>
+                </div>
+
+                <!-- What-If Panel -->
+                <div id="whatIfPanel" class="hidden glass rounded-xl p-6">
+                    <h3 class="text-lg font-bold mb-4" style="color:var(--text);">What-If Analysis</h3>
+                    <div class="flex items-center gap-4 mb-4">
+                        <label class="text-sm" style="color:var(--text-dim);">Simulate budget:</label>
+                        <input type="number" id="whatIfBudget" step="0.50" min="0" placeholder="2.00" class="w-32 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                        <span class="text-sm" style="color:var(--text-muted);">USD</span>
+                        <button onclick="runWhatIf()" class="px-4 py-2 rounded-lg text-sm font-bold" style="background:var(--accent);color:#080A12;">Simulate</button>
+                    </div>
+                    <div id="whatIfResults" class="hidden"></div>
+                </div>
+
+                <!-- Agent Replay -->
+                <div>
+                    <h3 class="text-lg font-bold mb-4" style="color:var(--text);">Agent Behavior Replay</h3>
+                    <div class="flex gap-3 mb-4">
+                        <input type="text" id="replayAgentId" placeholder="Enter Agent ID (from metadata)" class="flex-1 bg-[var(--surface-2)] border border-[var(--border)] rounded-lg px-4 py-2.5 text-sm font-mono focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                        <select id="replayAgentDays" class="bg-[var(--surface-2)] border border-[var(--border)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[var(--accent)]" style="color:var(--text-bright);">
+                            <option value="7">7 days</option>
+                            <option value="14">14 days</option>
+                            <option value="30">30 days</option>
+                        </select>
+                        <button onclick="loadAgentReplay()" class="px-5 py-2.5 rounded-lg text-sm font-bold" style="background:var(--accent);color:#080A12;">Load Agent</button>
+                    </div>
+                    <div id="agentReplayStats" class="hidden grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"></div>
+                    <div id="agentReplayCharts" class="hidden grid md:grid-cols-2 gap-4 mb-4"></div>
+                    <div id="agentReplayAnomalies" class="hidden"></div>
+                </div>
+
+                <!-- Cross-Provider View -->
+                <div id="crossProviderPanel" class="hidden">
+                    <h3 class="text-lg font-bold mb-4" style="color:var(--text);">Cross-Provider Analysis</h3>
+                    <div id="crossProviderTable" class="overflow-x-auto"></div>
+                    <div id="crossProviderInsights" class="mt-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Policy-as-Code Tab -->
+        <div id="tab-policy" class="hidden fade-in relative" style="min-height: 400px;">
+            <div class="space-y-6">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold" style="color:var(--text);">Policy-as-Code</h3>
+                    <button onclick="loadPolicy()" class="px-4 py-2 rounded-lg text-sm font-bold" style="background:var(--accent);color:#080A12;">Load Policy</button>
+                </div>
+
+                <div id="policyStatus" class="glass rounded-xl p-6">
+                    <div class="text-center py-8" style="color:var(--text-muted);">Click "Load Policy" to view your current policy configuration.</div>
+                </div>
+
+                <div id="policyDetails" class="hidden space-y-4">
+                    <!-- Governance Mode -->
+                    <div class="glass rounded-xl p-5">
+                        <h4 class="text-sm font-bold mb-3" style="color:var(--text);">Governance Mode</h4>
+                        <div id="policyGovernance" class="text-[13px]" style="color:var(--text-dim);"></div>
+                    </div>
+
+                    <!-- Budget Rules -->
+                    <div class="glass rounded-xl p-5">
+                        <h4 class="text-sm font-bold mb-3" style="color:var(--text);">Budget Rules</h4>
+                        <div id="policyBudgets" class="text-[13px]" style="color:var(--text-dim);"></div>
+                    </div>
+
+                    <!-- Model Controls -->
+                    <div class="glass rounded-xl p-5">
+                        <h4 class="text-sm font-bold mb-3" style="color:var(--text);">Model Controls</h4>
+                        <div id="policyModels" class="text-[13px]" style="color:var(--text-dim);"></div>
+                    </div>
+
+                    <!-- Provider Controls -->
+                    <div class="glass rounded-xl p-5">
+                        <h4 class="text-sm font-bold mb-3" style="color:var(--text);">Provider Controls</h4>
+                        <div id="policyProviders" class="text-[13px]" style="color:var(--text-dim);"></div>
+                    </div>
+
+                    <!-- Custom Rules -->
+                    <div class="glass rounded-xl p-5">
+                        <h4 class="text-sm font-bold mb-3" style="color:var(--text);">Custom Rules</h4>
+                        <div id="policyRules" class="text-[13px]" style="color:var(--text-dim);"></div>
+                    </div>
+
+                    <!-- Sync Info -->
+                    <div class="glass rounded-xl p-5">
+                        <h4 class="text-sm font-bold mb-3" style="color:var(--text);">Sync Status</h4>
+                        <div id="policySync" class="text-[13px]" style="color:var(--text-dim);"></div>
+                    </div>
+                </div>
+
+                <!-- Manual Upload -->
+                <div class="glass rounded-xl p-5">
+                    <h4 class="text-sm font-bold mb-3" style="color:var(--text);">Manual Policy Upload</h4>
+                    <p class="text-[12px] mb-3" style="color:var(--text-muted);">Paste your agentwatch-policy.yaml content below. This overrides any Git-synced policy.</p>
+                    <textarea id="policyYamlInput" rows="10" class="w-full bg-[var(--surface-2)] border border-[var(--border)] rounded-lg px-4 py-3 text-sm font-mono focus:outline-none focus:border-[var(--accent)] resize-y" style="color:var(--text-bind);" placeholder="version: '1.0'\nbudgets:\n  default:\n    session_budget_usd: 5.00"></textarea>
+                    <button onclick="uploadPolicy()" class="mt-3 px-5 py-2.5 rounded-lg text-sm font-bold" style="background:var(--accent);color:#080A12;">Upload Policy</button>
+                </div>
             </div>
         </div>
 
@@ -1789,6 +1903,285 @@ export const dashboardHtml = `<!DOCTYPE html>
             document.getElementById('timelineContent').innerHTML = html;
         } catch (e) {
             document.getElementById('timelineContent').innerHTML = '<p style="color:var(--red);">Error: ' + esc(e.message) + '</p>';
+        }
+    };
+
+    // --- Agent Behavior Replay ---
+    window.loadSessionReplay = async function() {
+        var sessionId = document.getElementById('replaySessionId').value.trim();
+        if (!sessionId) return;
+        var statsEl = document.getElementById('sessionReplayStats');
+        var timelineEl = document.getElementById('sessionReplayTimeline');
+        var whatIfPanel = document.getElementById('whatIfPanel');
+        statsEl.innerHTML = '<div class="text-center py-4 col-span-full" style="color:var(--text-muted);">Loading replay...</div>';
+        statsEl.classList.remove('hidden');
+        timelineEl.innerHTML = '';
+
+        try {
+            var resp = await fetch('/v1/replay/session?session_id=' + encodeURIComponent(sessionId), {
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) throw new Error('Failed to load session replay');
+            var data = await resp.json();
+
+            // Stats
+            statsEl.innerHTML =
+                '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Total Cost</div><div class="text-lg font-bold font-mono" style="color:var(--green);">$' + (data.total_cost_usd || 0).toFixed(4) + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Requests</div><div class="text-lg font-bold font-mono">' + (data.total_requests || 0) + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Blocked</div><div class="text-lg font-bold font-mono" style="color:var(--red);">' + (data.blocked_requests || 0) + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Models</div><div class="text-lg font-bold font-mono">' + (data.models_used || []).length + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Providers</div><div class="text-lg font-bold font-mono">' + (data.providers_used || []).length + '</div></div>';
+
+            // Timeline
+            var requests = data.requests || [];
+            if (requests.length === 0) {
+                timelineEl.innerHTML = '<p class="text-center py-4" style="color:var(--text-muted);">No requests found for this session.</p>';
+                return;
+            }
+
+            var html = '<div class="relative pl-6 border-l-2" style="border-color:var(--border);">';
+            requests.forEach(function(r, i) {
+                var isBlocked = r.response_status === 402 || r.response_status === 429;
+                var isError = r.response_status >= 400 && !isBlocked;
+                var color = isBlocked ? 'var(--red)' : isError ? 'var(--amber)' : 'var(--green)';
+                var dotBg = isBlocked ? 'rgba(248,81,73,0.2)' : isError ? 'rgba(210,153,34,0.2)' : 'rgba(63,185,80,0.2)';
+                var time = new Date(r.timestamp).toLocaleTimeString();
+                var cost = '$' + ((r.prompt_tokens || 0) * 0.0025 + (r.completion_tokens || 0) * 0.01).toFixed(4);
+                var risks = (r.identified_risks || []).length > 0 ? '<span class="ml-2 text-[10px] px-1.5 py-0.5 rounded" style="background:rgba(248,81,73,0.15);color:var(--red);">' + r.identified_risks.length + ' risk(s)</span>' : '';
+
+                html += '<div class="relative mb-3 flex items-start gap-3">'
+                    + '<div class="absolute -left-[31px] top-1 w-4 h-4 rounded-full border-2 flex items-center justify-center" style="border-color:' + color + ';background:' + dotBg + ';"><div class="w-1.5 h-1.5 rounded-full" style="background:' + color + ';"></div></div>'
+                    + '<div class="flex-1 glass rounded-lg p-3">'
+                    + '<div class="flex items-center justify-between mb-1">'
+                    + '<span class="text-[11px] font-mono" style="color:var(--text-muted);">' + time + ' #' + (i + 1) + '</span>'
+                    + '<span class="text-[11px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(255,255,255,0.05);color:' + color + ';">' + (r.response_status || '?') + '</span>'
+                    + '</div>'
+                    + '<div class="flex items-center gap-3 text-[12px]">'
+                    + '<span style="color:var(--text);">' + esc(r.provider) + '</span>'
+                    + '<span class="font-mono" style="color:var(--text-dim);">' + esc(r.model || 'unknown') + '</span>'
+                    + '<span class="font-mono" style="color:var(--text-dim);">' + (r.prompt_tokens || 0) + '+' + (r.completion_tokens || 0) + ' tok</span>'
+                    + '<span class="font-mono" style="color:var(--green);">' + cost + '</span>'
+                    + '<span class="font-mono" style="color:var(--text-muted);">' + (r.total_latency_ms || 0) + 'ms</span>'
+                    + risks
+                    + '</div>'
+                    + '</div></div>';
+            });
+            html += '</div>';
+            timelineEl.innerHTML = html;
+
+            // Show what-if panel
+            whatIfPanel.classList.remove('hidden');
+            document.getElementById('whatIfBudget').value = (data.total_cost_usd || 0).toFixed(2);
+        } catch (e) {
+            statsEl.innerHTML = '';
+            timelineEl.innerHTML = '<p style="color:var(--red);">Error: ' + esc(e.message) + '</p>';
+        }
+    };
+
+    window.runWhatIf = async function() {
+        var sessionId = document.getElementById('replaySessionId').value.trim();
+        var budget = parseFloat(document.getElementById('whatIfBudget').value);
+        if (!sessionId || isNaN(budget)) return;
+        var resultsEl = document.getElementById('whatIfResults');
+        resultsEl.innerHTML = '<p style="color:var(--text-muted);">Simulating...</p>';
+        resultsEl.classList.remove('hidden');
+
+        try {
+            var resp = await fetch('/v1/replay/what-if', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ session_id: sessionId, budget_usd: budget })
+            });
+            if (!resp.ok) throw new Error('Simulation failed');
+            var data = await resp.json();
+
+            var blockedAt = data.would_block_after_request;
+            resultsEl.innerHTML =
+                '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Budget</div><div class="text-lg font-bold font-mono" style="color:var(--accent);">$' + budget.toFixed(2) + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Block After</div><div class="text-lg font-bold font-mono" style="color:var(--red);">' + (blockedAt ? 'Req #' + blockedAt : 'Never') + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Requests Saved</div><div class="text-lg font-bold font-mono" style="color:var(--green);">' + (data.requests_over_budget || 0) + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Cost Saved</div><div class="text-lg font-bold font-mono" style="color:var(--green);">$' + (data.cost_saved || 0).toFixed(4) + '</div></div>'
+                + '</div>';
+        } catch (e) {
+            resultsEl.innerHTML = '<p style="color:var(--red);">Error: ' + esc(e.message) + '</p>';
+        }
+    };
+
+    window.loadAgentReplay = async function() {
+        var agentId = document.getElementById('replayAgentId').value.trim();
+        var days = document.getElementById('replayAgentDays').value;
+        if (!agentId) return;
+        var statsEl = document.getElementById('agentReplayStats');
+        var chartsEl = document.getElementById('agentReplayCharts');
+        var anomaliesEl = document.getElementById('agentReplayAnomalies');
+        var crossPanel = document.getElementById('crossProviderPanel');
+        statsEl.innerHTML = '<div class="text-center py-4 col-span-full" style="color:var(--text-muted);">Loading agent data...</div>';
+        statsEl.classList.remove('hidden');
+
+        try {
+            // Load agent summary + cross-provider in parallel
+            var [agentResp, crossResp, fpResp] = await Promise.all([
+                fetch('/v1/replay/agent?agent_id=' + encodeURIComponent(agentId) + '&days=' + days, { headers: { 'Authorization': 'Bearer ' + AUTH_KEY } }),
+                fetch('/v1/replay/cross-provider?agent_id=' + encodeURIComponent(agentId) + '&days=' + days, { headers: { 'Authorization': 'Bearer ' + AUTH_KEY } }),
+                fetch('/v1/replay/fingerprint?agent_id=' + encodeURIComponent(agentId) + '&days=' + days, { headers: { 'Authorization': 'Bearer ' + AUTH_KEY } })
+            ]);
+
+            var agentData = agentResp.ok ? await agentResp.json() : {};
+            var crossData = crossResp.ok ? await crossResp.json() : {};
+            var fpData = fpResp.ok ? await fpResp.json() : {};
+
+            // Stats
+            statsEl.innerHTML =
+                '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Total Cost</div><div class="text-lg font-bold font-mono" style="color:var(--green);">$' + (agentData.total_cost_usd || 0).toFixed(4) + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Requests</div><div class="text-lg font-bold font-mono">' + (agentData.total_requests || 0) + '</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Avg Latency</div><div class="text-lg font-bold font-mono">' + Math.round(agentData.avg_latency_ms || 0) + 'ms</div></div>'
+                + '<div class="glass rounded-lg p-3 text-center"><div class="text-[11px] mb-1" style="color:var(--text-muted);">Error Rate</div><div class="text-lg font-bold font-mono" style="color:var(--red);">' + ((agentData.error_rate || 0) * 100).toFixed(1) + '%</div></div>';
+
+            // Daily chart
+            var daily = agentData.daily || [];
+            if (daily.length > 0) {
+                var maxCost = Math.max(...daily.map(function(d) { return d.cost_usd || 0; }));
+                var chartHtml = '<div class="glass rounded-lg p-4"><div class="text-[12px] font-bold mb-3" style="color:var(--text);">Cost by Day</div><div class="flex items-end gap-1" style="height:120px;">';
+                daily.forEach(function(d) {
+                    var h = maxCost > 0 ? ((d.cost_usd || 0) / maxCost * 100) : 0;
+                    chartHtml += '<div class="flex-1 flex flex-col items-center gap-1"><div class="w-full rounded-t" style="height:' + Math.max(h, 2) + 'px;background:var(--accent);opacity:0.7;"></div><div class="text-[9px] font-mono" style="color:var(--text-muted);">' + new Date(d.day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + '</div></div>';
+                });
+                chartHtml += '</div></div>';
+                chartsEl.innerHTML = chartHtml;
+                chartsEl.classList.remove('hidden');
+            }
+
+            // Anomalies
+            if (agentData.anomaly_count > 0) {
+                anomaliesEl.innerHTML = '<div class="glass rounded-lg p-4" style="border-color:rgba(248,81,73,0.2);"><div class="text-[13px] font-bold" style="color:var(--red);">Anomalies Detected: ' + agentData.anomaly_count + '</div><div class="text-[12px] mt-1" style="color:var(--text-dim);">Requests with identified risks in the last ' + days + ' days.</div></div>';
+                anomaliesEl.classList.remove('hidden');
+            }
+
+            // Cross-provider
+            var providers = crossData.providers || [];
+            if (providers.length > 0) {
+                var tableHtml = '<table class="w-full text-[13px]"><thead><tr style="border-bottom:1px solid var(--border);"><th class="text-left py-2 px-3" style="color:var(--text-muted);">Provider</th><th class="text-right py-2 px-3" style="color:var(--text-muted);">Requests</th><th class="text-right py-2 px-3" style="color:var(--text-muted);">Cost</th><th class="text-right py-2 px-3" style="color:var(--text-muted);">Avg Latency</th><th class="text-right py-2 px-3" style="color:var(--text-muted);">Blocked</th></tr></thead><tbody>';
+                providers.forEach(function(p) {
+                    tableHtml += '<tr style="border-bottom:1px solid var(--border);"><td class="py-2 px-3 font-semibold">' + esc(p.provider) + '</td><td class="py-2 px-3 text-right font-mono">' + p.requests + '</td><td class="py-2 px-3 text-right font-mono" style="color:var(--green);">$' + (p.cost_usd || 0).toFixed(4) + '</td><td class="py-2 px-3 text-right font-mono">' + Math.round(p.avg_latency || 0) + 'ms</td><td class="py-2 px-3 text-right font-mono" style="color:var(--red);">' + (p.blocked || 0) + '</td></tr>';
+                });
+                tableHtml += '</tbody></table>';
+                document.getElementById('crossProviderTable').innerHTML = tableHtml;
+
+                var insights = crossData.cost_optimization_potential || {};
+                if (insights.potential_savings_pct > 0) {
+                    document.getElementById('crossProviderInsights').innerHTML = '<div class="glass rounded-lg p-3 mt-3" style="border-color:rgba(63,185,80,0.2);"><div class="text-[12px]" style="color:var(--text-dim);">Cost optimization: switching from <strong>' + esc(insights.most_expensive_provider || '') + '</strong> to <strong>' + esc(insights.cheapest_provider || '') + '</strong> could save ~<strong style="color:var(--green);">' + insights.potential_savings_pct + '%</strong></div></div>';
+                }
+                crossPanel.classList.remove('hidden');
+            }
+        } catch (e) {
+            statsEl.innerHTML = '<p style="color:var(--red);">Error: ' + esc(e.message) + '</p>';
+        }
+    };
+
+    // --- Policy-as-Code ---
+    window.loadPolicy = async function() {
+        var statusEl = document.getElementById('policyStatus');
+        var detailsEl = document.getElementById('policyDetails');
+        statusEl.innerHTML = '<div class="text-center py-4" style="color:var(--text-muted);">Loading policy...</div>';
+
+        try {
+            var resp = await fetch('/v1/policy', {
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY }
+            });
+            if (!resp.ok) throw new Error('Failed to load policy');
+            var data = await resp.json();
+
+            if (!data.policy) {
+                statusEl.innerHTML = '<div class="text-center py-8"><div class="text-2xl mb-3" style="color:var(--text-muted);">No Policy Configured</div><p class="text-[13px]" style="color:var(--text-muted);">Create an <code class="px-1.5 py-0.5 rounded" style="background:var(--surface-2);">agentwatch-policy.yaml</code> in your repo and set up a webhook to sync it.</p></div>';
+                detailsEl.classList.add('hidden');
+                return;
+            }
+
+            var p = data.policy;
+
+            statusEl.innerHTML = '<div class="flex items-center gap-3 mb-4"><div class="w-3 h-3 rounded-full" style="background:var(--green);"></div><span class="text-sm font-bold" style="color:var(--green);">Policy Active</span></div>'
+                + '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-[12px]">'
+                + '<div><span style="color:var(--text-muted);">Version:</span> <span class="font-mono">' + (p.version || 'unknown') + '</span></div>'
+                + '<div><span style="color:var(--text-muted);">Synced:</span> <span class="font-mono">' + (p.synced_at || 'manual') + '</span></div>'
+                + '<div><span style="color:var(--text-muted);">Branch:</span> <span class="font-mono">' + (p.branch || 'N/A') + '</span></div>'
+                + '<div><span style="color:var(--text-muted);">Repo:</span> <span class="font-mono">' + (p.repo || 'N/A') + '</span></div>'
+                + '</div>';
+
+            detailsEl.classList.remove('hidden');
+
+            // Governance
+            var gov = p.governance || {};
+            document.getElementById('policyGovernance').innerHTML = '<div class="flex items-center gap-4"><span>Mode: <strong class="px-2 py-0.5 rounded text-[11px]" style="background:rgba(88,166,255,0.1);color:var(--accent);">' + (gov.mode || 'hard') + '</strong></span><span>PII: <strong class="px-2 py-0.5 rounded text-[11px]" style="background:rgba(210,153,34,0.1);color:var(--amber);">' + (gov.pii_detection || 'off') + '</strong></span></div>';
+
+            // Budgets
+            var budgets = p.budgets || {};
+            var defaultBudget = budgets.default || {};
+            var teams = budgets.teams || {};
+            var budgetHtml = '<div class="mb-2"><span style="color:var(--text-muted);">Default:</span> $' + (defaultBudget.session_budget_usd || 5) + '/session, ' + (defaultBudget.monthly_limit_requests || 100000) + ' req/mo</div>';
+            if (Object.keys(teams).length > 0) {
+                budgetHtml += '<div class="space-y-1">';
+                Object.keys(teams).forEach(function(team) {
+                    var t = teams[team];
+                    budgetHtml += '<div class="flex items-center gap-2"><span class="font-semibold">' + esc(team) + ':</span> <span class="font-mono">$' + (t.session_budget_usd || '-') + '/session, ' + (t.monthly_limit_requests || '-') + ' req/mo</span></div>';
+                });
+                budgetHtml += '</div>';
+            }
+            document.getElementById('policyBudgets').innerHTML = budgetHtml;
+
+            // Models
+            var models = p.models || {};
+            var modelHtml = '';
+            if (models.allow && models.allow.length > 0) modelHtml += '<div>Allow: <span class="font-mono">' + models.allow.join(', ') + '</span></div>';
+            if (models.block && models.block.length > 0) modelHtml += '<div>Block: <span class="font-mono" style="color:var(--red);">' + models.block.join(', ') + '</span></div>';
+            if (!modelHtml) modelHtml = '<span style="color:var(--text-muted);">All models allowed</span>';
+            document.getElementById('policyModels').innerHTML = modelHtml;
+
+            // Providers
+            var providers = p.providers || {};
+            var provHtml = '';
+            if (providers.allow && providers.allow.length > 0) provHtml += '<div>Allow: <span class="font-mono">' + providers.allow.join(', ') + '</span></div>';
+            if (providers.block && providers.block.length > 0) provHtml += '<div>Block: <span class="font-mono" style="color:var(--red);">' + providers.block.join(', ') + '</span></div>';
+            if (!provHtml) provHtml = '<span style="color:var(--text-muted);">All providers allowed</span>';
+            document.getElementById('policyProviders').innerHTML = provHtml;
+
+            // Rules
+            var rules = p.rules || [];
+            if (rules.length > 0) {
+                var rulesHtml = '<div class="space-y-2">';
+                rules.forEach(function(r) {
+                    rulesHtml += '<div class="glass rounded-lg p-3"><div class="flex items-center justify-between mb-1"><span class="font-semibold">' + esc(r.name || 'Unnamed rule') + '</span><span class="text-[10px] px-1.5 py-0.5 rounded" style="background:rgba(248,81,73,0.1);color:var(--red);">' + (r.action || 'block') + '</span></div><div class="text-[11px] font-mono" style="color:var(--text-muted);">' + esc(r.message || '') + '</div></div>';
+                });
+                rulesHtml += '</div>';
+                document.getElementById('policyRules').innerHTML = rulesHtml;
+            } else {
+                document.getElementById('policyRules').innerHTML = '<span style="color:var(--text-muted);">No custom rules</span>';
+            }
+
+            // Sync info
+            document.getElementById('policySync').innerHTML = '<div class="text-[12px]" style="color:var(--text-muted);">Policy synced via webhook or manual upload. Git-synced policies auto-update on push to agentwatch-policy.yaml.</div>';
+
+        } catch (e) {
+            statusEl.innerHTML = '<p style="color:var(--red);">Error: ' + esc(e.message) + '</p>';
+        }
+    };
+
+    window.uploadPolicy = async function() {
+        var yaml = document.getElementById('policyYamlInput').value.trim();
+        if (!yaml) return;
+        var statusEl = document.getElementById('policyStatus');
+        try {
+            var resp = await fetch('/v1/policy', {
+                method: 'PUT',
+                headers: { 'Authorization': 'Bearer ' + AUTH_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ yaml })
+            });
+            if (!resp.ok) throw new Error('Failed to upload policy');
+            var data = await resp.json();
+            statusEl.innerHTML = '<div class="flex items-center gap-3 mb-2"><div class="w-3 h-3 rounded-full" style="background:var(--green);"></div><span class="text-sm font-bold" style="color:var(--green);">Policy uploaded (v' + data.version + ')</span></div>';
+            loadPolicy();
+        } catch (e) {
+            statusEl.innerHTML = '<p style="color:var(--red);">Error: ' + esc(e.message) + '</p>';
         }
     };
 
