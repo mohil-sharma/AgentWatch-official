@@ -2,15 +2,15 @@
 const faqs = [
   {
     question: "What is AgentWatch?",
-    answer: "The spending limit on your AI credit card. AgentWatch sits between your app and LLM providers. When an agent tries to spend more than its session budget, the call is blocked — before it happens."
+    answer: "AgentWatch is an Agent Forensics & Anomaly Engine. It detects when AI agents are spiraling — quadratic token growth, repeated error patterns, exponential cost acceleration — and kills the loop before it drains your wallet. Budget caps stop the bleeding at $500. AgentWatch detects the pattern at $2."
   },
   {
-    question: "How does budget enforcement work?",
-    answer: "Every request goes through a synchronous budget check. If the session has exceeded its dollar ceiling, AgentWatch returns a 402 and blocks the call. This happens in under a millisecond at the edge."
+    question: "How is this different from budget enforcement?",
+    answer: "Budget caps (like Cloudflare AI Gateway, Bifrost) stop spending at a dollar threshold. AgentWatch detects the behavioral pattern that causes the spend — recursive loops, exponential token growth, repeated errors. It kills the loop at $2, before it ever reaches $500."
   },
   {
     question: "What happens if AgentWatch goes down?",
-    answer: "AgentWatch is fully configurable. By default, it fails open — meaning if we have an issue, your API calls proceed normally. For cost-sensitive workloads, you can configure it to 'Fail Closed', ensuring strict budget enforcement even during infrastructure outages."
+    answer: "AgentWatch is fully configurable. By default, it fails open — meaning if we have an issue, your API calls proceed normally. The intelligence layer never becomes a single point of failure."
   },
   {
     question: "Can't developers just bypass it?",
@@ -80,8 +80,8 @@ const structuredData = {
 
         <div class="space-y-4">
             {faqs.map((faq, index) => (
-                <details data-faq-item class="glass rounded-xl overflow-hidden group transition-colors transition-shadow duration-300 border border-white/5 bg-slate-900/40 backdrop-blur-xl hover:border-white/10 hover:bg-white/[0.03]" open={index === 0}>
-                    <summary class="px-6 py-4 cursor-pointer font-bold text-slate-200 hover:text-white transition-colors transition-shadow duration-300 flex items-center justify-between">
+                <details data-faq-item class="glass rounded-xl overflow-hidden group transition-colors transition-shadow duration-300 border border-[var(--glass-border-05)] bg-[var(--glass-bg-02)] backdrop-blur-xl hover:border-[var(--glass-border-10)] hover:bg-[var(--glass-bg-04)]" open={index === 0}>
+                    <summary class="px-6 py-4 cursor-pointer font-bold text-[var(--text)] hover:text-[var(--white-dynamic)] transition-colors transition-shadow duration-300 flex items-center justify-between">
                         {faq.question}
                         <svg class="w-5 h-5 text-[var(--text-muted)] transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg>
                     </summary>
@@ -110,7 +110,7 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             {
                 scrollTrigger: { trigger: faqSection, start: 'top 75%' },
                 opacity: 1, y: 0, stagger: 0.1, duration: 0.6, ease: 'power2.out',
-                immediateRender: false, clearProps: 'all'
+                clearProps: 'all'
             }
         );
 
@@ -119,7 +119,7 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             {
                 scrollTrigger: { trigger: faqSection, start: 'top 75%' },
                 opacity: 1, y: 0, stagger: 0.05, duration: 0.5, ease: 'power2.out', delay: 0.3,
-                immediateRender: false, clearProps: 'all'
+                clearProps: 'all'
             }
         );
     }

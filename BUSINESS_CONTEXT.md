@@ -6,9 +6,9 @@ _For AI agents and collaborators. Read this before doing any work on AgentWatch.
 
 ## What We Are Building
 
-AgentWatch is an **LLM governance edge proxy** — it sits between your application and AI providers (OpenAI, Anthropic, etc.) and enforces rules before the call fires.
+AgentWatch is an **Agent Forensics & Anomaly Engine** — it detects when AI agents are spiraling, kills the loop, and shows you exactly what happened. It sits on top of whatever gateway your team already uses (Cloudflare AI Gateway, Bifrost, agentgateway, or our own proxy).
 
-**The product in one sentence:** "Stop runaway AI agents before they burn your budget."
+**The product in one sentence:** "Your gateway watches the meter. AgentWatch watches the driver."
 
 **The 2-line integration:** Change your base URL. Combine your keys. Done. No SDK.
 
@@ -25,141 +25,107 @@ client = OpenAI(
 
 When autonomous AI agents get stuck in recursive error-correction loops, they execute continuously. Each retry appends the previous failure to the context window, causing token size to grow quadratically. A single stuck agent can burn **$8,000 in 4 hours**.
 
-Passive monitoring tools (Datadog, Helicone, Langfuse) show you the damage **after** it happens. AgentWatch **prevents it from happening**.
+Budget caps stop the bleeding at $500. But the loop started at $2. **By the time the cap fires, 96% of the damage is done.**
 
-**Key insight:** "Governance without enforcement is just documentation."
+AgentWatch detects the **shape** of a runaway loop — quadratic token growth, repeated error patterns, exponential cost acceleration — and kills it at $2, before it ever reaches $500.
 
 ---
 
-## Why Observability Tools Can't Solve This
+## Why Existing Gateways Can't Solve This
 
-Helicone, Portkey, Langfuse, and LangWatch all focus on **post-call tracing** — they log what happened. None of them enforce at the network layer before the call fires. Their architecture is designed for debugging, not prevention.
+Cloudflare AI Gateway, Bifrost, and agentgateway all offer free budget enforcement. They cap spending at a dollar threshold. But they don't detect **why** an agent is spiraling.
 
-AgentWatch is the only solution that enforces at the **pre-call** layer — the request is blocked before it reaches the provider. This is architecturally different from observability.
+| What they do | What they miss |
+|-------------|---------------|
+| Cap at $500 | Detect the loop at $2 |
+| Block when over budget | Kill when the pattern is wrong |
+| Log what happened | Show why it happened |
+| Per-request limits | Per-session behavioral analysis |
+
+AgentWatch is the only tool that analyzes agent **behavior**, not just agent **spend**.
 
 ---
 
 ## Business Ideology
 
-1. **Prevention over observation.** We don't watch things go wrong — we stop them from going wrong.
-2. **2-line integration.** No SDK, no library, no vendor lock-in. Change your base URL. That's it.
-3. **Fail-open.** If AgentWatch goes down, your traffic proceeds normally. Governance never becomes a single point of failure.
-4. **Zero data retention.** We never store prompts or completions — only metadata (tokens, cost, latency). Your data stays yours.
-5. **Provider-agnostic.** We govern OpenAI, Anthropic, Groq, xAI, Gemini, Azure, Bedrock, Mistral, Cohere, and Xiaomi from one control plane. No single provider can do this.
-6. **Enterprise-ready from day one.** SOC 2 exports, SSO/SAML, data residency, audit logs, team budgets. Not features we'll add later — they're already built.
-
----
-
-## Current Product Status
-
-**Live at:** https://agent-watch.dev
-**API:** https://api.agent-watch.dev
-**GitHub:** https://github.com/AgentWatch-dev/AgentWatch
-**Docs:** https://docs.agent-watch.dev
-
-**Test coverage:** 464 tests across 35 files, all passing.
-**TypeScript:** Clean typecheck, 0 errors.
-**Architecture:** Single Cloudflare Worker monolith (~6,300 lines in src/index.ts).
-
-### What's Built
-
-| Feature | Status |
-|---------|--------|
-| Pre-call budget enforcement | ✅ |
-| Session-level dollar caps | ✅ |
-| Loop detection (quadratic growth) | ✅ |
-| Kill switch | ✅ |
-| Agent Behavior Replay (session/agent/cross-provider/what-if/fingerprint) | ✅ |
-| Policy-as-Code (YAML + webhook sync + enforcement) | ✅ |
-| Weekly governance digest (automated email) | ✅ |
-| PII detection | ✅ |
-| SOC 2 compliance exports | ✅ |
-| SAML SSO | ✅ |
-| EU data residency | ✅ |
-| Custom rules engine | ✅ |
-| 10 providers supported | ✅ |
-| Edge prompt caching | ✅ |
-| Dashboard (7 tabs) | ✅ |
-| Live demo | ✅ |
+1. **Behavior over spend.** We don't just cap dollars — we detect the pattern that causes the spend.
+2. **Brain over plumbing.** The gateway layer is commoditized (Cloudflare, Bifrost, agentgateway are free). The intelligence layer is not.
+3. **Parasitize, don't replace.** Sit on top of whatever gateway a team already uses. Don't ask them to rip out their infrastructure.
+4. **Fail-open.** If AgentWatch goes down, traffic proceeds normally. Intelligence never becomes a single point of failure.
+5. **Provider-agnostic forensics.** Track the same agent across OpenAI, Anthropic, Groq. See the full picture no single provider can.
+6. **Open-core model.** Core engine is Apache 2.0. SaaS adds managed hosting, dashboard, support, compliance.
 
 ---
 
 ## Competitive Landscape
 
-| Competitor | What They Do | What They Don't |
-|------------|-------------|-----------------|
-| **Portkey** | AI gateway + observability, 1,600+ models | No hard budget blocking, no loop detection, no kill switch |
-| **Helicone** | LLM observability, session tracing | No enforcement, maintenance mode (joined Mintlify) |
-| **Langfuse** | Open-source LLM observability | No enforcement, self-hosted or cloud only |
-| **LangWatch** | LLM quality + CI testing | No enforcement, CI-focused |
+### commoditized (free/commodity)
+- **Cloudflare AI Gateway**: Dollar-based spend limits, free on all plans
+- **AgentGateway**: Pre-call enforcement, Linux Foundation backed, Apache 2.0
+- **Bifrost**: 11μs latency, virtual keys with budgets, Apache 2.0
 
-**Our moat:** Multi-provider governance with hard enforcement. No single provider can replicate this (they only see their own API). Observability tools won't build it (they'd rather sell dashboards than save you money).
+### Acquired / Enterprise
+- **Portkey (Palo Alto)**: Full governance platform inside Prisma AIRS
+- **Helicone (Mintlify)**: Maintenance mode, acquired
+
+### Observability (post-call only)
+- **Langfuse**: Open-source tracing, no enforcement
+- **LangWatch**: CI testing, no enforcement
+
+### AgentWatch's Position
+None of the above detect the **shape** of a runaway loop. They cap the budget. AgentWatch detects the behavior pattern and kills it before the cap fires.
+
+---
+
+## What We've Built
+
+| Feature | Category | Status |
+|---------|----------|--------|
+| Loop detection (quadratic growth) | Brain | ✅ |
+| Agent Behavior Replay | Brain | ✅ |
+| Cross-provider forensics | Brain | ✅ |
+| What-if simulation | Brain | ✅ |
+| Behavior fingerprinting | Brain | ✅ |
+| Policy-as-Code | Governance | ✅ |
+| Weekly governance digest | Intelligence | ✅ |
+| Pre-call budget enforcement | Plumbing | ✅ (commoditized) |
+| Provider routing | Plumbing | ✅ (commoditized) |
+| Dashboard | SaaS | ✅ |
+| 464 tests, typecheck clean | Quality | ✅ |
+
+---
+
+## Strategic Positioning
+
+**Don't sell the pipes. Sell the security system that monitors the water pressure.**
+
+- The proxy layer (routing, auth, BYOK) is commoditized — Cloudflare, Bifrost, agentgateway give it away free
+- The anomaly detection layer (loop detection, replay, forensics) is not — nobody else does this
+- AgentWatch sits on top of whichever gateway a team already uses
+- The moat is the brain, not the plumbing
 
 ---
 
 ## Roadmap
 
 ### Current (Built)
-- Pre-call budget enforcement
-- Agent Behavior Replay
-- Policy-as-Code
-- Weekly governance digest
-- PII/loop detection, SOC 2, SSO, data residency
+- Agent behavior replay + anomaly detection + policy-as-code
+- Pre-call enforcement (commoditized but part of the stack)
 
-### Next (Validation Phase — Now)
-- Get 5 real users on free tier
-- Collect 3 testimonials
-- Activate channel partnerships (Navin Mirania, Narad.io)
-- Approval workflows (budget increase requires manager approval)
+### Next (Validation)
+- Get 10 production customers
+- Build integrations for Bifrost, agentgateway, Cloudflare AI Gateway
+- Publish case studies showing money saved
 
-### Then (Moat Building — After First 5 Users)
+### Then (Moat)
+- Approval workflows
 - Cost optimization recommendations
 - Agent fleet health dashboard
-- Compliance-as-code (Jira/Slack integration)
-- Decision replay
+- Compliance-as-code
 
-### Long-Term (12-24 months)
-- Dynamic model routing
-- Agent wallets (per-agent spending)
+### Long-Term
 - Agent identity layer
 - AI-to-AI micro-transaction clearinghouse
-
----
-
-## Key Metrics
-
-- **464 tests** passing
-- **441+ tests** before this session (23 new tests added)
-- **0 TypeScript errors**
-- **25 pages** built in 1.1s
-- **10 providers** supported
-- **5 Supabase RPCs** for replay
-- **1 Supabase RPC** for weekly digest
-
----
-
-## Architecture Quick Reference
-
-- **Runtime:** Cloudflare Workers (ES2022, nodejs_compat)
-- **Storage:** KV (auth, caching, audit), Durable Objects (budget/balance), Supabase (Postgres)
-- **Async:** Cloudflare Queues (telemetry, audit logs)
-- **Payments:** Razorpay
-- **Email:** Resend
-- **Website:** Astro + Tailwind in `website/`
-- **Docs:** VitePress in `docs/`
-
----
-
-## Rules for AI Agents Working on This Codebase
-
-1. **Tests must pass.** Run `npm test` and `npm run typecheck` before any commit.
-2. **No npm packages for crypto.** Use native `crypto.subtle` Web API.
-3. **Fail-open architecture.** DO timeouts, KV failures, Supabase failures all fail open.
-4. **Zero data retention.** Never store prompts or completions. Metadata only.
-5. **Timing-safe comparison.** All token comparisons use `crypto.subtle.timingSafeEqual`.
-6. **Header stripping.** 18 headers stripped before forwarding to upstream.
-7. **The monolith stays.** Don't split src/index.ts until after 10 paying customers.
-8. **One commit per fix.** Never bundle multiple fixes into one commit.
 
 ---
 
@@ -170,19 +136,21 @@ AgentWatch is the only solution that enforces at the **pre-call** layer — the 
 | `src/index.ts` | Monolith entrypoint (~6,300 lines) |
 | `src/budget_do.ts` | BudgetTracker DO — atomic budget enforcement |
 | `src/session_do.ts` | SessionTracker DO — runaway detection |
-| `src/balance_do.ts` | TenantBalance DO — credit management |
-| `src/pricing.ts` | Cost calculation |
-| `src/rules.ts` | Custom rules engine |
 | `src/classifier.ts` | PII/secret detection |
-| `src/residency.ts` | EU data residency |
-| `src/saml.ts` | SAML 2.0 SSO |
-| `src/compliance.ts` | SOC 2 report generation |
+| `src/rules.ts` | Custom rules engine |
 | `src/cron.ts` | Scheduled tasks (daily + weekly digest) |
 | `src/dashboard.ts` | Dashboard SPA |
-| `src/utils.ts` | escapeHtml, parsePolicyYaml, etc. |
-| `src/types.ts` | Provider type, Env interface |
-| `supabase/schema.sql` | Database schema |
+| `policy-schema.yaml` | Policy YAML schema |
 | `supabase/replay_rpcs.sql` | Replay RPCs |
 | `supabase/weekly_digest_rpc.sql` | Weekly digest RPC |
-| `policy-schema.yaml` | Policy YAML schema |
-| `wrangler.toml` | Cloudflare Worker config |
+
+---
+
+## Rules for AI Agents
+
+1. **Tests must pass.** `npm test` + `npm run typecheck` before any commit.
+2. **Brain over plumbing.** Prioritize anomaly detection and forensics over routing features.
+3. **Parasitize gateways.** Build integrations for existing gateways, don't compete with them.
+4. **Fail-open.** Never block production traffic.
+5. **Zero data retention.** Metadata only, never prompts.
+6. **Open-core model.** Core engine is Apache 2.0. SaaS adds managed features.

@@ -1,5 +1,6 @@
 ---
 import '../styles/compiled.css';
+import { ClientRouter } from 'astro:transitions';
 
 export interface Props {
   title?: string;
@@ -9,9 +10,9 @@ export interface Props {
 }
 
 const {
-  title = "AgentWatch | Stop AI agents from burning your budget",
-  description = "AgentWatch blocks runaway LLM agents before they burn your budget. Pre-call budget enforcement in 2 lines of code. No SDK required.",
-  image = "https://agent-watch.dev/logo_social.svg",
+  title = "AgentWatch | Detect AI agent loops before they drain your wallet",
+  description = "AgentWatch detects when AI agents are spiraling — behavioral anomaly detection, agent replay, and cross-provider forensics. 2 lines of code. No SDK.",
+  image = "https://agent-watch.dev/og-image.png",
   type = "website"
 } = Astro.props;
 
@@ -37,6 +38,24 @@ const structuredData = {
     "Sub-millisecond edge latency"
   ]
 };
+
+// Generate random stars for the background
+const generateStars = (count: number) => {
+  let shadows = [];
+  for(let i = 0; i < count; i++) {
+    const x = (Math.random() * 100).toFixed(2);
+    const y = (Math.random() * 100).toFixed(2);
+    const opacity = (Math.random() * 0.7 + 0.3).toFixed(2);
+    // Include a 100vh shifted copy for seamless vertical looping
+    shadows.push(`${x}vw ${y}vh rgba(255, 255, 255, ${opacity})`);
+    shadows.push(`${x}vw calc(${y}vh + 100vh) rgba(255, 255, 255, ${opacity})`);
+  }
+  return shadows.join(', ');
+};
+
+const starsSmall = generateStars(80);
+const starsMedium = generateStars(40);
+const starsLarge = generateStars(10);
 ---
 
 <!DOCTYPE html>
@@ -102,13 +121,62 @@ const structuredData = {
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"></noscript>
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap"></noscript>
 
+    <ClientRouter />
+
+    <script is:inline>
+        (function() {
+            try {
+                if (localStorage.getItem('theme') === 'light') {
+                    document.documentElement.classList.add('light');
+                }
+            } catch (e) {}
+            
+            // Add js-anim class for FOUC prevention (if motion is allowed)
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.documentElement.classList.add('js-anim');
+            }
+        })();
+    </script>
+    <style is:global>
+        /* Prevent FOUC for animated elements */
+        html.js-anim .section-divider {
+            opacity: 0;
+            visibility: hidden;
+        }
+    </style>
+
     <!-- Analytics (Plausible — privacy-friendly, no cookies) -->
     <script defer data-domain="agent-watch.dev" src="https://plausible.io/js/script.js"></script>
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden noise-overlay" style="font-family:'Inter',system-ui,sans-serif;">
+    <!-- Preloader -->
+    <div id="preloader" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center transition-opacity duration-500" style="background:var(--bg);">
+        <div class="preloader-logo mb-6">
+            <svg width="60" height="60" viewBox="0 0 100 100" fill="none">
+                <circle cx="50" cy="50" r="45" stroke="url(#preloaderGrad)" stroke-width="2" stroke-dasharray="283" stroke-dashoffset="283" class="preloader-circle"/>
+                <circle cx="50" cy="50" r="20" fill="none" stroke="rgba(88,166,255,0.3)" stroke-width="1"/>
+                <circle cx="50" cy="50" r="4" fill="#58A6FF" class="preloader-dot"/>
+                <defs>
+                    <linearGradient id="preloaderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#58A6FF"/>
+                        <stop offset="100%" stop-color="#BC8CFF"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </div>
+        <div class="font-mono text-xs tracking-widest uppercase" style="color:var(--text-muted);">AgentWatch</div>
+    </div>
+
+    <div class="ambient-gradient"></div>
     <div class="scanline"></div>
-    <div class="cursor-dot" id="cursorDot"></div>
-    <div class="cursor-ring" id="cursorRing"></div>
+
+
+    <!-- Global Starfield background -->
+    <div class="fixed inset-0 pointer-events-none z-[0] overflow-hidden" style="mask-image: linear-gradient(to bottom, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 85%, transparent 100%);">
+        <div class="star-layer" style={`width: 1px; height: 1px; border-radius: 50%; box-shadow: ${starsSmall}; animation: animStar 120s linear infinite;`}></div>
+        <div class="star-layer" style={`width: 2px; height: 2px; border-radius: 50%; box-shadow: ${starsMedium}; animation: animStar 180s linear infinite;`}></div>
+        <div class="star-layer" style={`width: 3px; height: 3px; border-radius: 50%; box-shadow: ${starsLarge}; animation: animStar 240s linear infinite;`}></div>
+    </div>
 
 
 
@@ -138,9 +206,9 @@ const structuredData = {
             gsap.ticker.lagSmoothing(0);
 
             // Refresh ScrollTrigger after DOM + fonts are ready
-            window.addEventListener('load', () => {
+            document.addEventListener('astro:page-load', () => {
                 setTimeout(() => ScrollTrigger.refresh(), 100);
-            });
+            }, { once: true });
 
             // Handle anchor links with Lenis
             document.querySelectorAll('a[href^="#"], a[href^="/#"]').forEach(a => {
@@ -155,30 +223,64 @@ const structuredData = {
                 });
             });
         }
+
+        // --- 3D Entrance Animations for Glass Panels ---
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            // Glass panels rise from the page with subtle 3D rotateX
+            ScrollTrigger.batch('section .glass, section .arch-panel', {
+                onEnter: (batch) => {
+                    gsap.fromTo(batch,
+                        { opacity: 0, y: 50, rotateX: 4, transformPerspective: 1200 },
+                        { opacity: 1, y: 0, rotateX: 0, duration: 0.9, ease: 'power2.out', stagger: 0.12, clearProps: 'transform' }
+                    );
+                },
+                start: 'top 88%',
+                once: true,
+            });
+
+            // Section headers get a subtle depth entrance
+            ScrollTrigger.batch('.section-divider', {
+                onEnter: (batch) => {
+                    gsap.fromTo(batch,
+                        { autoAlpha: 0, y: 20, scale: 0.97 },
+                        { autoAlpha: 0.8, y: 0, scale: 1, duration: 0.6, ease: 'power2.out', stagger: 0.06, clearProps: 'transform' }
+                    );
+                },
+                start: 'top 90%',
+                once: true,
+            });
+        }
     </script>
 
     <script is:inline>
-    document.addEventListener('DOMContentLoaded', function() {
-        // Cursor
-        const dot = document.getElementById('cursorDot');
-        const ring = document.getElementById('cursorRing');
-        if (window.matchMedia('(pointer: fine)').matches && dot && ring) {
-            let mx = -100, my = -100, rx = -100, ry = -100;
-            document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; dot.style.left = mx + 'px'; dot.style.top = my + 'px'; });
-            (function animRing() { rx += (mx - rx) * 0.15; ry += (my - ry) * 0.15; ring.style.left = rx + 'px'; ring.style.top = ry + 'px'; requestAnimationFrame(animRing); })();
-            document.addEventListener('click', e => {
-                const p = document.createElement('div'); p.className = 'cursor-ping'; p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px'; document.body.appendChild(p); setTimeout(() => p.remove(), 600);
-            });
-            document.querySelectorAll('[data-cursor-hover], a, button').forEach(el => {
-                el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
-                el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
-            });
+    document.addEventListener('astro:page-load', function() {
+        // Hide preloader after page loads
+        const preloader = document.getElementById('preloader');
+        if (preloader) {
+            setTimeout(() => {
+                preloader.style.opacity = '0';
+                preloader.style.pointerEvents = 'none';
+                setTimeout(() => preloader.style.display = 'none', 500);
+            }, 1500);
         }
 
+        // Flashlight Cards
+        document.addEventListener('mousemove', (e) => {
+            document.querySelectorAll('[data-flashlight]').forEach(card => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+            });
+        });
 
 
-        // Parallax & Eclipse Moon
+
+
+
+        // Parallax & Navbar scroll — single rAF-throttled listener
         let ticking = false;
+        const navLinks = document.querySelectorAll('nav a[href^="/#"]');
+        const sections = document.querySelectorAll('section[id]');
         window.addEventListener('scroll', () => {
             if (!ticking) { 
                 requestAnimationFrame(() => { 
@@ -188,34 +290,31 @@ const structuredData = {
                         el.style.transform = 'translateY(' + (window.scrollY * speed * -0.3) + 'px)'; 
                     }); 
                     
+                    // Navbar shadow
+                    const nav = document.querySelector('nav');
+                    if (nav) nav.style.boxShadow = window.scrollY > 50 ? '0 4px 30px -8px rgba(0,0,0,0.4)' : 'none';
 
-                    
+                    // Active section highlight + color narrative
+                    let current = '';
+                    sections.forEach(section => {
+                        const top = section.offsetTop - 120;
+                        if (window.scrollY >= top) current = section.getAttribute('id');
+                    });
+                    navLinks.forEach(link => {
+                        link.classList.remove('text-white');
+                        link.classList.add('text-[var(--text-dim)]');
+                        if (link.getAttribute('href') === '/#' + current) {
+                            link.classList.add('text-white');
+                            link.classList.remove('text-[var(--text-dim)]');
+                        }
+                    });
+
+
+
                     ticking = false; 
                 }); 
                 ticking = true; 
             }
-        });
-
-        // Navbar scroll + active link spy
-        const navLinks = document.querySelectorAll('nav a[href^="/#"]');
-        const sections = document.querySelectorAll('section[id]');
-        window.addEventListener('scroll', () => {
-            const nav = document.querySelector('nav');
-            if (nav) nav.style.boxShadow = window.scrollY > 50 ? '0 4px 30px -8px rgba(0,0,0,0.4)' : 'none';
-            // Active section highlight
-            let current = '';
-            sections.forEach(section => {
-                const top = section.offsetTop - 120;
-                if (window.scrollY >= top) current = section.getAttribute('id');
-            });
-            navLinks.forEach(link => {
-                link.classList.remove('text-white');
-                link.classList.add('text-[var(--text-dim)]');
-                if (link.getAttribute('href') === '/#' + current) {
-                    link.classList.add('text-white');
-                    link.classList.remove('text-[var(--text-dim)]');
-                }
-            });
         });
 
 
@@ -334,7 +433,7 @@ const structuredData = {
         if (feed) {
             const events = [
                 { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.87 / $2.00' },
-                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-5.5', detail: '' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-5', detail: '' },
                 { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 148' },
                 { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.44 / $2.00' },
                 { cls: 'ev-anomaly', icon: '⚠', text: 'growth ratio 1.38×', detail: 'near threshold' },
@@ -344,7 +443,7 @@ const structuredData = {
                 { cls: 'ev-block', icon: '✗', text: 'budget exceeded', detail: '$2.01 / $2.00 — BLOCKED' },
                 { cls: 'ev-session', icon: '↻', text: 'new session ses_a3b7k2m9', detail: 'iter 1' },
                 { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.00 / $5.00' },
-                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-5.4-mini', detail: '' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-4o-mini', detail: '' },
             ];
             let idx = 0;
             function addEvent() {
@@ -371,7 +470,23 @@ const structuredData = {
         }, { threshold: 0.3 });
         document.querySelectorAll('.arch-stat').forEach(el => archObs.observe(el));
 
+        // Generic reveal animations
+        const revealObs = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.05, rootMargin: '0px 0px 100px 0px' });
+        document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .stagger-reveal').forEach(el => revealObs.observe(el));
+
     });
     </script>
+    <style is:global>
+        @keyframes animStar {
+            from {
+                transform: translateY(0);
+            }
+            to {
+                transform: translateY(-100vh);
+            }
+        }
+    </style>
 </body>
 </html>
