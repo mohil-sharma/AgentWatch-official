@@ -1183,6 +1183,16 @@ export const dashboardHtml = `<!DOCTYPE html>
                         </select>
                     </div>
 
+                    <div class="mb-4">
+                        <label class="flex items-center gap-3 cursor-pointer">
+                            <input type="checkbox" id="shadowMode" class="w-4 h-4 accent-[var(--accent)]">
+                            <div>
+                                <span class="text-sm font-medium">Shadow Mode</span>
+                                <p class="text-xs text-[var(--text-muted)] mt-0.5">Detect anomalies but don't block. Run in observation mode to validate detection accuracy before enabling enforcement.</p>
+                            </div>
+                        </label>
+                    </div>
+
                     <div class="flex gap-3">
                         <button onclick="saveSettings('security', this)" class="px-4 py-2 rounded text-sm font-semibold transition-all" style="background:var(--accent);color:#080A12;">Save Security Settings</button>
                     </div>
@@ -3120,6 +3130,9 @@ export const dashboardHtml = `<!DOCTYPE html>
                 if (data.loop_detection_action) {
                     document.getElementById('loopDetectionAction').value = data.loop_detection_action;
                 }
+                if (data.shadow_mode) {
+                    document.getElementById('shadowMode').checked = true;
+                }
                 if (data.governance_mode) {
                     var govModeEl = document.querySelector('input[name="governanceMode"][value="' + data.governance_mode + '"]');
                     if (govModeEl) govModeEl.checked = true;
@@ -3154,7 +3167,8 @@ export const dashboardHtml = `<!DOCTYPE html>
             payload = {
                 governance_mode: governanceModeEl ? governanceModeEl.value : 'soft',
                 block_on_pii: document.getElementById('blockOnPii').checked,
-                loop_detection_action: document.getElementById('loopDetectionAction').value
+                loop_detection_action: document.getElementById('loopDetectionAction').value,
+                shadow_mode: document.getElementById('shadowMode').checked
             };
         }
 

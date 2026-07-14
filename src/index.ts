@@ -1412,6 +1412,44 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return Response.json({ session_id: body.session_id, killed: false }, { status: 200, headers: corsHeaders(env) });
     }
 
+    // ── Shadow Mode endpoints ──
+
+    // Enable/disable shadow mode
+    if (request.method === "POST" && pathname === "/v1/shadow/toggle") {
+      const authResult = await requireRole(request, env, "admin");
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult.tenantId;
+      const body = await request.json() as { enabled?: boolean };
+      const settingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
+      const settings = settingsRaw ? JSON.parse(settingsRaw) : {};
+      settings.shadow_mode = body.enabled !== false;
+      await env.KV.put(`tenant:settings:${tenantId}`, JSON.stringify(settings), { expirationTtl: 86400 * 365 });
+      return Response.json({ shadow_mode: settings.shadow_mode }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Get shadow mode status
+    if (request.method === "GET" && pathname === "/v1/shadow/status") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const settingsRaw = await env.KV.get(`tenant:settings:${tenantId}`);
+      const settings = settingsRaw ? JSON.parse(settingsRaw) : {};
+      return Response.json({ shadow_mode: settings.shadow_mode === true }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Generate shadow mode report
+    if (request.method === "GET" && pathname === "/v1/shadow/report") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const days = parseInt(url2.searchParams.get("days") || "7", 10);
+
+      // Query audit logs for shadow-mode-related events
+      const reportData = await callRpc(env, "get_shadow_report", tenantId, tenantId, days);
+      return Response.json(reportData || { total_requests: 0, would_block: 0, cost_saved: 0 }, { status: 200, headers: corsHeaders(env) });
+    }
+
     // ── Policy-as-Code endpoints ──
 
     // Webhook: Git push triggers policy sync
@@ -2143,7 +2181,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         if (!success) return jsonError(429, "Too many settings changes. Please try again later.");
       }
 
-      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, cacheEnabled?: boolean, governance_mode?: string, block_on_pii?: boolean, loop_detection_action?: string };
+      let payload: { webhookUrl?: string, alertEmail?: string, alertThreshold?: number, dataRetention?: number, cacheEnabled?: boolean, governance_mode?: string, block_on_pii?: boolean, loop_detection_action?: string, shadow_mode?: boolean };
       try {
         payload = await request.json() as any;
       } catch (e) {
@@ -2176,7 +2214,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       // Governance mode and security settings
-      if (payload.governance_mode !== undefined || payload.block_on_pii !== undefined || payload.loop_detection_action !== undefined) {
+      if (payload.governance_mode !== undefined || payload.block_on_pii !== undefined || payload.loop_detection_action !== undefined || payload.shadow_mode !== undefined) {
         const existingRaw = await env.KV.get(`tenant:settings:${tenantId}`);
         const existing = existingRaw ? JSON.parse(existingRaw) : {};
         if (payload.governance_mode !== undefined) {
@@ -2187,6 +2225,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         }
         if (payload.loop_detection_action !== undefined) {
           existing.loop_detection_action = payload.loop_detection_action;
+        }
+        if (payload.shadow_mode !== undefined) {
+          existing.shadow_mode = payload.shadow_mode;
         }
         await env.KV.put(`tenant:settings:${tenantId}`, JSON.stringify(existing), { expirationTtl: 365 * 24 * 60 * 60 });
       }
@@ -3560,6 +3601,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
     }
 
+    // Shadow mode: detect but don't block. Log what would have been blocked.
+    const shadowMode = proxyTenantSettings.shadow_mode === true;
+
     // Re-capture payload since we consumed it for rule evaluation
     const requestForProxy = request.clone();
 
@@ -3581,9 +3625,13 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           ctx.waitUntil(writeAuditLog(
             env, tenantId, "auto_kill_blocked", "system",
             streamSessionId, "BLOCKED",
-            { reason: "Session was previously terminated by loop detection. Session is killed.", team: ruleCtx.team }
+            { reason: "Session was previously terminated by loop detection. Session is killed.", team: ruleCtx.team, shadow_mode: shadowMode }
           ));
-          return jsonError(402, `Session terminated: runaway loop detected. This session has been killed by AgentWatch anomaly detection.`);
+          if (!shadowMode) {
+            return jsonError(402, `Session terminated: runaway loop detected. This session has been killed by AgentWatch anomaly detection.`);
+          }
+          // Shadow mode: log but don't block
+          console.warn(`SHADOW MODE: Would have blocked auto-killed session ${streamSessionId} for tenant ${tenantId}`);
         }
       } catch (err) {
         console.error("Auto-kill check failed, allowing request", err);
@@ -3650,7 +3698,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
 
       if (streamBudgetUsd !== "ERROR" && streamBudgetUsd !== null && streamBudgetUsd <= 0) {
-        return jsonError(402, `Session budget exceeded. Hard stop active.`);
+        if (!shadowMode) {
+          return jsonError(402, `Session budget exceeded. Hard stop active.`);
+        }
+        // Shadow mode: log but don't block
+        console.warn(`SHADOW MODE: Would have blocked session budget exceeded for session ${streamSessionId}`);
       }
       
       const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${streamSessionId}`);
@@ -3679,12 +3731,16 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
                     "system", 
                     streamSessionId, 
                     "BLOCKED", 
-                    { reason: reasonMsg, team: ruleCtx.team }
+                    { reason: reasonMsg, team: ruleCtx.team, shadow_mode: shadowMode }
                 );
             } catch (e) {
                 console.error("Audit log error:", e);
             }
-            return jsonError(429, `runaway_loop_detected: ${reasonMsg}`);
+            if (!shadowMode) {
+              return jsonError(429, `runaway_loop_detected: ${reasonMsg}`);
+            }
+            // Shadow mode: log but don't block
+            console.warn(`SHADOW MODE: Would have blocked runaway loop (${reasonMsg}) for session ${streamSessionId}`);
         }
       } catch {
         streamCumulativeTokens = 0;
@@ -3719,10 +3775,14 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
                 await writeAuditLog(
                   env, tenantId, "state_repetition_detected", "system",
                   streamSessionId, "BLOCKED",
-                  { repeat_count: stateResult.repeatCount, state_hash: stateHash, action: "block", governance_mode: governanceMode }
+                  { repeat_count: stateResult.repeatCount, state_hash: stateHash, action: "block", governance_mode: governanceMode, shadow_mode: shadowMode }
                 );
               } catch (e) { console.error("Audit log error:", e); }
-              return jsonError(429, `state_repetition_detected: Same state repeated ${stateResult.repeatCount} times (threshold: ${maxRepeats}). Use x-agentwatch-max-repeats to adjust.`);
+              if (!shadowMode) {
+                return jsonError(429, `state_repetition_detected: Same state repeated ${stateResult.repeatCount} times (threshold: ${maxRepeats}). Use x-agentwatch-max-repeats to adjust.`);
+              }
+              // Shadow mode: log but don't block
+              console.warn(`SHADOW MODE: Would have blocked state repetition (count: ${stateResult.repeatCount}) for session ${streamSessionId}`);
             } else {
               // Alert-only mode — log and continue
               ctx.waitUntil(writeAuditLog(
