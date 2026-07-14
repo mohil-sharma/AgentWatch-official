@@ -1381,6 +1381,37 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return Response.json({ configured: true }, { status: 200, headers: corsHeaders(env) });
     }
 
+    // ── Session Kill endpoints ──
+
+    // Check if a session is killed
+    if (request.method === "GET" && pathname === "/v1/session/status") {
+      const authResult = await requireAuth(request, env);
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult;
+      const url2 = new URL(request.url);
+      const sessionId = url2.searchParams.get("session_id");
+      if (!sessionId) return jsonError(400, "session_id query parameter required");
+      if (!env.SESSION_TRACKER) return jsonError(500, "SessionTracker not configured");
+      const trackerDoId = env.SESSION_TRACKER.idFromName(`session:${tenantId}:${sessionId}`);
+      const trackerStub = env.SESSION_TRACKER.get(trackerDoId);
+      const isKilled = await trackerStub.isSessionKilled();
+      return Response.json({ session_id: sessionId, killed: isKilled }, { status: 200, headers: corsHeaders(env) });
+    }
+
+    // Unkill a session (admin action)
+    if (request.method === "POST" && pathname === "/v1/session/unkill") {
+      const authResult = await requireRole(request, env, "admin");
+      if (authResult instanceof Response) return authResult;
+      const tenantId = authResult.tenantId;
+      const body = await request.json() as { session_id?: string };
+      if (!body.session_id) return jsonError(400, "session_id required");
+      if (!env.SESSION_TRACKER) return jsonError(500, "SessionTracker not configured");
+      const trackerDoId = env.SESSION_TRACKER.idFromName(`session:${tenantId}:${body.session_id}`);
+      const trackerStub = env.SESSION_TRACKER.get(trackerDoId);
+      await trackerStub.clearKill();
+      return Response.json({ session_id: body.session_id, killed: false }, { status: 200, headers: corsHeaders(env) });
+    }
+
     // ── Policy-as-Code endpoints ──
 
     // Webhook: Git push triggers policy sync
@@ -3538,6 +3569,26 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     let streamBudgetUsd: number | null | "ERROR" = null;
     let streamCumulativeTokens = 0;
     let agentBudgetReservation: { tenantId: string; team: string; agent: string; month: string; reservationId: string } | null = null;
+
+    // Auto-kill: check if session was previously killed by loop detection
+    if (streamSessionId && env.SESSION_TRACKER) {
+      try {
+        const trackerDoId = env.SESSION_TRACKER.idFromName(`session:${tenantId}:${streamSessionId}`);
+        const trackerStub = env.SESSION_TRACKER.get(trackerDoId);
+        const isKilled = await trackerStub.isSessionKilled();
+        if (isKilled) {
+          // Write audit log for the blocked request
+          ctx.waitUntil(writeAuditLog(
+            env, tenantId, "auto_kill_blocked", "system",
+            streamSessionId, "BLOCKED",
+            { reason: "Session was previously terminated by loop detection. Session is killed.", team: ruleCtx.team }
+          ));
+          return jsonError(402, `Session terminated: runaway loop detected. This session has been killed by AgentWatch anomaly detection.`);
+        }
+      } catch (err) {
+        console.error("Auto-kill check failed, allowing request", err);
+      }
+    }
 
     if (streamSessionId) {
       // Per-session budget: check header first, fall back to team budget
