@@ -3533,8 +3533,17 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     ]);
 
     const planLimit = PLAN_LIMITS[plan] ?? PLAN_LIMITS.free;
-    if (requestCount > planLimit) {
-      return jsonError(429, `Monthly request limit exceeded for ${plan} plan (${planLimit} requests/mo). Upgrade at /dashboard.`);
+    // Grace window: warn at 80%, degrade at 100%, hard block at 110%
+    let planUsageStatus: "ok" | "warning" | "degraded" | "exceeded" = "ok";
+    if (planLimit !== Infinity) {
+      const usagePct = requestCount / planLimit;
+      if (usagePct > 1.1) {
+        return jsonError(429, `Monthly request limit exceeded for ${plan} plan (${requestCount.toLocaleString()}/${planLimit.toLocaleString()} requests). Upgrade at /dashboard.`);
+      } else if (usagePct > 1.0) {
+        planUsageStatus = "degraded";
+      } else if (usagePct >= 0.8) {
+        planUsageStatus = "warning";
+      }
     }
 
     if (!rateLimited) {
@@ -3911,7 +3920,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     const headerCacheEnabled = request.headers.get("x-agentwatch-cache") === "true";
     const cacheTenantSettings = proxyTenantSettings; // reuse cached settings
     const isCacheEnabled = (headerCacheEnabled || cacheTenantSettings.cache_enabled === true)
-      && (plan === "pro" || plan === "enterprise");
+      && (plan === "pro" || plan === "enterprise")
+      && planUsageStatus !== "degraded";
     const isStream = payloadRecord?.stream === true;
     let cacheKey: string | null = null;
     
@@ -4062,7 +4072,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }),
     );
 
-    ctx.waitUntil(logApiAccess(env, tenantId, "proxy_request", route.upstreamPath, "POST", request, upstreamResponse.status, { provider: route.provider, request_id: requestId }));
+    if (planUsageStatus === "degraded") {
+      console.warn(`PLAN OVERAGE: Tenant ${tenantId} exceeded ${plan} plan limit (${requestCount.toLocaleString()}/${planLimit.toLocaleString()} requests). Request proxied but premium features disabled.`);
+    }
+
+    ctx.waitUntil(logApiAccess(env, tenantId, "proxy_request", route.upstreamPath, "POST", request, upstreamResponse.status, { provider: route.provider, request_id: requestId, plan_usage: planUsageStatus }));
 
     if (streamSessionId && streamBudgetUsd !== null && streamBudgetUsd !== "ERROR" && !budgetReservation) {
       const initialCostUsd = calculateCost(
@@ -4081,6 +4095,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
       if (shadowBlocked) {
         proxyHeaders.set("x-agentwatch-shadow-blocked", "true");
+      }
+      if (planUsageStatus !== "ok") {
+        proxyHeaders.set("x-agentwatch-plan-usage", planUsageStatus);
+        proxyHeaders.set("x-agentwatch-plan-limit", String(planLimit));
+        proxyHeaders.set("x-agentwatch-plan-count", String(requestCount));
       }
       proxyHeaders.set("x-request-id", requestId);
       return new Response(body, {
@@ -4101,6 +4120,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
       if (shadowBlocked) {
         proxyHeaders.set("x-agentwatch-shadow-blocked", "true");
+      }
+      if (planUsageStatus !== "ok") {
+        proxyHeaders.set("x-agentwatch-plan-usage", planUsageStatus);
+        proxyHeaders.set("x-agentwatch-plan-limit", String(planLimit));
+        proxyHeaders.set("x-agentwatch-plan-count", String(requestCount));
       }
       proxyHeaders.set("x-request-id", requestId);
 
