@@ -250,7 +250,7 @@ export async function handleScheduled(
         body: JSON.stringify({
           from: env.REPORT_FROM_EMAIL || "AgentWatch <hello@agent-watch.dev>",
           to: [email],
-          subject: `AgentWatch Weekly Compliance Report — ${tenantId}`,
+          subject: `AgentWatch Weekly Compliance Report`,
           html,
         }),
       }).catch(err => console.error("Compliance report email failed", tenantId, err));
@@ -279,9 +279,9 @@ async function sendDripEmails(env: Env): Promise<void> {
     for (const key of result.keys) {
       try {
         const dripData = JSON.parse(await env.KV.get(key.name) || "{}");
-        const { email, tenantId, rawToken, signedUpAt, dripDay1Sent, dripDay3Sent, dripDay7Sent } = dripData;
+        const { email, tenantId, signedUpAt, dripDay1Sent, dripDay3Sent, dripDay7Sent, unsubscribed } = dripData;
 
-        if (!email || !signedUpAt) continue;
+        if (!email || !signedUpAt || unsubscribed) continue;
 
         const signupDate = new Date(signedUpAt);
         const now = new Date();
@@ -289,7 +289,7 @@ async function sendDripEmails(env: Env): Promise<void> {
 
         // Day 1: "Did you make your first call?"
         if (daysSinceSignup >= 1 && !dripDay1Sent) {
-          await sendDripEmail(env, email, "AgentWatch — Quick setup reminder", buildDripDay1Email(rawToken));
+          await sendDripEmail(env, email, "AgentWatch — Quick setup reminder", buildDripDay1Email());
           await env.KV.put(key.name, JSON.stringify({ ...dripData, dripDay1Sent: true }), { expirationTtl: 30 * 24 * 60 * 60 });
         }
 

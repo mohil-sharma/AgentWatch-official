@@ -2941,6 +2941,43 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       return Response.json({ success: true }, { status: 200, headers: corsHeaders(env) });
     }
 
+    // Unsubscribe from drip emails (CAN-SPAM compliance)
+    if (request.method === "GET" && pathname === "/unsubscribe") {
+      const url = new URL(request.url);
+      const email = url.searchParams.get("email")?.trim().toLowerCase();
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return new Response("<html><body style='font-family:system-ui;background:#080A12;color:#e4e4e7;display:flex;align-items:center;justify-content:center;min-height:100vh;'><div style='text-align:center;'><h2>Invalid Request</h2><p style='color:#71717a;'>Please use the unsubscribe link from your email.</p></div></body></html>", {
+          status: 400, headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
+      }
+
+      // Find drip entry for this email and mark unsubscribed
+      let cursor: string | undefined;
+      let unsubscribed = false;
+      do {
+        const result = await env.KV.list({ prefix: "drip:", cursor });
+        for (const key of result.keys) {
+          const val = await env.KV.get(key.name);
+          if (val) {
+            try {
+              const data = JSON.parse(val);
+              if (data.email === email) {
+                await env.KV.put(key.name, JSON.stringify({ ...data, unsubscribed: true }), { expirationTtl: 30 * 24 * 60 * 60 });
+                unsubscribed = true;
+                break;
+              }
+            } catch { /* ignore */ }
+          }
+        }
+        if (unsubscribed) break;
+        cursor = result.list_complete ? undefined : result.cursor;
+      } while (cursor);
+
+      return new Response("<html><body style='font-family:system-ui;background:#080A12;color:#e4e4e7;display:flex;align-items:center;justify-content:center;min-height:100vh;'><div style='text-align:center;'><h2 style='color:#22c55e;'>Unsubscribed</h2><p style='color:#71717a;'>You've been removed from our email list. You can resubscribe anytime from your dashboard.</p><a href='https://agent-watch.dev/v1/dashboard' style='color:#58A6FF;margin-top:16px;display:inline-block;'>Go to Dashboard</a></div></body></html>", {
+        status: 200, headers: { "Content-Type": "text/html; charset=utf-8" },
+      });
+    }
+
     if (request.method === "GET" && pathname === "/v1/budget-check") {
       const url = new URL(request.url);
       const rawSessionId = url.searchParams.get("session_id");
@@ -6408,7 +6445,7 @@ function buildWelcomeEmail(apiKey: string): string {
 </body></html>`;
 }
 
-function buildDripDay1Email(apiKey: string): string {
+function buildDripDay1Email(): string {
   return `<!DOCTYPE html>
 <html lang="en">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
@@ -6426,13 +6463,14 @@ function buildDripDay1Email(apiKey: string): string {
 <p style="margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;color:#71717a;">2-Line Setup</p>
 <pre style="background:#000000;border:1px solid #3f3f46;border-radius:8px;padding:16px;margin:0;font-family:ui-monospace,monospace;font-size:13px;color:#a1a1aa;overflow-x:auto;"><code>import openai
 openai.base_url = "https://api.agent-watch.dev/v1/proxy/openai"
-openai.api_key = "${escapeHtml(apiKey)}:sk-proj-your-key"</code></pre>
+openai.api_key = "YOUR_AGENTWATCH_KEY:sk-proj-your-key"</code></pre>
 </div>
 <p style="margin:0 0 24px;font-size:15px;color:#a1a1aa;line-height:1.6;">That's it. Every request is now tracked, budgeted, and protected from runaway loops.</p>
 <a href="https://agent-watch.dev/v1/dashboard" style="display:inline-block;background:linear-gradient(135deg,#3b82f6,#6366f1);color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 32px;border-radius:8px;">Open Dashboard →</a>
 </td></tr>
 <tr><td style="padding:0 40px 40px;">
 <p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+<p style="margin:8px 0 0;font-size:12px;color:#3f3f46;"><a href="https://agent-watch.dev/unsubscribe" style="color:#3f3f46;">Unsubscribe from these emails</a></p>
 </td></tr>
 </table>
 </td></tr></table>
@@ -6469,6 +6507,7 @@ function buildDripDay3Email(): string {
 </td></tr>
 <tr><td style="padding:0 40px 40px;">
 <p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+<p style="margin:8px 0 0;font-size:12px;color:#3f3f46;"><a href="https://agent-watch.dev/unsubscribe" style="color:#3f3f46;">Unsubscribe from these emails</a></p>
 </td></tr>
 </table>
 </td></tr></table>
@@ -6504,6 +6543,7 @@ function buildDripDay7Email(): string {
 </td></tr>
 <tr><td style="padding:0 40px 40px;">
 <p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+<p style="margin:8px 0 0;font-size:12px;color:#3f3f46;"><a href="https://agent-watch.dev/unsubscribe" style="color:#3f3f46;">Unsubscribe from these emails</a></p>
 </td></tr>
 </table>
 </td></tr></table>
@@ -6538,6 +6578,7 @@ function buildExpiryReminderEmail(daysLeft: number): string {
 </td></tr>
 <tr><td style="padding:0 40px 40px;">
 <p style="margin:0;font-size:13px;color:#52525b;">Questions? Reply to this email — we read every one.</p>
+<p style="margin:8px 0 0;font-size:12px;color:#3f3f46;"><a href="https://agent-watch.dev/unsubscribe" style="color:#3f3f46;">Unsubscribe from these emails</a></p>
 </td></tr>
 </table>
 </td></tr></table>
