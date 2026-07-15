@@ -3957,7 +3957,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
     const headerCacheEnabled = request.headers.get("x-agentwatch-cache") === "true";
     const cacheTenantSettings = proxyTenantSettings; // reuse cached settings
     const isCacheEnabled = (headerCacheEnabled || cacheTenantSettings.cache_enabled === true)
-      && (plan === "pro" || plan === "enterprise")
+      && (plan === "starter" || plan === "pro" || plan === "enterprise")
       && planUsageStatus !== "degraded";
     const isStream = payloadRecord?.stream === true;
     let cacheKey: string | null = null;
