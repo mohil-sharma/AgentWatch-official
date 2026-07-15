@@ -2943,7 +2943,8 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     if (request.method === "GET" && pathname === "/v1/budget-check") {
       const url = new URL(request.url);
-      const sessionId = url.searchParams.get("session_id");
+      const rawSessionId = url.searchParams.get("session_id");
+      const sessionId = rawSessionId ? sanitizeSessionId(rawSessionId) : null;
       const limitUsdRaw = parseFloat(url.searchParams.get("limit_usd") || "0");
       const limitUsd = Number.isFinite(limitUsdRaw) && limitUsdRaw >= 0 ? limitUsdRaw : 0;
       if (!sessionId) return jsonError(400, "Missing session_id");

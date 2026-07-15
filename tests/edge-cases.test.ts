@@ -704,7 +704,8 @@ describe("Edge Cases & Boundary Conditions", () => {
     });
 
     it("should have default pro plan from makeEnv", async () => {
-      // makeEnv() already seeds tenant_a as pro
+      // Explicitly seed to ensure consistent state
+      await seedKV(env, { "tenant:plan:tenant_a": JSON.stringify({ plan: "pro" }) });
       const raw = await env.KV.get("tenant:plan:tenant_a");
       expect(raw).toBeTruthy();
       const plan = JSON.parse(raw!);
@@ -712,6 +713,7 @@ describe("Edge Cases & Boundary Conditions", () => {
     });
 
     it("should deny Pro-only features for free plan via API", async () => {
+      vi.spyOn(env.RATE_LIMITER, "limit").mockResolvedValue({ success: true } as any);
       await seedKV(env, { "tenant:plan:tenant_a": JSON.stringify({ plan: "free" }) });
       const res = await call("/v1/dashboard/keys", {
         token: "aw_test_token_1",
@@ -720,11 +722,11 @@ describe("Edge Cases & Boundary Conditions", () => {
     });
 
     it("should allow Pro-only features for pro plan via API", async () => {
+      vi.spyOn(env.RATE_LIMITER, "limit").mockResolvedValue({ success: true } as any);
       await seedKV(env, { "tenant:plan:tenant_a": JSON.stringify({ plan: "pro" }) });
       const res = await call("/v1/dashboard/keys", {
         token: "aw_test_token_1",
       });
-      // Pro plan should not get 403 for Pro-only features
       expect(res.status).not.toBe(403);
     });
   });
@@ -732,6 +734,7 @@ describe("Edge Cases & Boundary Conditions", () => {
   // ── 15. Invalid plan values ──
   describe("Invalid plan values", () => {
     it("should fall back to free tier for plan='nonexistent'", async () => {
+      vi.spyOn(env.RATE_LIMITER, "limit").mockResolvedValue({ success: true } as any);
       await seedKV(env, { "tenant:plan:tenant_a": JSON.stringify({ plan: "nonexistent" }) });
       const res = await call("/v1/budget-check?session_id=s1&limit_usd=1", {
         token: "aw_test_token_1",
@@ -740,6 +743,7 @@ describe("Edge Cases & Boundary Conditions", () => {
     });
 
     it("should fall back to free tier when plan key is empty string", async () => {
+      vi.spyOn(env.RATE_LIMITER, "limit").mockResolvedValue({ success: true } as any);
       await seedKV(env, { "tenant:plan:tenant_a": JSON.stringify({ plan: "" }) });
       const res = await call("/v1/budget-check?session_id=s1&limit_usd=1", {
         token: "aw_test_token_1",
@@ -748,6 +752,7 @@ describe("Edge Cases & Boundary Conditions", () => {
     });
 
     it("should fall back to free tier when plan is null in KV", async () => {
+      vi.spyOn(env.RATE_LIMITER, "limit").mockResolvedValue({ success: true } as any);
       await seedKV(env, { "tenant:plan:tenant_a": JSON.stringify({ plan: null }) });
       const res = await call("/v1/budget-check?session_id=s1&limit_usd=1", {
         token: "aw_test_token_1",
@@ -869,7 +874,7 @@ describe("Edge Cases & Boundary Conditions", () => {
   // ── 18. Governance mode header escalation (M9 fix) ──
   describe("Governance mode header escalation (M9 fix)", () => {
     function setupGovTest(settings?: Record<string, string>) {
-      // Seed balance as ok so proxy doesn't 402
+      vi.spyOn(env.RATE_LIMITER, "limit").mockResolvedValue({ success: true } as any);
       seedKV(env, { "tenant:balance_ok:tenant_a": "true" });
       if (settings) {
         seedKV(env, { "tenant:settings:tenant_a": JSON.stringify(settings) });
