@@ -1,0 +1,58 @@
+---
+---
+<section class="relative z-10 pb-20 md:pb-32 px-5 md:px-6" style="perspective: 1200px;">
+    <div class="max-w-5xl mx-auto w-full">
+        <div id="demo-video-wrapper" class="glass rounded-2xl p-2 md:p-3 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.5)] relative overflow-hidden" style="transform-origin: center bottom;">
+            <div class="w-full aspect-video rounded-xl overflow-hidden bg-black relative">
+                <iframe 
+                    src="https://www.youtube.com/embed/rvYPlUd2BhI?modestbranding=1&rel=0&showinfo=0" 
+                    title="AgentWatch Project Demo" 
+                    class="absolute inset-0 w-full h-full border-0"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                    allowfullscreen>
+                </iframe>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style is:global>
+    /* Fix Lenis smooth scroll lag when hovering over iframe */
+    html.lenis-scrolling iframe {
+        pointer-events: none;
+    }
+</style>
+
+<script>
+    import { gsap } from 'gsap';
+    import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const wrapper = document.getElementById('demo-video-wrapper');
+        if (wrapper) {
+            gsap.fromTo(wrapper,
+                { 
+                    scale: 0.8, 
+                    rotateX: 15, 
+                    y: 40,
+                    opacity: 0.5
+                },
+                {
+                    scale: 1,
+                    rotateX: 0,
+                    y: 0,
+                    opacity: 1,
+                    ease: "power2.out",
+                    scrollTrigger: {
+                        trigger: wrapper,
+                        start: "top 95%",
+                        end: "top 30%",
+                        scrub: 1.5 // Smooth 3D scrub effect tied to scroll
+                    }
+                }
+            );
+        }
+    }
+</script>

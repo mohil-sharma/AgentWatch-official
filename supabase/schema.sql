@@ -42,6 +42,7 @@ ALTER TABLE public.llm_request_logs ADD COLUMN IF NOT EXISTS team text;
 ALTER TABLE public.llm_request_logs ADD COLUMN IF NOT EXISTS session_id text;
 ALTER TABLE public.llm_request_logs ADD COLUMN IF NOT EXISTS iteration_index integer;
 ALTER TABLE public.llm_request_logs ADD COLUMN IF NOT EXISTS cumulative_tokens_in_session integer;
+ALTER TABLE public.llm_request_logs ADD COLUMN IF NOT EXISTS metadata jsonb;
 
 -- Indexes
 CREATE INDEX IF NOT EXISTS llm_request_logs_tenant_started_idx
@@ -56,6 +57,7 @@ CREATE INDEX IF NOT EXISTS idx_logs_team_project_date
   ON public.llm_request_logs (team, project, request_started_at DESC)
   WHERE team IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_logs_session_id ON public.llm_request_logs (session_id) WHERE session_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_logs_metadata ON public.llm_request_logs USING gin (metadata) WHERE metadata IS NOT NULL;
 
 ALTER TABLE public.llm_request_logs enable row level security;
 

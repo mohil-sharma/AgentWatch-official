@@ -52,7 +52,7 @@ Budget caps (like Cloudflare's) stop the damage at $500. But the loop started at
 ## Key Messaging
 
 ### Headline
-"Detect the loop before it drains the wallet."
+"Kill the loop before it burns the budget."
 
 ### Subheadline
 "AgentWatch detects when AI agents are spiraling — not just that they crossed a budget. Behavioral anomaly detection, agent replay, and cross-provider forensics."

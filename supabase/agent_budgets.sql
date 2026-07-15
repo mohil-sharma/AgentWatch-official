@@ -36,7 +36,9 @@ as $$
   with agent_logs as (
     select
       l.prompt_tokens,
-      l.completion_tokens
+      l.completion_tokens,
+      l.provider,
+      l.model
     from public.llm_request_logs l
     where l.tenant_id = tenant_id_param
       and l.team = team_param
@@ -52,7 +54,7 @@ as $$
       coalesce(mp.completion_cost_per_million, 1.00) as c_cost
     from agent_logs al
     left join public.model_pricing mp
-      on true  -- simplified join for agent spend
+      on al.provider = mp.provider and al.model ilike mp.model_pattern
   ),
   aggregated as (
     select

@@ -78,3 +78,12 @@ queue = "agentwatch-telemetry"
 max_batch_size = 100
 max_batch_timeout = 5
 max_retries = 3
+
+[[queues.producers]]
+binding = "AUDIT_QUEUE"
+queue = "agentwatch-audit-logs"
+[[queues.consumers]]
+queue = "agentwatch-audit-logs"
+max_batch_size = 50
+max_batch_timeout = 10
+max_retries = 5

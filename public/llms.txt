@@ -1,0 +1,46 @@
+# AgentWatch
+
+AgentWatch is a Cloudflare Worker edge proxy that enforces pre-call budget limits on LLM API requests. It blocks runaway agent loops before they burn your budget.
+
+## What it does
+
+- Pre-call budget enforcement: blocks API calls that would exceed session spending limits
+- Anomaly detection: catches quadratic growth patterns in agent loops (fires at iteration 4, not 100)
+- Streaming budget enforcement: terminates mid-generation when tokens exceed budget
+- Edge prompt caching: eliminates upstream token cost for repeated prompts
+- Custom rules engine: block/throttle/alert by model, provider, team, token count, time of day
+- PII detection: heuristic scanner tags emails, SSNs, credit cards, API keys in telemetry
+- Data residency: EU routing for GDPR compliance
+- SAML/SSO: enterprise identity integration
+- SLA monitoring: uptime, latency percentiles, error rate tracking
+
+## Integration
+
+2 lines of code, no SDK required:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
+    api_key="aw_live_sk_xxx:sk-proj-your-openai-key"
+)
+```
+
+## Providers
+
+OpenAI, Anthropic, Groq, xAI (Grok), Gemini, Azure OpenAI, AWS Bedrock, Xiaomi MiMo, Mistral, Cohere
+
+## Pricing
+
+- Free: 50,000 requests/month
+- Starter: $39/month (150,000 requests)
+- Pro: $99/month (500,000 requests)
+- Enterprise: Custom
+
+## Links
+
+- Website: https://agent-watch.dev
+- Documentation: https://docs.agent-watch.dev
+- GitHub: https://github.com/AgentWatch-dev/AgentWatch
+- API Reference: https://docs.agent-watch.dev/api-reference

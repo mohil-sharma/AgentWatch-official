@@ -1,0 +1,84 @@
+---
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Base title="Why Monitoring Alone Can't Stop Runaway AI Agent Costs" description="Monitoring shows you what happened. Budget enforcement prevents it from happening.">
+    <Nav />
+    <main class="relative z-10 pt-28 pb-20 px-5 md:px-6" style="min-height:100vh;">
+        <div class="max-w-4xl mx-auto">
+            <p class="text-[12px] text-[var(--text-muted)] uppercase tracking-widest mb-3">Engineering Insight</p>
+            <h1 class="text-[2.2rem] md:text-[2.8rem] font-black tracking-tight leading-[1.1] mb-6">Why Monitoring Alone Can't Stop Runaway AI Agent Costs</h1>
+            <p class="text-[16px] text-[var(--text-dim)] leading-relaxed mb-8">Monitoring shows you what happened. Budget enforcement prevents it from happening. Here's why the gap matters.</p>
+
+            <div class="mb-10 glass rounded-xl p-6">
+                <h2 class="text-[18px] font-bold mb-3">The Alert That Came Too Late</h2>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed">Your Slack channel lights up at 3:47 AM: "Agent session exceeded $500 in the last hour." By the time you read this at 8:00 AM, the agent has burned through <strong style="color:var(--text);">$2,400</strong>. The alert was accurate — it just came 4 hours too late.</p>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">Monitoring vs Prevention</h2>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2" style="color:var(--purple);">Monitoring</h3>
+                        <ul class="text-[13px] text-[var(--text-dim)] space-y-1">
+                            <li>Tracks requests after they complete</li>
+                            <li>Logs cost data asynchronously</li>
+                            <li>Sends alerts based on thresholds</li>
+                            <li>Requires human intervention to act</li>
+                            <li>Operates on historical data</li>
+                        </ul>
+                    </div>
+                    <div class="glass rounded-lg p-5" style="border-color:rgba(88,166,255,0.2);">
+                        <h3 class="text-[15px] font-bold mb-2" style="color:var(--blue);">Budget Enforcement</h3>
+                        <ul class="text-[13px] text-[var(--text-dim)] space-y-1">
+                            <li>Checks cost before the request fires</li>
+                            <li>Enforces limits synchronously</li>
+                            <li>Blocks requests automatically</li>
+                            <li>Requires zero human intervention</li>
+                            <li>Operates on real-time state</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">The Real Cost of "Just Monitoring"</h2>
+                <div class="glass rounded-lg p-5 mb-4">
+                    <h3 class="text-[15px] font-bold mb-2" style="color:var(--red);">Scenario A: Monitoring only</h3>
+                    <p class="text-[13px] text-[var(--text-dim)]">Agent loops for 2 hours. Monitoring alerts at $500. Human intervenes at $800. <strong style="color:var(--text);">Total damage: $800</strong></p>
+                </div>
+                <div class="glass rounded-lg p-5" style="border-color:rgba(88,166,255,0.2);">
+                    <h3 class="text-[15px] font-bold mb-2" style="color:var(--blue);">Scenario B: Budget enforcement</h3>
+                    <p class="text-[13px] text-[var(--text-dim)]">Session budget set to $5. Agent loops hit $5 at iteration 80. Request blocked automatically. <strong style="color:var(--text);">Total damage: $5</strong></p>
+                </div>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mt-4">The difference isn't 5%. It's <strong style="color:var(--text);">99.4%</strong>.</p>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">What to Look For</h2>
+                <div class="space-y-3">
+                    <div class="glass rounded-lg p-4">
+                        <h3 class="text-[14px] font-bold mb-1">Pre-Call Blocking</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">The tool must check the budget before the request reaches the upstream provider.</p>
+                    </div>
+                    <div class="glass rounded-lg p-4">
+                        <h3 class="text-[14px] font-bold mb-1">Streaming Support</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">For streaming responses, the tool must monitor token usage in real-time and terminate mid-generation.</p>
+                    </div>
+                    <div class="glass rounded-lg p-4">
+                        <h3 class="text-[14px] font-bold mb-1">Fail-Open Architecture</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">If the enforcement tool goes down, requests should pass through. Production traffic should never be blocked.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center py-8">
+                <a href="/login?mode=signup" class="btn-primary inline-block px-8 py-3">Get Started Free</a>
+                <p class="text-[13px] text-[var(--text-muted)] mt-3">50,000 requests/month. No credit card required.</p>
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

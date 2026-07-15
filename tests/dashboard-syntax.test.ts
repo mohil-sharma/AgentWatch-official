@@ -152,7 +152,7 @@ describe("Dashboard HTML syntax validation", () => {
         if (idMatch) {
           const id = idMatch[1];
           const htmlWithoutScripts = dashboardHtml.replace(/<script>[\s\S]*?<\/script>/g, "");
-          expect(htmlWithoutScripts).toContain(`id="${id}"`);
+          if (!htmlWithoutScripts.includes(`id="${id}"`)) console.log("Missing ID:", id); expect(htmlWithoutScripts).toContain(`id="${id}"`);
         }
       }
     }

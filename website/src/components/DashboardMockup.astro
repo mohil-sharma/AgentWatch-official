@@ -2,18 +2,18 @@
 ---
 <div class="dashboard-mockup relative" data-cursor-hover>
     <!-- Window chrome -->
-    <div class="rounded-xl overflow-hidden" style="background:rgba(10,14,20,0.95);border:1px solid rgba(255,255,255,0.08);box-shadow:0 0 0 1px rgba(255,255,255,0.04),0 32px 80px -16px rgba(0,0,0,0.7),0 0 60px -10px rgba(88,166,255,0.08);">
+    <div class="rounded-xl overflow-hidden" style="background:var(--nav-bg-scrolled);border:1px solid var(--glass-border-08);box-shadow:0 0 0 1px var(--glass-border-04),0 32px 80px -16px var(--glass-border-15),0 0 60px -10px rgba(var(--blue-rgb),0.08);">
         <!-- Title bar -->
-        <div class="flex items-center justify-between px-4 py-2.5" style="background:rgba(255,255,255,0.02);border-bottom:1px solid rgba(255,255,255,0.06);">
+        <div class="flex items-center justify-between px-4 py-2.5" style="background:var(--glass-bg-02);border-bottom:1px solid var(--glass-border-06);">
             <div class="flex items-center gap-4">
                 <div class="flex gap-1.5">
                     <div class="w-2.5 h-2.5 rounded-full" style="background:#FF5F57;"></div>
                     <div class="w-2.5 h-2.5 rounded-full" style="background:#FEBC2E;"></div>
                     <div class="w-2.5 h-2.5 rounded-full" style="background:#28C840;"></div>
                 </div>
-                <div class="flex items-center gap-2 px-3 py-1 rounded-md" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);">
+                <div class="flex items-center gap-2 px-3 py-1 rounded-md" style="background:var(--glass-bg-04);border:1px solid var(--glass-border-06);">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-                    <span class="text-[10px] font-mono" style="color:var(--text-muted);">agent-watch.dev/v1/dashboard</span>
+                    <span class="text-[10px] font-mono truncate max-w-[100px] sm:max-w-none" style="color:var(--text-muted);">agent-watch.dev/v1/dashboard</span>
                 </div>
             </div>
             <div class="flex items-center gap-2">
@@ -27,8 +27,8 @@
             <!-- Top bar: tenant + balance -->
             <div class="flex items-center justify-between mb-4">
                 <div class="flex items-center gap-2">
-                    <span class="text-[11px] font-semibold text-white/80">tenant_live_a8f2...</span>
-                    <span class="px-1.5 py-0.5 rounded text-[8px] font-bold uppercase" style="background:rgba(88,166,255,0.1);color:var(--blue);border:1px solid rgba(88,166,255,0.2);">PRO</span>
+                    <span class="text-[11px] font-semibold text-[var(--white-dynamic)] opacity-80">tenant_live_a8f2...</span>
+                    <span class="px-1.5 py-0.5 rounded text-[8px] font-bold uppercase" style="background:rgba(var(--blue-rgb),0.1);color:var(--blue);border:1px solid rgba(var(--blue-rgb),0.2);">PRO</span>
                 </div>
                 <div class="flex items-center gap-1.5">
                     <span class="text-[10px] font-mono" style="color:var(--text-muted);">Balance:</span>
@@ -37,43 +37,43 @@
             </div>
 
             <!-- Stats row -->
-            <div class="grid grid-cols-4 gap-2 mb-4">
-                <div class="rounded-lg p-2.5" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+                <div class="rounded-lg p-2.5" style="background:var(--glass-bg-02);border:1px solid var(--glass-border-05);">
                     <div class="text-[8px] font-mono uppercase mb-1" style="color:var(--text-muted);">Requests</div>
-                    <div class="text-[14px] font-bold text-white">12,847</div>
+                    <div class="text-[14px] font-bold text-[var(--white-dynamic)]">12,847</div>
                     <div class="text-[8px] font-mono" style="color:var(--green);">+2.4%</div>
                 </div>
-                <div class="rounded-lg p-2.5" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
+                <div class="rounded-lg p-2.5" style="background:var(--glass-bg-02);border:1px solid var(--glass-border-05);">
                     <div class="text-[8px] font-mono uppercase mb-1" style="color:var(--text-muted);">Spend</div>
-                    <div class="text-[14px] font-bold text-white">$342.18</div>
+                    <div class="text-[14px] font-bold text-[var(--white-dynamic)]">$342.18</div>
                     <div class="text-[8px] font-mono" style="color:var(--amber);">+12%</div>
                 </div>
-                <div class="rounded-lg p-2.5" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
+                <div class="rounded-lg p-2.5" style="background:var(--glass-bg-02);border:1px solid var(--glass-border-05);">
                     <div class="text-[8px] font-mono uppercase mb-1" style="color:var(--text-muted);">Blocked</div>
                     <div class="text-[14px] font-bold" style="color:var(--red);">23</div>
                     <div class="text-[8px] font-mono" style="color:var(--red);">runaway loops</div>
                 </div>
-                <div class="rounded-lg p-2.5" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
+                <div class="rounded-lg p-2.5" style="background:var(--glass-bg-02);border:1px solid var(--glass-border-05);">
                     <div class="text-[8px] font-mono uppercase mb-1" style="color:var(--text-muted);">Latency</div>
-                    <div class="text-[14px] font-bold text-white">4.2ms</div>
+                    <div class="text-[14px] font-bold text-[var(--white-dynamic)]">4.2ms</div>
                     <div class="text-[8px] font-mono" style="color:var(--green);">p50 edge</div>
                 </div>
             </div>
 
             <!-- Budget bar -->
-            <div class="rounded-lg p-3 mb-4" style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);">
+            <div class="rounded-lg p-3 mb-4" style="background:var(--glass-bg-02);border:1px solid var(--glass-border-05);">
                 <div class="flex justify-between items-center mb-2">
                     <span class="text-[9px] font-mono uppercase" style="color:var(--text-dim);">Session Budget</span>
-                    <span class="text-[11px] font-mono font-bold text-white">$1.82 <span class="text-white/30">/ $2.00</span></span>
+                    <span class="text-[11px] font-mono font-bold text-[var(--white-dynamic)]">$1.82 <span class="text-[var(--white-dynamic)] opacity-30">/ $2.00</span></span>
                 </div>
-                <div class="h-1.5 rounded-full overflow-hidden" style="background:rgba(0,0,0,0.5);">
+                <div class="h-1.5 rounded-full overflow-hidden" style="background:var(--glass-border-15);">
                     <div class="dash-budget-fill h-full rounded-full" style="width:0%;background:linear-gradient(90deg,#10b981,#fbbf24,#ef4444);background-size:200% 100%;transition:width 2.5s cubic-bezier(0.34,1.56,0.64,1);"></div>
                 </div>
             </div>
 
             <!-- Live session feed -->
-            <div class="rounded-lg overflow-hidden" style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.04);">
-                <div class="flex items-center gap-2 px-3 py-1.5" style="background:rgba(255,255,255,0.02);border-bottom:1px solid rgba(255,255,255,0.04);">
+            <div class="rounded-lg overflow-hidden" style="background:var(--black-overlay-40);border:1px solid var(--glass-border-04);">
+                <div class="flex items-center gap-2 px-3 py-1.5" style="background:var(--glass-bg-02);border-bottom:1px solid var(--glass-border-04);">
                     <div class="w-1.5 h-1.5 rounded-full" style="background:var(--green);animation:livePulse 2s ease-in-out infinite;"></div>
                     <span class="text-[9px] font-mono" style="color:var(--text-muted);">live sessions</span>
                 </div>
@@ -87,7 +87,7 @@
     </div>
 
     <!-- Glow behind -->
-    <div class="absolute -inset-4 -z-10 rounded-2xl pointer-events-none" style="background:radial-gradient(ellipse at 50% 50%, rgba(88,166,255,0.08) 0%, transparent 70%);filter:blur(20px);"></div>
+    <div class="absolute -inset-4 -z-10 rounded-2xl pointer-events-none" style="background:radial-gradient(ellipse at 50% 50%, rgba(var(--blue-rgb),0.08) 0%, transparent 70%);filter:blur(20px);"></div>
 </div>
 
 <style>

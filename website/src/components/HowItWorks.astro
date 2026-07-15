@@ -6,70 +6,87 @@
             <div class="inline-flex items-center gap-3 mb-4">
                 <div class="section-label" style="color:var(--purple);"><span class="dot" style="background:var(--purple);"></span> How it Works</div>
             </div>
-            <h2 class="text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Three steps. <span class="text-white">Zero runaway spend.</span></h2>
+            <h2 class="text-[1.8rem] sm:text-[2.2rem] md:text-[2.6rem] font-black tracking-tight mb-3">Three steps. <span class="text-[var(--white-dynamic)]">Zero runaway spend.</span></h2>
         </div>
 
-        <!-- Step Cards with connectors -->
-        <div class="relative grid md:grid-cols-3 gap-4 mb-8">
-            <div data-step-1 class="glass rounded-xl p-6 card-accent" style="--accent-color:var(--blue);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4 step-number-glow" style="background:rgba(88,166,255,0.1);border:1px solid rgba(88,166,255,0.2);">
-                    <span class="text-sm font-bold" style="color:var(--blue);">01</span>
+        <!-- Step Cards Bento Grid -->
+        <div class="relative grid grid-cols-1 md:grid-cols-2 gap-4 mb-16">
+            <!-- Top Left Bento -->
+            <div data-step-1 data-flashlight class="glass rounded-xl p-8 md:p-10 card-accent flex flex-col justify-between" style="--accent-color:var(--blue);" data-cursor-hover>
+                <div>
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6 step-number-glow" style="background:rgba(var(--blue-rgb),0.1);border:1px solid rgba(var(--blue-rgb),0.2);">
+                        <span class="text-base font-bold" style="color:var(--blue);">01</span>
+                    </div>
+                    <h4 class="text-xl font-bold mb-3 tracking-tight">Set your budget</h4>
+                    <p class="text-[14px] text-[var(--text-dim)] leading-relaxed">Define a hard dollar ceiling per session. AgentWatch enforces it securely at the edge, before any API call is routed to the model.</p>
                 </div>
-                <h4 class="text-[14px] font-semibold mb-2">Set your budget</h4>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Define a dollar ceiling per session. AgentWatch enforces it at the edge, before any API call goes through.</p>
             </div>
 
-            <!-- Desktop connector -->
-            <div class="hidden md:flex absolute top-1/2 -translate-y-1/2 items-center" style="left:calc(33.33% - 8px);width:16px;z-index:10;">
-                <div style="width:16px;height:2px;background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:1px;"></div>
-            </div>
-
-            <div data-step-2 class="glass rounded-xl p-6 card-accent" style="--accent-color:var(--cyan);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4 step-number-glow" style="background:rgba(57,210,192,0.1);border:1px solid rgba(57,210,192,0.2);">
-                    <span class="text-sm font-bold" style="color:var(--cyan);">02</span>
+            <!-- Top Right Bento -->
+            <div data-step-2 data-flashlight class="glass rounded-xl p-8 md:p-10 card-accent flex flex-col justify-between" style="--accent-color:var(--cyan);" data-cursor-hover>
+                <div>
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6 step-number-glow" style="background:rgba(var(--cyan-rgb),0.1);border:1px solid rgba(var(--cyan-rgb),0.2);">
+                        <span class="text-base font-bold" style="color:var(--cyan);">02</span>
+                    </div>
+                    <h4 class="text-xl font-bold mb-3 tracking-tight">Change your base URL</h4>
+                    <p class="text-[14px] text-[var(--text-dim)] leading-relaxed">Change one line in your config. Your existing OpenAI or Anthropic code works exactly as before. No SDK, no complex libraries.</p>
                 </div>
-                <h4 class="text-[14px] font-semibold mb-2">Change your base URL</h4>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">One line in your config. Your existing OpenAI or Anthropic code works unchanged. No SDK, no library.</p>
             </div>
 
-            <!-- Desktop connector -->
-            <div class="hidden md:flex absolute top-1/2 -translate-y-1/2 items-center" style="left:calc(66.66% - 8px);width:16px;z-index:10;">
-                <div style="width:16px;height:2px;background:linear-gradient(90deg,var(--cyan),var(--green));border-radius:1px;"></div>
-            </div>
-
-            <div data-step-3 class="glass rounded-xl p-6 card-accent" style="--accent-color:var(--green);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4 step-number-glow" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);">
-                    <span class="text-sm font-bold" style="color:var(--green);">03</span>
+            <!-- Bottom Wide Bento -->
+            <div data-step-3 data-flashlight class="md:col-span-2 glass rounded-xl p-8 md:p-12 card-accent flex flex-col md:flex-row gap-8 md:gap-16 items-stretch overflow-hidden" style="--accent-color:var(--green);" data-cursor-hover>
+                <div class="flex-1 flex flex-col justify-center">
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-6 step-number-glow" style="background:rgba(var(--green-rgb),0.1);border:1px solid rgba(var(--green-rgb),0.2);">
+                        <span class="text-base font-bold" style="color:var(--green);">03</span>
+                    </div>
+                    <h4 class="text-2xl md:text-3xl font-bold mb-4 tracking-tight">Ship with confidence</h4>
+                    <p class="text-[15px] text-[var(--text-dim)] leading-relaxed max-w-lg">Your agents run. Your budget is enforced. If an agent loops autonomously, it gets blocked immediately—not your budget. Scale your AI features without the anxiety of a massive, unexpected cloud bill at the end of the month.</p>
                 </div>
-                <h4 class="text-[14px] font-semibold mb-2">Ship with confidence</h4>
-                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Your agents run. Your budget is enforced. If an agent loops, it gets blocked — not your wallet.</p>
+                <div class="w-full md:w-[380px] shrink-0 rounded-xl overflow-hidden flex flex-col" style="border: 1px solid rgba(var(--green-rgb),0.2); box-shadow: 0 10px 40px -10px rgba(var(--green-rgb),0.15); background: var(--glass-panel-bg-heavy);">
+                    <!-- Fake Mac Terminal Header -->
+                    <div class="flex items-center px-4 py-3 border-b border-[var(--glass-border-05)] bg-[var(--glass-bg-02)]">
+                        <div class="flex gap-1.5">
+                            <div class="w-2.5 h-2.5 rounded-full bg-[#FF5F57]"></div>
+                            <div class="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]"></div>
+                            <div class="w-2.5 h-2.5 rounded-full bg-[#28C840]"></div>
+                        </div>
+                        <div class="mx-auto text-[10px] font-mono text-slate-500 uppercase tracking-widest">agentwatch-daemon</div>
+                    </div>
+                    <!-- Bento Inner Visual -->
+                    <div class="p-6 font-mono text-[13px] leading-loose text-[#3fb950] flex-1">
+                        <span class="text-blue-400">INFO</span> Watchdog active<br>
+                        <span class="text-blue-400">INFO</span> Session cost: $0.14 / $5.00<br>
+                        <span class="text-yellow-400">WARN</span> Rapid looping detected...<br>
+                        <span class="text-red-500 font-bold drop-shadow-[0_0_8px_rgba(var(--red-rgb),0.8)]">FATAL</span> BLOCKED (HTTP 402)
+                    </div>
+                </div>
             </div>
         </div>
 
         <!-- Architecture Diagram -->
         <!-- Premium Architecture Diagram -->
-        <div data-architecture-diagram class="glass rounded-xl p-10 md:p-14 relative overflow-hidden mt-8" style="border-color:rgba(255,255,255,0.06); box-shadow: 0 20px 40px -20px rgba(0,0,0,0.5);">
+        <div data-architecture-diagram class="glass rounded-xl p-10 md:p-14 relative overflow-hidden mt-8" style="border-color:var(--glass-border-06); box-shadow: 0 20px 40px -20px rgba(0,0,0,0.5);">
             <!-- Subtle background glow -->
-            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(88,166,255,0.1) 0%, transparent 70%); filter: blur(40px);"></div>
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(var(--blue-rgb),0.1) 0%, transparent 70%); filter: blur(40px);"></div>
 
             <div class="relative z-10 flex flex-col md:flex-row items-center justify-center gap-8 md:gap-12">
                 
                 <!-- Client / App -->
                 <div class="flex flex-col items-center gap-3 group cursor-default">
-                    <div class="w-16 h-16 flex items-center justify-center rounded-2xl relative transition-transform duration-500 group-hover:scale-105" style="background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);">
+                    <div class="w-16 h-16 flex items-center justify-center rounded-2xl relative transition-transform duration-500 group-hover:scale-105" style="background: linear-gradient(145deg, var(--glass-bg-05) 0%, var(--glass-bg-02) 100%); border: 1px solid var(--glass-border-10); box-shadow: inset 0 1px 0 var(--glass-border-05);">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="1.5"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
                     </div>
-                    <span class="text-[12px] font-semibold text-[var(--text-dim)] group-hover:text-white transition-colors duration-300">Your App</span>
+                    <span class="text-[12px] font-semibold text-[var(--text-dim)] group-hover:text-[var(--white-dynamic)] transition-colors duration-300">Your App</span>
                 </div>
 
                 <!-- Animated Connector 1 -->
-                <div class="relative hidden md:block w-24 h-[2px] rounded-full" style="background: rgba(255,255,255,0.05);">
+                <div class="relative hidden md:block w-24 h-[2px] rounded-full" style="background: var(--glass-border-05);">
                     <div class="absolute top-1/2 left-0 -translate-y-1/2 w-full flex items-center">
-                        <div id="packetGreen1" class="w-2 h-2 rounded-full shadow-[0_0_8px_rgba(63,185,80,0.8)]" style="background:var(--green); opacity:0; transform:translateX(0px);"></div>
-                        <div id="packetRed1" class="w-2 h-2 rounded-full shadow-[0_0_8px_rgba(239,68,68,0.8)] absolute left-0" style="background:var(--red); opacity:0; transform:translateX(0px);"></div>
+                        <div id="packetGreen1" class="w-2 h-2 rounded-full shadow-[0_0_8px_rgba(var(--green-rgb),0.8)]" style="background:var(--green); opacity:0; transform:translateX(0px);"></div>
+                        <div id="packetRed1" class="w-2 h-2 rounded-full shadow-[0_0_8px_rgba(var(--red-rgb),0.8)] absolute left-0" style="background:var(--red); opacity:0; transform:translateX(0px);"></div>
                     </div>
                 </div>
-                <div class="relative block md:hidden h-16 w-[2px] rounded-full" style="background: rgba(255,255,255,0.05);">
+                <div class="relative block md:hidden h-16 w-[2px] rounded-full" style="background: var(--glass-border-05);">
                 </div>
 
                 <!-- AgentWatch Edge (The Core) -->
@@ -77,72 +94,40 @@
                     <!-- Radar/Pulse effect behind the node -->
                     <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[140px] h-[140px] rounded-full pointer-events-none" style="border: 1px solid var(--blue); opacity: 0; animation: radarPulse 3s cubic-bezier(0.16, 1, 0.3, 1) infinite;"></div>
                     
-                    <div class="px-6 py-4 flex items-center gap-3 rounded-2xl relative transition-all duration-500 group-hover:scale-[1.02]" style="background: rgba(8, 14, 26, 0.8); border: 1px solid rgba(88,166,255,0.4); box-shadow: 0 0 30px -5px rgba(88,166,255,0.2), inset 0 1px 0 rgba(255,255,255,0.1); backdrop-filter: blur(12px);">
+                    <div class="px-6 py-4 flex items-center gap-3 rounded-2xl relative transition-all duration-500 group-hover:scale-[1.02]" style="background: var(--nav-bg-scrolled); border: 1px solid rgba(var(--blue-rgb),0.4); box-shadow: 0 0 30px -5px rgba(var(--blue-rgb),0.2), inset 0 1px 0 var(--glass-border-10); backdrop-filter: blur(12px);">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5" style="animation: spinPulse 6s linear infinite;"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-                        <span class="text-[15px] font-bold text-white tracking-wide">AgentWatch Edge</span>
+                        <span class="text-[15px] font-bold text-[var(--white-dynamic)] tracking-wide">AgentWatch Edge</span>
                         
                         <!-- Mini budget badge attached below -->
-                        <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-mono font-semibold" style="background: #080a12; border: 1px solid rgba(88,166,255,0.4); color: var(--blue); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
+                        <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full text-[10px] font-mono font-semibold" style="background: var(--surface-2); border: 1px solid rgba(var(--blue-rgb),0.4); color: var(--blue); box-shadow: 0 4px 12px rgba(0,0,0,0.3);">
                             <span class="inline-block w-1.5 h-1.5 rounded-full mr-1.5 relative top-[1px]" style="background: var(--blue); animation: livePulse 2s infinite;"></span>Budget Enforced
                         </div>
                         
-                        <div data-blocked-label class="absolute font-mono text-[11px] font-bold px-3 py-1 rounded z-20 whitespace-nowrap pointer-events-none" style="color:var(--red);background:rgba(248,81,73,0.1);border:1px solid rgba(248,81,73,0.3);opacity:0;top:50%;left:50%;transform:translate(-50%,-50%);">402 — Budget Exceeded</div>
+                        <div data-blocked-label class="absolute font-mono text-[11px] font-bold px-3 py-1 rounded z-20 whitespace-nowrap pointer-events-none" style="color:var(--red);background:rgba(var(--red-rgb),0.1);border:1px solid rgba(var(--red-rgb),0.3);opacity:0;top:50%;left:50%;transform:translate(-50%,-50%);">402 — Budget Exceeded</div>
                     </div>
                 </div>
 
                 <!-- Animated Connector 2 -->
-                <div class="relative hidden md:block w-24 h-[2px] rounded-full" style="background: rgba(255,255,255,0.05);">
+                <div class="relative hidden md:block w-24 h-[2px] rounded-full" style="background: var(--glass-border-05);">
                     <div class="absolute top-1/2 left-0 -translate-y-1/2 w-full flex items-center">
-                        <div id="packetGreen2" class="w-2 h-2 rounded-full shadow-[0_0_8px_rgba(63,185,80,0.8)]" style="background:var(--green); opacity:0; transform:translateX(0px);"></div>
+                        <div id="packetGreen2" class="w-2 h-2 rounded-full shadow-[0_0_8px_rgba(var(--green-rgb),0.8)]" style="background:var(--green); opacity:0; transform:translateX(0px);"></div>
                     </div>
                 </div>
-                <div class="relative block md:hidden h-16 w-[2px] rounded-full mt-6" style="background: rgba(255,255,255,0.05);">
+                <div class="relative block md:hidden h-16 w-[2px] rounded-full mt-6" style="background: var(--glass-border-05);">
                 </div>
 
                 <!-- Provider -->
                 <div class="flex flex-col items-center gap-3 group cursor-default">
-                    <div class="w-16 h-16 flex items-center justify-center rounded-2xl relative transition-transform duration-500 group-hover:scale-105" style="background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%); border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);">
+                    <div class="w-16 h-16 flex items-center justify-center rounded-2xl relative transition-transform duration-500 group-hover:scale-105" style="background: linear-gradient(145deg, var(--glass-bg-05) 0%, var(--glass-bg-02) 100%); border: 1px solid var(--glass-border-10); box-shadow: inset 0 1px 0 var(--glass-border-05);">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
                     </div>
-                    <span class="text-[12px] font-semibold text-[var(--text-dim)] group-hover:text-white transition-colors duration-300">OpenAI / Anthropic</span>
+                    <span class="text-[12px] font-semibold text-[var(--text-dim)] group-hover:text-[var(--white-dynamic)] transition-colors duration-300">OpenAI / Anthropic</span>
                 </div>
 
             </div>
         </div>
 
-        <!-- Monitoring vs Prevention -->
-        <div class="mt-12 glass rounded-xl p-8 md:p-10 border border-white/5 bg-slate-900/40 backdrop-blur-xl relative overflow-hidden group">
-            <h3 class="text-[1.2rem] font-bold mb-8 text-center text-white relative z-10">Monitoring shows what happened.<br><span style="color:var(--blue);" class="drop-shadow-[0_0_8px_rgba(88,166,255,0.5)]">AgentWatch prevents it from happening.</span></h3>
-            <div class="grid md:grid-cols-2 gap-8 relative z-10">
-                <!-- Traditional Monitoring (Muted) -->
-                <div class="rounded-xl p-6 border border-white/5 bg-white/[0.02] transition-colors transition-shadow duration-300 hover:border-white/10 hover:bg-white/[0.03]">
-                    <div class="flex items-center gap-3 mb-5">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF5F57" stroke-width="2" class="opacity-80"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                        <span class="text-[14px] font-semibold text-slate-300">Traditional Monitoring</span>
-                    </div>
-                    <ul class="space-y-4 text-[13px] text-slate-400">
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Logs the damage after it happens</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Alerts you when the budget is gone</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Post-mortem analysis, not prevention</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> You see the bill, not the loop</li>
-                    </ul>
-                </div>
-                <!-- Glowing AgentWatch Prevention Card -->
-                <div class="rounded-xl p-6 border border-[var(--blue)]/30 bg-[var(--blue)]/5 relative overflow-hidden hover:border-[var(--blue)]/60 transition-colors transition-shadow duration-300 hover:-translate-y-1 hover:shadow-[0_0_40px_rgba(88,166,255,0.15)]">
-                    
-                    <div class="flex items-center gap-3 mb-5 relative z-10">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)]"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                        <span class="text-[14px] font-bold text-white drop-shadow-[0_0_10px_rgba(88,166,255,0.4)]">AgentWatch Prevention</span>
-                    </div>
-                    <ul class="space-y-4 text-[13px] text-slate-200 relative z-10 font-medium">
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Blocks the call before it fires</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Enforces budget at the edge, in &lt;1ms</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Pre-call check, not post-call log</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Catches the loop before the first token burns</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
+
     </div>
 </section>
 
@@ -192,9 +177,14 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             const packetTl = gsap.timeline({
                 scrollTrigger: {
                     trigger: diagram,
-                    start: 'top 65%',
-                    end: 'bottom 40%',
+                    start: 'center center',
+                    end: '+=100%',
                     scrub: 1,
+                    pin: true,
+                    pinType: 'transform',
+                    anticipatePin: 1,
+                    fastScrollEnd: true,
+                    invalidateOnRefresh: true,
                 }
             });
 
@@ -224,15 +214,15 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     // Step cards stagger in with a clean scale pop-up
     gsap.fromTo('[data-step-1]', 
         { opacity: 0, scale: 0.95, y: 40 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.8, clearProps: 'all', immediateRender: false, scrollTrigger: { trigger: '[data-step-1]', start: 'top 85%' } }
+        { opacity: 1, scale: 1, y: 0, duration: 0.8, clearProps: 'all', scrollTrigger: { trigger: '[data-step-1]', start: 'top 85%', once: true } }
     );
     gsap.fromTo('[data-step-2]', 
         { opacity: 0, scale: 0.95, y: 40 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.8, delay: 0.15, clearProps: 'all', immediateRender: false, scrollTrigger: { trigger: '[data-step-2]', start: 'top 85%' } }
+        { opacity: 1, scale: 1, y: 0, duration: 0.8, delay: 0.15, clearProps: 'all', scrollTrigger: { trigger: '[data-step-2]', start: 'top 85%', once: true } }
     );
     gsap.fromTo('[data-step-3]', 
         { opacity: 0, scale: 0.95, y: 40 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.8, delay: 0.3, clearProps: 'all', immediateRender: false, scrollTrigger: { trigger: '[data-step-3]', start: 'top 85%' } }
+        { opacity: 1, scale: 1, y: 0, duration: 0.8, delay: 0.3, clearProps: 'all', scrollTrigger: { trigger: '[data-step-3]', start: 'top 85%', once: true } }
     );
 }
 </script>

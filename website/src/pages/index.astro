@@ -2,9 +2,13 @@
 import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Hero from '../components/Hero.astro';
+import DashboardShowcase from '../components/DashboardShowcase.astro';
+import ProjectDemo from '../components/ProjectDemo.astro';
 import LogoStrip from '../components/LogoStrip.astro';
 import Integrations from '../components/Integrations.astro';
+import BeforeAfter from '../components/BeforeAfter.astro';
 import Features from '../components/Features.astro';
+import FloatingBubbles from '../components/FloatingBubbles.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import Pricing from '../components/Pricing.astro';
 import FAQ from '../components/FAQ.astro';
@@ -16,18 +20,24 @@ import Footer from '../components/Footer.astro';
     <Nav />
     <main class="flex-grow relative z-10">
         <Hero />
+        <DashboardShowcase />
+        <ProjectDemo />
         <LogoStrip />
-        <div class="section-divider"></div>
+        <div class="section-divider" data-accent="blue"></div>
         <Integrations />
-        <div class="section-divider"></div>
+        <div class="section-divider" data-accent="cyan"></div>
+        <BeforeAfter />
+        <div class="section-divider" data-accent="purple"></div>
         <Features />
-        <div class="section-divider"></div>
+        <div class="section-divider" data-accent="blue"></div>
+        <FloatingBubbles />
+        <div class="section-divider" data-accent="amber"></div>
         <HowItWorks />
-        <div class="section-divider"></div>
+        <div class="section-divider" data-accent="red"></div>
         <Pricing />
-        <div class="section-divider"></div>
+        <div class="section-divider" data-accent="green"></div>
         <FAQ />
-        <div class="section-divider"></div>
+        <div class="section-divider" data-accent="purple"></div>
         <CTA />
     </main>
     <Footer />

@@ -1,0 +1,25 @@
+
+> agentwatch-edge-proxy@1.0.1 test
+> vitest run tests/dashboard-syntax.test.ts
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.9 [39m[90m/Users/apple/Downloads/AgentWatch-Confidential[39m
+
+Using secrets defined in .dev.vars
+[90mstdout[2m | tests/dashboard-syntax.test.ts[2m > [22m[2mDashboard HTML syntax validation[2m > [22m[2mshould not reference undefined DOM elements in JS
+[22m[39mMissing ID: logoutBtn
+
+ [31m❯[39m [30m[43m proxy [49m[39m tests/dashboard-syntax.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 13[2mms[22m[39m
+     [32m✓[39m should not contain TypeScript type annotations in inline scripts[32m 2[2mms[22m[39m
+     [32m✓[39m should not contain broken single-quote escaping in template literals[32m 0[2mms[22m[39m
+     [32m✓[39m should not contain TypeScript interface or type declarations in scripts[32m 1[2mms[22m[39m
+     [32m✓[39m should not contain broken quote patterns in onclick/confirm handlers[32m 0[2mms[22m[39m
+     [32m✓[39m should contain required dashboard DOM elements[32m 0[2mms[22m[39m
+     [32m✓[39m should contain required JavaScript functions[32m 1[2mms[22m[39m
+[31m     [31m×[31m should not reference undefined DOM elements in JS[39m[32m 9[2mms[22m[39m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m6 passed[39m[22m[90m (7)[39m
+[2m   Start at [22m 11:58:53
+[2m   Duration [22m 541ms[2m (transform 106ms, setup 0ms, import 166ms, tests 13ms, environment 0ms)[22m
+

@@ -270,10 +270,17 @@ describe("SAML Worker Endpoints", () => {
       return new Response("ok", { status: 200 });
     });
 
-    const req = makeRequest("GET", "/v1/sso/saml/init?tenant_id=tenant_a", {});
+    const req = makeRequest("GET", "/v1/sso/saml/init", { token: "aw_test_token_1" });
     const res = await worker.fetch(req, env, ctx);
     expect(res.status).toBe(302);
     expect(res.headers.get("location")).toContain("https://idp.example.com/sso");
+  });
+
+  it("GET /v1/sso/saml/init returns 401 without auth", async () => {
+    await env.KV.put("tenant:plan:tenant_a", JSON.stringify({ plan: "enterprise" }));
+    const req = makeRequest("GET", "/v1/sso/saml/init");
+    const res = await worker.fetch(req, env, ctx);
+    expect(res.status).toBe(401);
   });
 
   it("GET /v1/sso/saml/init returns 501 when SSO_ENABLED is false", async () => {

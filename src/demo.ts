@@ -107,11 +107,13 @@ export const demoHtml = `<!DOCTYPE html>
             <div>
                 <div class="px-2 mb-2 text-[11px] font-semibold tracking-wider uppercase" style="color:var(--text-muted);">Observe</div>
                 <div class="space-y-0.5">
-                    <div class="sidebar-link active" onclick="showTab('sessions',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>Sessions</div>
+                    <div class="sidebar-link active" onclick="showTab('overview',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>Overview</div>
+                    <div class="sidebar-link" onclick="showTab('sessions',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>Sessions</div>
                     <div class="sidebar-link" onclick="showTab('trend',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>Spend Trend</div>
                     <div class="sidebar-link" onclick="showTab('providers',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>Providers</div>
                     <div class="sidebar-link" onclick="showTab('teams',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Spend by Team</div>
                     <div class="sidebar-link" onclick="showTab('advancedAnalytics',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>Advanced Analytics ✦</div>
+                    <div class="sidebar-link" onclick="showTab('shadowAI',this)"><svg class="w-4 h-4 mr-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>AI Tool Discovery ✦</div>
                 </div>
             </div>
 
@@ -142,7 +144,7 @@ export const demoHtml = `<!DOCTYPE html>
         <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--border)] sticky top-0 z-50" style="background:rgba(8,10,18,0.95);backdrop-filter:blur(12px);">
             <div class="flex items-center gap-3">
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(255,107,53,0.12);border:1px solid rgba(255,107,53,0.3);color:#FF6B35;">DEMO MODE</span>
-                <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD / <span id="currentSectionTitle">SESSIONS</span></span>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD / <span id="currentSectionTitle">OVERVIEW</span></span>
             </div>
             <div class="flex items-center gap-2 sm:gap-3">
                 <span id="lastUpdated" class="hidden sm:inline text-[11px] font-mono" style="color:var(--text-muted);"></span>
@@ -153,7 +155,13 @@ export const demoHtml = `<!DOCTYPE html>
 
         <div class="p-6 max-w-7xl mx-auto w-full">
             <!-- Summary Stats -->
-            <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 fade-in">
+            
+
+        
+        <!-- Overview Tab -->
+        <div id="tab-overview" class="fade-in">
+            <!-- Summary Stats -->
+            <div id="summaryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
                 <div class="stat-card">
                     <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Spend</div>
                     <div class="text-2xl font-bold" style="color:var(--text);" id="statCost">$245.80</div>
@@ -175,9 +183,19 @@ export const demoHtml = `<!DOCTYPE html>
                     <div class="text-[10px] font-mono mt-1" style="color:var(--green);">-0.5% vs prior 7d</div>
                 </div>
             </div>
-
-        <!-- Sessions Tab -->
-        <div id="tab-sessions" class="fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">Model Usage Distribution</h3>
+                    <div style="height:280px; position: relative;"><canvas id="chartModelDistribution"></canvas></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="text-sm font-semibold mb-4">Spend by Team (USD)</h3>
+                    <div style="height:280px; position: relative;"><canvas id="chartSpendByTeam"></canvas></div>
+                </div>
+            </div>
+        </div>
+<!-- Sessions Tab -->
+        <div id="tab-sessions" class="hidden fade-in">
             <div class="chart-container overflow-x-auto">
                 <div class="flex items-center justify-between mb-4">
                     <div class="text-sm font-semibold">Session Cost Breakdown</div>
@@ -458,6 +476,35 @@ export const demoHtml = `<!DOCTYPE html>
                 <div class="chart-container">
                     <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Cost by Team (USD)</h3>
                     <div style="height:220px;"><canvas id="chartCostByTeam"></canvas></div>
+                </div>
+            </div>
+            <!-- Cost by Agent -->
+            <div class="grid grid-cols-1 gap-4 mt-4" id="chartCostByAgentContainer">
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Cost by Agent (USD)</h3>
+                    <div style="height:220px;"><canvas id="chartCostByAgent"></canvas></div>
+                </div>
+            </div>
+            <!-- Provider Dependency Map -->
+            <div class="grid grid-cols-1 gap-4 mt-4">
+                <div class="chart-container">
+                    <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Provider Dependency Map</h3>
+                    <div class="overflow-x-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Team</th>
+                                    <th>Provider</th>
+                                    <th>Model</th>
+                                    <th style="text-align:right">Requests</th>
+                                    <th style="text-align:right">Total Cost</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dependencyMapTableBody">
+                                <tr><td colspan="5" class="text-center py-8 text-sm text-[var(--text-dim)]">No dependency data available for this period.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -746,6 +793,67 @@ export const demoHtml = `<!DOCTYPE html>
             </div>
             <div id="settingsStatus" class="mt-4 text-xs font-mono h-4 text-center"></div>
         </div>
+
+    <!-- AI Tool Discovery Tab -->
+        <div id="tab-shadowAI" class="hidden fade-in relative">
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-sm font-semibold">AI Tool Discovery</div>
+                <div class="flex gap-2">
+                    <button onclick="loadShadowAI(7)" class="px-3 py-1.5 rounded text-[11px] font-semibold shadow-ai-range-btn" data-days="7" style="background:var(--accent);color:#080A12;">7D</button>
+                    <button onclick="loadShadowAI(14)" class="px-3 py-1.5 rounded text-[11px] font-semibold shadow-ai-range-btn" data-days="14" style="background:rgba(255,255,255,0.05);color:var(--text-dim);border:1px solid var(--border);">14D</button>
+                    <button onclick="loadShadowAI(30)" class="px-3 py-1.5 rounded text-[11px] font-semibold shadow-ai-range-btn" data-days="30" style="background:rgba(255,255,255,0.05);color:var(--text-dim);border:1px solid var(--border);">30D</button>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">AI Tools Detected</div>
+                    <div class="text-2xl font-bold stat-value" id="shadowAITools" style="color:var(--text);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Requests</div>
+                    <div class="text-2xl font-bold stat-value" id="shadowAIRequests" style="color:var(--text);">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Total Cost</div>
+                    <div class="text-2xl font-bold stat-value" id="shadowAICost" style="color:var(--text);">$0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="text-[11px] font-mono uppercase tracking-wider mb-2" style="color:var(--text-muted);">Risk Score</div>
+                    <div class="text-2xl font-bold stat-value" id="shadowAIRisk" style="color:var(--text);">0</div>
+                </div>
+            </div>
+
+            <!-- Tool Usage Table -->
+            <div class="chart-container">
+                <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">AI Tool Usage by Provider</h3>
+                <div class="overflow-x-auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Provider</th>
+                                <th>Models Used</th>
+                                <th style="text-align:right">Requests</th>
+                                <th style="text-align:right">Cost</th>
+                                <th>Last Seen</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shadowAITableBody">
+                            <tr><td colspan="5" class="text-center py-8 text-sm text-[var(--text-dim)]">No AI tool usage detected yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Risk Assessment -->
+            <div class="chart-container mt-4">
+                <h3 class="text-xs font-mono uppercase tracking-wider mb-4" style="color:var(--text-muted);">Risk Assessment</h3>
+                <div id="shadowAIRiskAssessment" class="text-sm" style="color:var(--text-dim);">
+                    <p>Analyzing usage patterns...</p>
+                </div>
+            </div>
+        </div>
         </div>
     </main>
 
@@ -753,7 +861,7 @@ export const demoHtml = `<!DOCTYPE html>
     function demoAlert(msg) { alert(msg); }
     var _dmo = 'Demo mode: actions disabled';
 
-    let currentTab = 'sessions';
+    let currentTab = 'overview';
 
     function esc(str) {
         if (str == null) return '';
@@ -1103,7 +1211,119 @@ export const demoHtml = `<!DOCTYPE html>
         chartsInstance[id] = new Chart(ctx.getContext('2d'), { type: type, data: data, options: options });
     }
 
-    function loadAdvancedAnalytics(days) {
+                    let overviewCharts = {};
+    function renderOverviewCharts() {
+        // Model Distribution Donut Chart
+        var ctxModel = document.getElementById('chartModelDistribution');
+        if (ctxModel && !overviewCharts.model) {
+            var ctx = ctxModel.getContext('2d');
+            var grad1 = ctx.createLinearGradient(0, 0, 0, 300); grad1.addColorStop(0, '#58A6FF'); grad1.addColorStop(1, 'rgba(88,166,255,0.4)');
+            var grad2 = ctx.createLinearGradient(0, 0, 0, 300); grad2.addColorStop(0, '#BC8CFF'); grad2.addColorStop(1, 'rgba(188,140,255,0.4)');
+            var grad3 = ctx.createLinearGradient(0, 0, 0, 300); grad3.addColorStop(0, '#39D2C0'); grad3.addColorStop(1, 'rgba(57,210,192,0.4)');
+            var grad4 = ctx.createLinearGradient(0, 0, 0, 300); grad4.addColorStop(0, '#D29922'); grad4.addColorStop(1, 'rgba(210,153,34,0.4)');
+            var grad5 = ctx.createLinearGradient(0, 0, 0, 300); grad5.addColorStop(0, '#F85149'); grad5.addColorStop(1, 'rgba(248,81,73,0.4)');
+
+            // Drop shadow plugin
+            var shadowPlugin = {
+                id: 'shadowPlugin',
+                beforeDraw: (chart) => {
+                    var ctx = chart.ctx;
+                    ctx.save();
+                    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+                    ctx.shadowBlur = 15;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 10;
+                },
+                afterDraw: (chart) => {
+                    chart.ctx.restore();
+                }
+            };
+
+            overviewCharts.model = new Chart(ctxModel, {
+                type: 'doughnut',
+                data: {
+                    labels: ['gpt-4o', 'claude-3-opus', 'gemini-1.5-pro', 'gpt-4o-mini', 'llama-3'],
+                    datasets: [{
+                        data: [45, 25, 15, 10, 5],
+                        backgroundColor: [grad1, grad2, grad3, grad4, grad5],
+                        borderColor: '#0d1117', // Match typical dark background for gap effect
+                        borderWidth: 3,
+                        hoverOffset: 6
+                    }]
+                },
+                plugins: [shadowPlugin],
+                options: {
+                    layout: { padding: 20 },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '78%',
+                    plugins: {
+                        legend: { position: 'right', labels: { color: '#8B949E', font: { family: 'JetBrains Mono', size: 11 }, padding: 20, usePointStyle: true, pointStyle: 'circle' } },
+                        tooltip: {
+                            backgroundColor: 'rgba(22, 27, 34, 0.85)',
+                            titleColor: '#fff',
+                            bodyColor: '#c9d1d9',
+                            borderColor: 'rgba(255, 255, 255, 0.1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 8,
+                            boxPadding: 6,
+                            usePointStyle: true,
+                            bodyFont: { family: 'JetBrains Mono', size: 12 }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Spend by Team Stacked Bar Chart
+        var ctxTeam = document.getElementById('chartSpendByTeam');
+        if (ctxTeam && !overviewCharts.team) {
+            var ctx = ctxTeam.getContext('2d');
+            var barGrad1 = ctx.createLinearGradient(0, 0, 0, 300); barGrad1.addColorStop(0, '#58A6FF'); barGrad1.addColorStop(1, 'rgba(88,166,255,0.2)');
+            var barGrad2 = ctx.createLinearGradient(0, 0, 0, 300); barGrad2.addColorStop(0, '#BC8CFF'); barGrad2.addColorStop(1, 'rgba(188,140,255,0.2)');
+            var barGrad3 = ctx.createLinearGradient(0, 0, 0, 300); barGrad3.addColorStop(0, '#39D2C0'); barGrad3.addColorStop(1, 'rgba(57,210,192,0.2)');
+
+            overviewCharts.team = new Chart(ctxTeam, {
+                type: 'bar',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [
+                        { label: 'Engineering', data: [120, 150, 180, 130, 160, 90, 80], backgroundColor: barGrad1, borderRadius: { bottomLeft: 6, bottomRight: 6, topLeft: 0, topRight: 0 }, barThickness: 24, borderSkipped: false },
+                        { label: 'Product', data: [40, 50, 60, 40, 50, 20, 20], backgroundColor: barGrad2, borderRadius: 0, barThickness: 24, borderSkipped: false },
+                        { label: 'Marketing', data: [20, 30, 25, 30, 35, 10, 5], backgroundColor: barGrad3, borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 }, barThickness: 24, borderSkipped: false }
+                    ]
+                },
+                options: {
+                    layout: { padding: 20 },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: '#8B949E', font: { family: 'JetBrains Mono', size: 10 } } },
+                        y: { stacked: true, border: { dash: [4, 4], display: false }, grid: { color: 'rgba(255,255,255,0.04)', tickLength: 0 }, ticks: { color: '#8B949E', font: { family: 'JetBrains Mono', size: 10 }, callback: function(value) { return '$' + value; }, padding: 10 } }
+                    },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#8B949E', usePointStyle: true, boxWidth: 8, font: { family: 'JetBrains Mono', size: 11 } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(22, 27, 34, 0.85)',
+                            titleColor: '#fff',
+                            bodyColor: '#c9d1d9',
+                            borderColor: 'rgba(255, 255, 255, 0.1)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 8,
+                            boxPadding: 6,
+                            usePointStyle: true,
+                            titleFont: { family: 'Inter', size: 13, weight: 'bold' },
+                            bodyFont: { family: 'JetBrains Mono', size: 12 }
+                        }
+                    }
+                }
+            });
+        }
+    }
+\n\n    function loadAdvancedAnalytics(days) {
         days = days || 14;
         document.querySelectorAll('.analytics-range-btn').forEach(function(btn) {
             var btnDays = parseInt(btn.getAttribute('data-days'));
@@ -1131,10 +1351,11 @@ export const demoHtml = `<!DOCTYPE html>
         var latencyLabels = ['openai', 'anthropic', 'gemini', 'groq'];
 
         var accent = '#58A6FF';
+        var secondary = '#A777E3';
+        var muted = '#8B949E';
         var green = '#3FB950';
         var amber = '#D29922';
         var red = '#F85149';
-        var purple = '#BC8CFF';
 
         initOrUpdateChart('chartTraffic', 'line', {
             labels: labels,
@@ -1143,17 +1364,17 @@ export const demoHtml = `<!DOCTYPE html>
 
         initOrUpdateChart('chartCostByModel', 'bar', {
             labels: costByModelLabels,
-            datasets: [{ label: 'Cost ($)', data: costByModelData, backgroundColor: [purple, '#EC719F', accent, green, amber], borderRadius: 6 }]
+            datasets: [{ label: 'Cost ($)', data: costByModelData, backgroundColor: [accent, secondary, muted, muted, muted], borderRadius: 6 }]
         }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.03)' } }, x: { grid: { display: false } } } });
 
         initOrUpdateChart('chartLatency', 'bar', {
             labels: latencyLabels,
-            datasets: [{ label: 'Latency (ms)', data: latencyData, backgroundColor: [accent, purple, '#39D2C0', amber], borderRadius: 6 }]
+            datasets: [{ label: 'Latency (ms)', data: latencyData, backgroundColor: [accent, secondary, muted, muted], borderRadius: 6 }]
         }, { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.03)' } }, y: { grid: { display: false } } } });
 
         initOrUpdateChart('chartTokens', 'doughnut', {
             labels: ['Prompt Tokens', 'Completion Tokens'],
-            datasets: [{ data: [6500000, 4200000], backgroundColor: ['rgba(88,166,255,0.85)', 'rgba(188,140,255,0.65)'], borderWidth: 2, hoverOffset: 10 }]
+            datasets: [{ data: [6500000, 4200000], backgroundColor: ['rgba(88,166,255,0.85)', 'rgba(167,119,227,0.65)'], borderWidth: 2, hoverOffset: 10 }]
         }, { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#8B949E', padding: 16, usePointStyle: true } } } });
 
         initOrUpdateChart('chartGovernance', 'bar', {
@@ -1163,7 +1384,7 @@ export const demoHtml = `<!DOCTYPE html>
 
         initOrUpdateChart('chartCostByTeam', 'bar', {
             labels: ['Frontend', 'Data Science', 'Backend', 'Marketing'],
-            datasets: [{ label: 'Cost ($)', data: [120.40, 85.10, 28.90, 11.11], backgroundColor: [accent, purple, '#EC719F', '#39D2C0'], borderRadius: 6 }]
+            datasets: [{ label: 'Cost ($)', data: [120.40, 85.10, 28.90, 11.11], backgroundColor: [accent, secondary, muted, muted], borderRadius: 6 }]
         }, { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.03)' } }, x: { grid: { display: false } } } });
     }
 
@@ -1172,10 +1393,64 @@ export const demoHtml = `<!DOCTYPE html>
     }
 
     // --- Refresh ---
+    function loadShadowAI(days) {
+        days = days || 7;
+
+        // Update button styles
+        document.querySelectorAll('.shadow-ai-range-btn').forEach(function(btn) {
+            var btnDays = parseInt(btn.getAttribute('data-days'));
+            if (btnDays === days) {
+                btn.style.background = 'var(--accent)';
+                btn.style.color = '#080A12';
+                btn.style.border = 'none';
+            } else {
+                btn.style.background = 'rgba(255,255,255,0.05)';
+                btn.style.color = 'var(--text-dim)';
+                btn.style.border = '1px solid var(--border)';
+            }
+        });
+
+        var mockTools = [
+            { provider: 'openai', models: ['gpt-4o', 'gpt-4o-mini', 'o3-mini'], requests: 42100, cost: 42.10, lastSeen: new Date(Date.now() - 3600000).toISOString() },
+            { provider: 'anthropic', models: ['claude-sonnet-4', 'claude-3-5-sonnet'], requests: 15400, cost: 85.10, lastSeen: new Date(Date.now() - 7200000).toISOString() },
+            { provider: 'gemini', models: ['gemini-2.5-flash', 'gemini-2.5-pro'], requests: 8900, cost: 12.40, lastSeen: new Date(Date.now() - 86400000).toISOString() },
+            { provider: 'groq', models: ['llama-3.3-70b'], requests: 22300, cost: 3.80, lastSeen: new Date(Date.now() - 1800000).toISOString() },
+            { provider: 'deepseek', models: ['deepseek-chat'], requests: 4200, cost: 1.20, lastSeen: new Date(Date.now() - 172800000).toISOString() }
+        ];
+
+        var totalRequests = mockTools.reduce(function(a, t) { return a + t.requests; }, 0);
+        var totalCost = mockTools.reduce(function(a, t) { return a + t.cost; }, 0);
+        var riskScore = 42;
+
+        document.getElementById('shadowAITools').textContent = mockTools.length;
+        document.getElementById('shadowAIRequests').textContent = totalRequests.toLocaleString();
+        document.getElementById('shadowAICost').textContent = '$' + totalCost.toFixed(2);
+
+        var riskEl = document.getElementById('shadowAIRisk');
+        riskEl.textContent = riskScore + '/100';
+        riskEl.style.color = 'var(--amber)';
+
+        var tbody = document.getElementById('shadowAITableBody');
+        tbody.innerHTML = mockTools.map(function(t) {
+            var lastSeen = new Date(t.lastSeen).toLocaleDateString();
+            return '<tr>' +
+                '<td><span class="font-semibold" style="color:var(--text)">' + esc(t.provider) + '</span></td>' +
+                '<td><span class="text-[11px] font-mono" style="color:var(--text-dim)">' + t.models.map(esc).join(', ') + '</span></td>' +
+                '<td style="text-align:right"><span class="font-mono">' + t.requests.toLocaleString() + '</span></td>' +
+                '<td style="text-align:right"><span class="font-mono font-semibold" style="color:var(--text)">$' + t.cost.toFixed(4) + '</span></td>' +
+                '<td><span class="text-[11px]" style="color:var(--text-dim)">' + lastSeen + '</span></td>' +
+            '</tr>';
+        }).join('');
+
+        var riskEl2 = document.getElementById('shadowAIRiskAssessment');
+        riskEl2.innerHTML = '<p style="color:var(--amber);font-weight:600;">Medium Risk: Multiple AI tools detected across 5 providers. Monitor usage patterns and ensure compliance with organizational policies.</p>';
+    }
+
     function refreshAll() {
         document.getElementById('lastUpdated').textContent = 'Refreshing...';
         setTimeout(function() {
             renderSessions();
+            renderOverviewCharts();
             renderPolicies();
             renderAnomalies();
             renderTrend();
@@ -1187,6 +1462,7 @@ export const demoHtml = `<!DOCTYPE html>
             renderKeys();
             renderAuditLogs();
             loadAdvancedAnalytics(14);
+            loadShadowAI(7);
             document.getElementById('lastUpdated').textContent = 'Updated ' + new Date().toLocaleTimeString();
         }, 300);
     }
@@ -1196,7 +1472,8 @@ export const demoHtml = `<!DOCTYPE html>
     setInterval(refreshAll, 60000);
     </script>
 
-    <!-- Signup CTA Banner -->
+
+<!-- Signup CTA Banner -->
     <div style="position:fixed;bottom:0;left:0;right:0;z-index:9999;background:rgba(5,7,10,0.95);backdrop-filter:blur(12px);border-top:1px solid rgba(255,255,255,0.08);padding:12px 20px;display:flex;align-items:center;justify-content:center;gap:16px;">
         <span style="color:var(--text-dim);font-size:13px;">This is a demo — <strong style="color:var(--text);">your real dashboard looks like this</strong>.</span>
         <a href="/login?mode=signup" style="display:inline-flex;align-items:center;gap:6px;padding:8px 20px;border-radius:8px;background:var(--accent);color:#080A12;font-size:13px;font-weight:600;text-decoration:none;transition:opacity 0.2s;white-space:nowrap;">Start Free — No Credit Card</a>

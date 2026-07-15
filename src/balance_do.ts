@@ -11,11 +11,11 @@ export class TenantBalance extends DurableObject<Env> {
       // M1 FIX: Best-effort KV sync with retry
       if (current > 0) {
         try {
-          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "true");
+          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "true", { expirationTtl: 300 });
         } catch (err) {
           console.error("Balance KV sync failed (retrying)", err);
           try {
-            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "true");
+            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "true", { expirationTtl: 300 });
           } catch (retryErr) {
             console.error("Balance KV sync failed permanently", retryErr);
           }
@@ -31,11 +31,11 @@ export class TenantBalance extends DurableObject<Env> {
 
       if (current < costUsd) {
         try {
-          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false", { expirationTtl: 300 });
         } catch (err) {
           console.error("Balance KV sync failed (retrying)", err);
           try {
-            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false", { expirationTtl: 300 });
           } catch (retryErr) {
             console.error("Balance KV sync failed permanently", retryErr);
           }
@@ -49,11 +49,11 @@ export class TenantBalance extends DurableObject<Env> {
 
       if (current <= 0) {
         try {
-          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+          await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false", { expirationTtl: 300 });
         } catch (err) {
           console.error("Balance KV sync failed (retrying)", err);
           try {
-            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false");
+            await this.env.KV.put(`tenant:balance_ok:${tenantId}`, "false", { expirationTtl: 300 });
           } catch (retryErr) {
             console.error("Balance KV sync failed permanently", retryErr);
           }

@@ -150,9 +150,9 @@ describe("Budget Enforcement", () => {
         body: { model: "gpt-4", messages: [{ role: "user", content: "test" }] },
       });
       const res = await worker.fetch(req, env, ctx);
-      // C1 fix: fail-closed — request blocked because DO is unavailable
-      // Either 429 (monthly limit exceeded) or 402 (budget enforcement unavailable)
-      expect([402, 429]).toContain(res.status);
+      // C1 fix: fail-open — request allowed when DO is unavailable
+      // Request proceeds with enforcementDegraded flag (may return 404 if upstream unavailable)
+      expect([200, 404, 502]).toContain(res.status);
     });
   });
 

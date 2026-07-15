@@ -1,0 +1,154 @@
+---
+import Base from '../../layouts/Base.astro';
+
+const title = "AgentWatch vs LangProtect — AI Cost Governance vs AI Security";
+const description = "Compare AgentWatch and LangProtect. AgentWatch enforces runtime budgets and detects anomalies. LangProtect secures against PII leaks and prompt injection. Different problems, different buyers.";
+---
+
+<Base title={title} description={description}>
+<div class="max-w-4xl mx-auto px-6 py-20">
+  <h1 class="text-4xl font-bold mb-4" style="color: var(--text);">AgentWatch vs LangProtect</h1>
+  <p class="text-lg mb-12" style="color: var(--text-dim);">Both solve AI governance. They solve different problems for different buyers.</p>
+
+  <div class="grid md:grid-cols-2 gap-8 mb-16">
+    <div class="p-6 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+      <h2 class="text-xl font-bold mb-4" style="color: var(--accent);">AgentWatch</h2>
+      <p class="text-sm mb-4" style="color: var(--text-dim);">Runtime cost governance for DevOps and platform teams.</p>
+      <ul class="space-y-2 text-sm" style="color: var(--text);">
+        <li>Runtime budget enforcement (pre-request)</li>
+        <li>Runaway loop detection (circuit breaker, velocity trap)</li>
+        <li>Edge-native proxy (~10ms overhead)</li>
+        <li>Self-serve signup, public pricing ($150/mo)</li>
+        <li>Real-time spend dashboard</li>
+        <li>Fail-open architecture</li>
+      </ul>
+    </div>
+    <div class="p-6 rounded-xl border" style="background: var(--surface); border-color: var(--border);">
+      <h2 class="text-xl font-bold mb-4" style="color: var(--accent);">LangProtect</h2>
+      <p class="text-sm mb-4" style="color: var(--text-dim);">AI security platform for CISOs and security teams.</p>
+      <ul class="space-y-2 text-sm" style="color: var(--text);">
+        <li>PII/PHI detection and redaction</li>
+        <li>Prompt injection defense</li>
+        <li>AI tool discovery (browser extension)</li>
+        <li>Enterprise sales (demo required, custom pricing)</li>
+        <li>SOC 2, HIPAA, GDPR, ISO 27001</li>
+        <li>On-prem deployment option</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2 class="text-2xl font-bold mb-6" style="color: var(--text);">Feature Comparison</h2>
+  
+  <div class="overflow-x-auto mb-12">
+    <table class="w-full text-sm" style="border-collapse: collapse;">
+      <thead>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <th class="text-left py-3 px-4" style="color: var(--text-muted);">Capability</th>
+          <th class="text-center py-3 px-4" style="color: var(--accent);">AgentWatch</th>
+          <th class="text-center py-3 px-4" style="color: var(--accent);">LangProtect</th>
+        </tr>
+      </thead>
+      <tbody style="color: var(--text);">
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Runtime budget enforcement</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Runaway loop detection</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Real-time spend dashboard</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Self-serve signup</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Public pricing</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅ $150/mo</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌ Custom</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Edge proxy overhead</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅ ~10ms</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">~200ms</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">PII/PHI detection</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Prompt injection defense</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">AI tool discovery</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅ New</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Browser extension</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">On-prem deployment</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">SOC 2 compliance</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌ Coming</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+        </tr>
+        <tr style="border-bottom: 1px solid var(--border);">
+          <td class="py-3 px-4">Fail-open architecture</td>
+          <td class="text-center py-3 px-4" style="color: var(--green);">✅</td>
+          <td class="text-center py-3 px-4" style="color: var(--text-muted);">❌</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="text-2xl font-bold mb-6" style="color: var(--text);">Who Should Use What?</h2>
+  
+  <div class="grid md:grid-cols-2 gap-8 mb-12">
+    <div class="p-6 rounded-xl" style="background: var(--surface);">
+      <h3 class="text-lg font-bold mb-3" style="color: var(--accent);">Choose AgentWatch if you...</h3>
+      <ul class="space-y-2 text-sm" style="color: var(--text-dim);">
+        <li>• Need to control AI spending in real-time</li>
+        <li>• Want self-serve signup without sales calls</li>
+        <li>• Need sub-20ms proxy overhead for agent loops</li>
+        <li>• Want transparent, predictable pricing</li>
+        <li>• Need fail-open guarantee (no production outages)</li>
+        <li>• Are a DevOps/platform team with cloud spend authority</li>
+      </ul>
+    </div>
+    <div class="p-6 rounded-xl" style="background: var(--surface);">
+      <h3 class="text-lg font-bold mb-3" style="color: var(--accent);">Choose LangProtect if you...</h3>
+      <ul class="space-y-2 text-sm" style="color: var(--text-dim);">
+        <li>• Need enterprise security compliance (SOC 2, HIPAA)</li>
+        <li>• Require on-prem deployment for data residency</li>
+        <li>• Need browser-level endpoint protection</li>
+        <li>• Want prompt injection defense</li>
+        <li>• Have a CISO-led procurement process</li>
+        <li>• Need custom scanners and enforcement rules</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="p-8 rounded-xl text-center" style="background: var(--surface); border: 1px solid var(--border);">
+    <h2 class="text-2xl font-bold mb-4" style="color: var(--text);">Why not both?</h2>
+    <p class="text-sm mb-6" style="color: var(--text-dim);">AgentWatch and LangProtect solve different problems. Use AgentWatch for cost governance and LangProtect for security. They're complementary, not competitive.</p>
+    <a href="/signup" class="inline-block px-6 py-3 rounded-lg text-sm font-bold" style="background: var(--accent); color: #080A12;">Start Free with AgentWatch →</a>
+  </div>
+</div>
+</Base>

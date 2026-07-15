@@ -1,0 +1,81 @@
+---
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Base title="AgentWatch vs Portkey: Prevention vs Observation" description="AgentWatch blocks runaway AI agent costs before they happen. Portkey tracks them after.">
+    <Nav />
+    <main class="relative z-10 pt-28 pb-20 px-5 md:px-6" style="min-height:100vh;">
+        <div class="max-w-4xl mx-auto">
+            <p class="text-[12px] text-[var(--text-muted)] uppercase tracking-widest mb-3">Comparison</p>
+            <h1 class="text-[2.2rem] md:text-[2.8rem] font-black tracking-tight leading-[1.1] mb-6">AgentWatch vs Portkey</h1>
+            <p class="text-[16px] text-[var(--text-dim)] leading-relaxed mb-8">AgentWatch blocks runaway AI agent costs before they happen. Portkey tracks them after. Here's how they compare.</p>
+
+            <div class="mb-10 glass rounded-xl p-6">
+                <h2 class="text-[18px] font-bold mb-3">The Core Difference</h2>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed"><strong style="color:var(--text);">Portkey</strong> is an AI gateway that happens to have budget features. Their core value is routing requests to any LLM. Budget enforcement is one feature among many.</p>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mt-2"><strong style="color:var(--text);">AgentWatch</strong> is budget enforcement that happens to route requests. Our core value is preventing runaway costs. Everything else serves that mission.</p>
+            </div>
+
+            <div class="mb-10 overflow-x-auto">
+                <table class="w-full text-[13px]">
+                    <thead>
+                        <tr style="border-bottom:1px solid var(--border);">
+                            <th class="text-left py-3 px-4 text-[var(--text-dim)]">Feature</th>
+                            <th class="text-left py-3 px-4" style="color:var(--blue);">AgentWatch</th>
+                            <th class="text-left py-3 px-4" style="color:var(--purple);">Portkey</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Pre-call budget blocking</td><td class="py-3 px-4">Core feature</td><td class="py-3 px-4">Post-call only</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Session-level budgets</td><td class="py-3 px-4">Dollar cap per session</td><td class="py-3 px-4">Per-org/workspace</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Anomaly detection</td><td class="py-3 px-4">Fires at iteration 4</td><td class="py-3 px-4">Not offered</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Kill switch</td><td class="py-3 px-4">Terminate rogue agents</td><td class="py-3 px-4">Not offered</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Edge deployment</td><td class="py-3 px-4">Cloudflare Workers</td><td class="py-3 px-4">Cloud-based</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Latency overhead</td><td class="py-3 px-4">Under 100ms</td><td class="py-3 px-4">50-200ms</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Zero data retention</td><td class="py-3 px-4">Default</td><td class="py-3 px-4">Stores by default</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Integration effort</td><td class="py-3 px-4">2 lines, no SDK</td><td class="py-3 px-4">3 lines + SDK</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Free tier</td><td class="py-3 px-4">50K requests/mo</td><td class="py-3 px-4">10K logged/mo</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Entry price</td><td class="py-3 px-4">$39/mo</td><td class="py-3 px-4">$49/mo</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">AI gateway/routing</td><td class="py-3 px-4">Not offered</td><td class="py-3 px-4">Full gateway</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Observability dashboard</td><td class="py-3 px-4">Basic</td><td class="py-3 px-4">Advanced</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Guardrails</td><td class="py-3 px-4">PII detection</td><td class="py-3 px-4">60+ guardrails</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Prompt management</td><td class="py-3 px-4">Not offered</td><td class="py-3 px-4">Full prompt studio</td></tr>
+                        <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Open source</td><td class="py-3 px-4">No</td><td class="py-3 px-4">MIT gateway</td></tr>
+                        <tr><td class="py-3 px-4">Provider count</td><td class="py-3 px-4">10</td><td class="py-3 px-4">1,600+</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4 mb-10">
+                <div class="glass rounded-lg p-5" style="border-color:rgba(88,166,255,0.2);">
+                    <h3 class="text-[15px] font-bold mb-2" style="color:var(--blue);">Choose AgentWatch when...</h3>
+                    <ul class="text-[13px] text-[var(--text-dim)] space-y-1">
+                        <li>You run autonomous AI agents in production</li>
+                        <li>A single stuck loop could burn thousands</li>
+                        <li>You need hard budget stops, not just alerts</li>
+                        <li>You want zero data retention by default</li>
+                        <li>You need session-level dollar caps</li>
+                    </ul>
+                </div>
+                <div class="glass rounded-lg p-5" style="border-color:rgba(188,140,255,0.2);">
+                    <h3 class="text-[15px] font-bold mb-2" style="color:var(--purple);">Choose Portkey when...</h3>
+                    <ul class="text-[13px] text-[var(--text-dim)] space-y-1">
+                        <li>You need to route to 1,600+ LLMs</li>
+                        <li>You want a full observability platform</li>
+                        <li>You need prompt management and A/B testing</li>
+                        <li>You want 60+ guardrails out of the box</li>
+                        <li>You want an open-source gateway</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="text-center py-8">
+                <a href="/login?mode=signup" class="btn-primary inline-block px-8 py-3">Get Started Free</a>
+                <p class="text-[13px] text-[var(--text-muted)] mt-3">Portkey tells you what happened. AgentWatch prevents it from happening.</p>
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

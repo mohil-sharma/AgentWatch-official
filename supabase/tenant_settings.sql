@@ -103,3 +103,20 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.delete_workspace(text) TO service_role;
+
+-- Get tenant plan (fallback when KV misses — no plan table in Supabase, always returns 'free')
+-- Plan data is stored in KV by the Razorpay billing integration.
+-- This RPC exists so the Supabase fallback path in getTenantPlan() doesn't error.
+CREATE OR REPLACE FUNCTION public.get_tenant_plan(
+  p_tenant_id TEXT
+)
+RETURNS JSONB
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+SET search_path = public
+AS $$
+  select jsonb_build_object('plan', 'free');
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_tenant_plan(text) TO service_role;

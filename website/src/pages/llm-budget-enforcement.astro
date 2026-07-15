@@ -1,0 +1,117 @@
+---
+import Base from '../layouts/Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+---
+
+<Base title="What is LLM Budget Enforcement? | AgentWatch" description="LLM Budget Enforcement is the practice of setting hard spending limits on AI agent API calls and blocking requests that exceed them — before the bill arrives.">
+    <Nav />
+    <main class="relative z-10 pt-28 pb-20 px-5 md:px-6" style="min-height:100vh;">
+        <div class="max-w-4xl mx-auto">
+            <div class="mb-12">
+                <p class="text-[12px] text-[var(--text-muted)] uppercase tracking-widest mb-3">Category Guide</p>
+                <h1 class="text-[2.2rem] md:text-[3rem] font-black tracking-tight leading-[1.1] mb-4">What is LLM Budget Enforcement?</h1>
+                <p class="text-[16px] text-[var(--text-dim)] leading-relaxed max-w-2xl">LLM Budget Enforcement is the practice of setting hard spending limits on AI agent API calls and blocking requests that exceed them — before the bill arrives.</p>
+            </div>
+
+            <div class="mb-10 glass rounded-xl p-6" style="border-color:rgba(88,166,255,0.2);background:rgba(88,166,255,0.03);">
+                <h2 class="text-[18px] font-bold mb-2" style="color:var(--blue);">The $8,000 Problem</h2>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed">When autonomous AI agents run in production, they make 50-200 API calls per task. If an agent gets stuck in a recursive error-correction loop, costs grow quadratically. A single stuck agent can burn <strong style="color:var(--text);">$8,000 in 4 hours</strong> before a human intervenes.</p>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">How Budget Enforcement Works</h2>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mb-4">Budget enforcement sits in the synchronous hot path of every LLM API request:</p>
+                <div class="rounded-lg p-4 font-mono text-[13px]" style="background:rgba(255,255,255,0.03);border:1px solid var(--border);">
+                    <p>Your App → Budget Proxy → OpenAI/Anthropic</p>
+                    <p class="ml-4">↓</p>
+                    <p class="ml-4">Check: Over budget?</p>
+                    <p class="ml-8">Yes → 402 Blocked (provider never billed)</p>
+                    <p class="ml-8">No → Forward to provider, track cost</p>
+                </div>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mt-4">The entire check takes <100ms. The upstream provider never sees requests that would exceed the budget.</p>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">Budget Enforcement vs Monitoring</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-[13px]">
+                        <thead>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <th class="text-left py-3 px-4 text-[var(--text-dim)]">Capability</th>
+                                <th class="text-left py-3 px-4 text-[var(--text-dim)]">Monitoring</th>
+                                <th class="text-left py-3 px-4 text-[var(--text-dim)]">Budget Enforcement</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td class="py-3 px-4">Shows cost after the fact</td>
+                                <td class="py-3 px-4">✅</td>
+                                <td class="py-3 px-4">✅</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td class="py-3 px-4">Alerts on anomalies</td>
+                                <td class="py-3 px-4">✅</td>
+                                <td class="py-3 px-4">✅</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td class="py-3 px-4">Blocks overspend before it happens</td>
+                                <td class="py-3 px-4">❌</td>
+                                <td class="py-3 px-4">✅</td>
+                            </tr>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <td class="py-3 px-4">Prevents runaway agent loops</td>
+                                <td class="py-3 px-4">❌</td>
+                                <td class="py-3 px-4">✅</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 px-4">Works without human intervention</td>
+                                <td class="py-3 px-4">❌</td>
+                                <td class="py-3 px-4">✅</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">Key Features</h2>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">Session Budgets</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">Set a dollar ceiling per agent session. If the session exceeds the cap, all subsequent requests are blocked with a 402 response.</p>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">Anomaly Detection</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">Detects quadratic growth patterns — the signature of a runaway loop. Fires at iteration 4, not 100.</p>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">Streaming Cutoff</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">Monitors token usage during streaming. Terminates mid-generation if budget exceeded.</p>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">Custom Rules</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">Block, throttle, or alert based on model, provider, team, token count, or time of day.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">How to Implement</h2>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed mb-4">Two lines of code. No SDK required.</p>
+                <div class="rounded-lg p-4 font-mono text-[13px] overflow-x-auto" style="background:rgba(255,255,255,0.03);border:1px solid var(--border);">
+                    <pre>client = OpenAI(
+    base_url="https://api.agent-watch.dev/v1/proxy/openai",
+    api_key="aw_live_token:sk-proj-real-key"
+)</pre>
+                </div>
+            </div>
+
+            <div class="text-center py-8">
+                <a href="/login?mode=signup" class="btn-primary inline-block px-8 py-3">Get Started Free</a>
+                <p class="text-[13px] text-[var(--text-muted)] mt-3">50,000 requests/month. No credit card required.</p>
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

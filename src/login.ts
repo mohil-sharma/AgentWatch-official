@@ -26,7 +26,7 @@ export const loginHtml = `<!DOCTYPE html>
             width: 100%; max-width: 800px; padding: 20px; position: relative; z-index: 1;
         }
         .login-split {
-            display: flex; flex-direction: column; md:flex-direction: row; gap: 0;
+            display: flex; flex-direction: column; gap: 0;
             background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
             position: relative; overflow: hidden;
         }
@@ -216,6 +216,12 @@ export const loginHtml = `<!DOCTYPE html>
     </div>
 
     <script>
+    // Auto-redirect to dashboard if already logged in
+    const existingKey = localStorage.getItem('agentwatch_key');
+    if (existingKey) {
+        window.location.href = '/v1/dashboard' + window.location.search;
+    }
+
     // Default to signup mode if coming from "Get API Key" link
     const urlParams = new URLSearchParams(window.location.search);
     let isSignup = urlParams.get('mode') === 'signup' || window.location.pathname === '/signup';
@@ -318,10 +324,16 @@ export const loginHtml = `<!DOCTYPE html>
         document.title = 'AgentWatch — Sign Up';
     }
 
-    // Handle OAuth callback
-    const oauthToken = urlParams.get('oauth_token');
-    const oauthTenant = urlParams.get('oauth_tenant');
-    const oauthNew = urlParams.get('new');
+    // Handle OAuth callback — read from fragment (#token=...&tenant=...) not query params
+    // Fragments are never sent to the server, preventing token leakage in logs/referrers
+    const hashParts = window.location.hash.substring(1).split('&').reduce((acc, part) => {
+        const [k, v] = part.split('=');
+        if (k && v) acc[k] = decodeURIComponent(v);
+        return acc;
+    }, {});
+    const oauthToken = hashParts['token'];
+    const oauthTenant = hashParts['tenant'];
+    const oauthNew = hashParts['new'];
     const oauthError = urlParams.get('error');
     if (oauthError) {
         const errorEl = document.getElementById('errorMsg');
@@ -329,6 +341,8 @@ export const loginHtml = `<!DOCTYPE html>
         errorEl.classList.add('visible');
     } else if (oauthToken && oauthTenant) {
         localStorage.setItem('agentwatch_key', oauthToken);
+        // Clear fragment for security
+        history.replaceState(null, '', window.location.pathname);
         if (oauthNew === '1') {
             window.location.href = '/onboarding#key=' + encodeURIComponent(oauthToken);
         } else {

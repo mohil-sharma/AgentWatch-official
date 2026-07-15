@@ -1,0 +1,78 @@
+---
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Base title="Why Building Your Own LLM Budget Enforcement Costs More" description="Teams are building DIY budget enforcement for LLM agents. Here's why it costs more than you think.">
+    <Nav />
+    <main class="relative z-10 pt-28 pb-20 px-5 md:px-6" style="min-height:100vh;">
+        <div class="max-w-4xl mx-auto">
+            <p class="text-[12px] text-[var(--text-muted)] uppercase tracking-widest mb-3">Engineering Insight</p>
+            <h1 class="text-[2.2rem] md:text-[2.8rem] font-black tracking-tight leading-[1.1] mb-6">Why Building Your Own LLM Budget Enforcement Costs More Than You Think</h1>
+            <p class="text-[16px] text-[var(--text-dim)] leading-relaxed mb-8">Teams are building DIY budget enforcement for LLM agents. Here's why it costs more than you expect — and what to use instead.</p>
+
+            <div class="mb-10 glass rounded-xl p-6">
+                <h2 class="text-[18px] font-bold mb-3">The DIY Temptation</h2>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed">"We'll just build a middleware counter. How hard can it be?" Famous last words.</p>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">What Goes Wrong</h2>
+                <div class="space-y-4">
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">1. Race Conditions</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">Two concurrent requests both read $0.50, both add $0.30, both write $0.80. Actual spend: $1.10. Budget says $0.80. You're over budget but don't know it.</p>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">2. Token Counting Is Hard</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">Tokenizers are model-specific. GPT-4 uses o200k_base. Claude uses a different one. You need a tokenizer library per provider.</p>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">3. Streaming Breaks Everything</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">When the response streams, you don't know total tokens until the end. But you need to enforce budget mid-stream. Now you need SSE parsing and mid-stream termination.</p>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">4. Provider Routing Is Complex</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">OpenAI, Anthropic, Gemini — each has different headers, auth formats, and error codes. You need provider adapters for each one.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">The Real Cost</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-[13px]">
+                        <thead>
+                            <tr style="border-bottom:1px solid var(--border);">
+                                <th class="text-left py-3 px-4 text-[var(--text-dim)]">Component</th>
+                                <th class="text-left py-3 px-4 text-[var(--text-dim)]">DIY Cost</th>
+                                <th class="text-left py-3 px-4" style="color:var(--blue);">AgentWatch</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Development time</td><td class="py-3 px-4">2-3 engineering days</td><td class="py-3 px-4">5 minutes</td></tr>
+                            <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Token counting</td><td class="py-3 px-4">Build or integrate</td><td class="py-3 px-4">Included</td></tr>
+                            <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Streaming proxy</td><td class="py-3 px-4">Build from scratch</td><td class="py-3 px-4">Included</td></tr>
+                            <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Provider adapters</td><td class="py-3 px-4">Build per provider</td><td class="py-3 px-4">10 providers included</td></tr>
+                            <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Dashboard</td><td class="py-3 px-4">Build or integrate</td><td class="py-3 px-4">Included</td></tr>
+                            <tr style="border-bottom:1px solid var(--border);"><td class="py-3 px-4">Anomaly detection</td><td class="py-3 px-4">Build or skip</td><td class="py-3 px-4">Included</td></tr>
+                            <tr><td class="py-3 px-4 font-bold">Total first year</td><td class="py-3 px-4 font-bold">$15,000+</td><td class="py-3 px-4 font-bold" style="color:var(--blue);">$468/year</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="mb-10 glass rounded-xl p-6" style="border-color:rgba(88,166,255,0.2);background:rgba(88,166,255,0.03);">
+                <h2 class="text-[18px] font-bold mb-2" style="color:var(--blue);">The AgentWatch Alternative</h2>
+                <p class="text-[14px] text-[var(--text-dim)] leading-relaxed">Two lines of code. No SDK. No maintenance. Every request is now budget-enforced. One prevented $500 runaway loop pays for 5 months of Starter.</p>
+            </div>
+
+            <div class="text-center py-8">
+                <a href="/login?mode=signup" class="btn-primary inline-block px-8 py-3">Get Started Free</a>
+                <p class="text-[13px] text-[var(--text-muted)] mt-3">50,000 requests/month. No credit card required.</p>
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

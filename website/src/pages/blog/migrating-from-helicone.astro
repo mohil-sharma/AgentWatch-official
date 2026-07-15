@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Base title="Migrating from Helicone to AgentWatch" description="Helicone is in maintenance mode. Here's how to migrate to AgentWatch for LLM budget enforcement.">
+    <Nav />
+    <main class="relative z-10 pt-28 pb-20 px-5 md:px-6" style="min-height:100vh;">
+        <div class="max-w-4xl mx-auto">
+            <p class="text-[12px] text-[var(--text-muted)] uppercase tracking-widest mb-3">Migration Guide</p>
+            <h1 class="text-[2.2rem] md:text-[2.8rem] font-black tracking-tight leading-[1.1] mb-6">Migrating from Helicone to AgentWatch</h1>
+            <p class="text-[16px] text-[var(--text-dim)] leading-relaxed mb-8">Helicone joined Mintlify and is in maintenance mode. Here's how to migrate to AgentWatch in 5 minutes.</p>
+
+            <div class="mb-10 glass rounded-xl p-6">
+                <h2 class="text-[18px] font-bold mb-3">What AgentWatch Adds</h2>
+                <ul class="text-[14px] text-[var(--text-dim)] space-y-2">
+                    <li><strong style="color:var(--text);">Pre-call budget blocking</strong> — stops runaway loops before they fire</li>
+                    <li><strong style="color:var(--text);">Anomaly detection</strong> — catches quadratic growth at iteration 4</li>
+                    <li><strong style="color:var(--text);">Kill switch</strong> — terminate rogue agents remotely</li>
+                    <li><strong style="color:var(--text);">Session-level budgets</strong> — dollar caps per agent session</li>
+                    <li><strong style="color:var(--text);">Zero data retention</strong> — your prompts never leave your infrastructure</li>
+                </ul>
+            </div>
+
+            <div class="mb-10">
+                <h2 class="text-[20px] font-bold mb-4">Migration Steps</h2>
+                <div class="space-y-6">
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">Step 1: Sign Up</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">Create a free account at <a href="/login?mode=signup" style="color:var(--blue);">agent-watch.dev</a>. You get 50,000 requests/month free.</p>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">Step 2: Get Your API Key</h3>
+                        <p class="text-[13px] text-[var(--text-dim)]">After signup, you'll see your AgentWatch API key. It looks like <code style="background:rgba(255,255,255,0.05);padding:2px 6px;border-radius:4px;">aw_live_sk_xxx-xxx-proj-yyy</code>.</p>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">Step 3: Change Your Base URL</h3>
+                        <p class="text-[13px] text-[var(--text-dim)] mb-2">Replace Helicone's base URL with AgentWatch's:</p>
+                        <div class="rounded-lg p-3 font-mono text-[12px] overflow-x-auto" style="background:rgba(0,0,0,0.3);border:1px solid var(--border);">
+                            <p class="text-[var(--text-muted)]"># Before (Helicone)</p>
+                            <p>base_url="https://api.helicone.ai/v1"</p>
+                            <p class="text-[var(--text-muted)] mt-2"># After (AgentWatch)</p>
+                            <p>base_url="https://api.agent-watch.dev/v1/proxy/openai"</p>
+                        </div>
+                    </div>
+                    <div class="glass rounded-lg p-5">
+                        <h3 class="text-[15px] font-bold mb-2">Step 4: Add Budget Headers (Optional)</h3>
+                        <p class="text-[13px] text-[var(--text-dim)] mb-2">If you want budget enforcement, add these headers:</p>
+                        <div class="rounded-lg p-3 font-mono text-[12px] overflow-x-auto" style="background:rgba(0,0,0,0.3);border:1px solid var(--border);">
+                            <p>X-AgentWatch-Session-Budget-Usd: 2.00</p>
+                            <p>X-AgentWatch-Session-Id: my-session</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center py-8">
+                <a href="/login?mode=signup" class="btn-primary inline-block px-8 py-3">Get Started Free</a>
+                <p class="text-[13px] text-[var(--text-muted)] mt-3">Free migration support for Helicone users.</p>
+            </div>
+        </div>
+    </main>
+    <Footer />
+</Base>

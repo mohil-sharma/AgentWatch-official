@@ -45,3 +45,7 @@ assets/.well-known/
 .claude/
 .mimocode/
 projects/
+.gstack/
+
+# VitePress build cache
+.vitepress/cache/

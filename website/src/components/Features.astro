@@ -11,28 +11,31 @@
         </div>
 
         <div class="horizontal-scroll-wrapper" data-features-wrapper>
-            <div class="horizontal-scroll-track sticky top-0 h-screen flex items-center" data-features-track>
-                <div class="flex gap-6 px-5 md:px-6 items-stretch" data-features-cards>
+            <div class="horizontal-scroll-track md:sticky md:top-0 md:h-screen flex items-center" data-features-track style="perspective:1400px;">
+                <div class="flex flex-col md:flex-row gap-6 px-5 md:px-6 items-stretch w-full" data-features-cards>
+                    <!-- Start spacer so first card starts in the center -->
+                    <div class="shrink-0 hidden md:block" style="width: calc(50vw - 250px); margin-left: -24px;"></div>
+                    
             <!-- Card 1: Budget enforcement (full width hero card) -->
-            <div class="feature-card scanner-glow rounded-xl p-6 hover-lift card-accent shrink-0 w-[85vw] md:w-[500px]" style="--accent-color:var(--blue);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+            <div class="feature-card focus-glow rounded-xl p-6 shrink-0 w-full md:w-[500px]" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
                 </div>
                 <h3 class="text-[14px] font-semibold mb-2">Hard stop for runaway spend</h3>
                 <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Blocks the call before it fires. Over budget? Instant 402. No soft alerts — a hard stop that actually works.</p>
                 <!-- Budget circular gauge visualization -->
-                <div id="budgetViz" class="mt-4 rounded-xl p-5 relative overflow-hidden transition-colors transition-shadow duration-300 hover:shadow-[0_0_30px_rgba(239,68,68,0.15)] group" style="background: linear-gradient(145deg, rgba(255,255,255,0.04), rgba(255,255,255,0.01)); border: 1px solid rgba(255,255,255,0.08); box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);">
-                    <div class="absolute inset-0 bg-gradient-to-r from-[rgba(239,68,68,0.05)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+                <div id="budgetViz" class="mt-4 rounded-xl p-5 relative overflow-hidden transition-colors transition-shadow duration-300 hover:shadow-[0_0_30px_rgba(var(--red-rgb),0.15)] group" style="background: linear-gradient(145deg, var(--glass-bg-04), var(--glass-bg-02)); border: 1px solid var(--glass-border-08); box-shadow: inset 0 1px 0 var(--glass-border-05);">
+                    <div class="absolute inset-0 bg-gradient-to-r from-[rgba(var(--red-rgb),0.05)] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                     <div class="relative flex items-center gap-6">
                         <!-- Circular gauge -->
                         <div class="relative shrink-0" style="width:100px;height:100px;">
                             <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90">
                                 <!-- Track -->
-                                <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="6" stroke-linecap="round"/>
+                                <circle cx="50" cy="50" r="42" fill="none" stroke="var(--glass-border-06)" stroke-width="6" stroke-linecap="round"/>
                                 <!-- Fill -->
                                 <circle id="gaugeArc" cx="50" cy="50" r="42" fill="none" stroke="url(#gaugeGrad)" stroke-width="6" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition: stroke-dashoffset 2.5s cubic-bezier(0.34, 1.56, 0.64, 1);"/>
                                 <!-- Glow dot at tip -->
-                                <circle id="gaugeDot" cx="50" cy="8" r="4" fill="#ef4444" opacity="0" style="transition: opacity 0.5s ease; filter: drop-shadow(0 0 6px rgba(239,68,68,0.8));">
+                                <circle id="gaugeDot" cx="50" cy="8" r="4" fill="#ef4444" opacity="0" style="transition: opacity 0.5s ease; filter: drop-shadow(0 0 6px rgba(var(--red-rgb),0.8));">
                                     <animateTransform attributeName="transform" type="rotate" from="0 50 50" to="0 50 50" dur="0.01s" fill="freeze"/>
                                 </circle>
                                 <defs>
@@ -45,15 +48,15 @@
                             </svg>
                             <!-- Center text -->
                             <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                <span id="gaugeCounter" class="text-[18px] font-mono font-bold text-white leading-none">$0.00</span>
-                                <span class="text-[9px] font-mono text-white/40 mt-0.5">/ $2.00</span>
+                                <span id="gaugeCounter" class="text-[18px] font-mono font-bold text-[var(--white-dynamic)] leading-none">$0.00</span>
+                                <span class="text-[9px] font-mono text-[var(--white-dynamic)] opacity-40 mt-0.5">/ $2.00</span>
                             </div>
                         </div>
                         <!-- Info -->
                         <div class="flex-1 min-w-0">
-                            <div class="text-[11px] font-semibold tracking-wide text-white/80 uppercase mb-2">Session Budget</div>
+                            <div class="text-[11px] font-semibold tracking-wide text-[var(--white-dynamic)] opacity-80 uppercase mb-2">Session Budget</div>
                             <div class="flex items-center gap-1.5 mb-3" id="budgetPassed">
-                                <span class="w-2 h-2 rounded-full bg-white/20" id="statusDot"></span>
+                                <span class="w-2 h-2 rounded-full bg-[var(--glass-border-15)]" id="statusDot"></span>
                                 <span id="callsText" class="text-[12px] font-mono" style="color:var(--text-muted);">0 calls passed</span>
                             </div>
                             <div id="budgetWarning" class="flex items-center gap-1.5 text-[11px] font-bold tracking-wide" style="color:var(--text-muted); opacity:0; transition:opacity 0.5s;">
@@ -61,7 +64,7 @@
                                 Near limit
                             </div>
                             <!-- Mini bar below -->
-                            <div class="mt-2 h-1 rounded-full relative overflow-hidden" style="background: rgba(0,0,0,0.4);">
+                            <div class="mt-2 h-1 rounded-full relative overflow-hidden" style="background: var(--glass-border-15);">
                                 <div id="miniBar" class="h-full rounded-full" style="width:0%; background: linear-gradient(90deg, #10b981, #fbbf24, #ef4444); transition: width 2.5s cubic-bezier(0.34, 1.56, 0.64, 1);"></div>
                             </div>
                         </div>
@@ -69,179 +72,86 @@
                 </div>
             </div>
 
-            <div class="feature-card scanner-glow rounded-xl p-6 hover-lift card-accent shrink-0 w-[85vw] md:w-[400px]" style="--accent-color:var(--blue);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+            <div class="feature-card focus-glow rounded-xl p-6 shrink-0 w-full md:w-[400px]" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
                 </div>
                 <h3 class="text-[14px] font-semibold mb-2">2-line integration</h3>
                 <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Change your base URL. Combine your keys. Done. No SDK, no library, no vendor lock-in.</p>
             </div>
 
-            <div class="feature-card scanner-glow rounded-xl p-6 hover-lift card-accent shrink-0 w-[85vw] md:w-[400px]" style="--accent-color:var(--blue);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+            <div class="feature-card focus-glow rounded-xl p-6 shrink-0 w-full md:w-[400px]" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
                 <h3 class="text-[14px] font-semibold mb-2">Per-session cost ceilings</h3>
                 <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Dollar ceiling per session, not per-request. Agents make hundreds of calls — the budget lives at session level. Can't exceed it.</p>
             </div>
 
-            <div class="feature-card scanner-glow rounded-xl p-6 hover-lift card-accent shrink-0 w-[85vw] md:w-[400px]" style="--accent-color:var(--blue);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+            <div class="feature-card focus-glow rounded-xl p-6 shrink-0 w-full md:w-[400px]" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
                 </div>
                 <h3 class="text-[14px] font-semibold mb-2">Circuit breakers for loops</h3>
                 <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Catches recursive patterns before they spiral. Kills the loop the moment context grows exponentially — not after the bill lands.</p>
             </div>
 
-            <div class="feature-card scanner-glow rounded-xl p-6 hover-lift card-accent shrink-0 w-[85vw] md:w-[400px]" style="--accent-color:var(--blue);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+            <div class="feature-card focus-glow rounded-xl p-6 shrink-0 w-full md:w-[400px]" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
                 </div>
                 <h3 class="text-[14px] font-semibold mb-2">Zero data retention</h3>
                 <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">We never store prompts or completions. Only metadata: tokens, latency, cost. Your data stays yours.</p>
             </div>
 
-            <div class="feature-card scanner-glow rounded-xl p-6 hover-lift card-accent shrink-0 w-[85vw] md:w-[400px]" style="--accent-color:var(--blue);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+            <div class="feature-card focus-glow rounded-xl p-6 shrink-0 w-full md:w-[400px]" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
                 <h3 class="text-[14px] font-semibold mb-2">Automated Compliance</h3>
                 <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">One-click SOC 2 evidence exports. SLA monitoring. EU Data Residency. Pre-built enterprise governance.</p>
             </div>
 
-            <div class="feature-card scanner-glow rounded-xl p-6 hover-lift card-accent shrink-0 w-[85vw] md:w-[400px]" style="--accent-color:var(--blue);" data-cursor-hover>
-                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(88,166,255,0.08);border:1px solid rgba(88,166,255,0.15);">
+            <div class="feature-card focus-glow rounded-xl p-6 shrink-0 w-full md:w-[400px]" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+                <h3 class="text-[14px] font-semibold mb-2">AI Tool Discovery</h3>
+                <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">See which AI tools are being used across your organization. Detect unauthorized usage and monitor unsanctioned AI risks.</p>
+            </div>
+
+            <div class="feature-card focus-glow rounded-xl p-6 shrink-0 w-full md:w-[400px]" data-cursor-hover>
+                <div class="w-10 h-10 rounded-lg flex items-center justify-center mb-4" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.5"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
                 </div>
                 <h3 class="text-[14px] font-semibold mb-2">Remote Kill-Switch</h3>
                 <p class="text-[12px] text-[var(--text-dim)] leading-relaxed">Instantly terminate rogue agents with a single click or API call. Stop token bleed dead in its tracks.</p>
             </div>
 
+                    <!-- End spacer so last card can reach the center -->
+                    <div class="shrink-0 hidden md:block" style="width: calc(50vw - 200px); margin-right: -24px;"></div>
                 </div>
             </div>
         </div>
 
-        <!-- How agents burn money -->
-        <div class="mt-12 glass rounded-xl p-8 md:p-10 border border-white/5 bg-slate-900/40 backdrop-blur-xl relative overflow-hidden">
-            
-            <h3 class="text-[1.1rem] font-bold mb-2 text-center text-white relative z-10">How agents burn money</h3>
-            <p class="text-[13px] text-slate-400 text-center mb-8 relative z-10">These are the real scenarios we see in production. Each one costs teams thousands.</p>
-            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4 relative z-10">
-                <div class="rounded-xl p-5 border border-white/5 bg-white/[0.02] hover:bg-white/5 hover:border-white/20 transition-colors transition-shadow duration-300 hover:-translate-y-1 hover:shadow-lg">
-                    <div class="text-[13px] font-semibold mb-2 text-slate-200">Recursive loops</div>
-                    <p class="text-[12px] text-slate-400 leading-relaxed">Agent gets stuck retrying the same tool call. Each retry costs tokens. 100 retries = 100x the cost of one call.</p>
-                </div>
-                <div class="rounded-xl p-5 border border-white/5 bg-white/[0.02] hover:bg-white/5 hover:border-white/20 transition-colors transition-shadow duration-300 hover:-translate-y-1 hover:shadow-lg">
-                    <div class="text-[13px] font-semibold mb-2 text-slate-200">Context growth</div>
-                    <p class="text-[12px] text-slate-400 leading-relaxed">Long sessions accumulate context. Each prompt gets more expensive as the history grows. Costs explode exponentially.</p>
-                </div>
-                <div class="rounded-xl p-5 border border-white/5 bg-white/[0.02] hover:bg-white/5 hover:border-white/20 transition-colors transition-shadow duration-300 hover:-translate-y-1 hover:shadow-lg">
-                    <div class="text-[13px] font-semibold mb-2 text-slate-200">Surprise bills</div>
-                    <p class="text-[12px] text-slate-400 leading-relaxed">Provider "limits" don't actually stop usage. You discover the overage when the invoice lands.</p>
-                </div>
-                <div class="rounded-xl p-5 border border-white/5 bg-white/[0.02] hover:bg-white/5 hover:border-white/20 transition-colors transition-shadow duration-300 hover:-translate-y-1 hover:shadow-lg">
-                    <div class="text-[13px] font-semibold mb-2 text-slate-200">Shared API keys</div>
-                    <p class="text-[12px] text-slate-400 leading-relaxed">One key shared by multiple teams. One bill, many users. No attribution. Impossible to debug.</p>
-                </div>
-                <div class="rounded-xl p-5 border border-white/5 bg-white/[0.02] hover:bg-white/5 hover:border-white/20 transition-colors transition-shadow duration-300 hover:-translate-y-1 hover:shadow-lg">
-                    <div class="text-[13px] font-semibold mb-2 text-slate-200">Unsafe defaults</div>
-                    <p class="text-[12px] text-slate-400 leading-relaxed">Frameworks let agents run for hours before stopping. Too many iterations. No retry ceilings. No cost ceilings.</p>
-                </div>
-                <!-- Glowing AgentWatch Card -->
-                <div class="rounded-xl p-5 border border-[var(--blue)]/30 bg-[var(--blue)]/5 hover:bg-[var(--blue)]/10 hover:border-[var(--blue)]/60 transition-colors transition-shadow duration-300 hover:-translate-y-1 shadow-[0_0_20px_rgba(88,166,255,0.1)] hover:shadow-[0_0_30px_rgba(88,166,255,0.25)] relative overflow-hidden">
-                    <div class="absolute inset-0 bg-gradient-to-br from-[var(--blue)]/0 to-[var(--blue)]/10 pointer-events-none"></div>
-                    <div class="text-[13px] font-bold mb-2 text-[var(--blue)] drop-shadow-[0_0_8px_rgba(88,166,255,0.4)] relative z-10">AgentWatch prevents all of these</div>
-                    <p class="text-[12px] text-slate-200 leading-relaxed relative z-10">Hard caps, circuit breakers, per-session budgets, per-agent tracking. The call is blocked before the first token burns.</p>
-                </div>
-            </div>
-        </div>
 
-        <!-- Hard caps vs soft limits -->
-        <div class="mt-8 glass rounded-xl p-8 md:p-10 border border-white/5 bg-slate-900/40 backdrop-blur-xl relative overflow-hidden group">
-            <h3 class="text-[1.1rem] font-bold mb-8 text-center text-white relative z-10">Hard caps vs soft limits — which actually works?</h3>
-            <div class="grid md:grid-cols-2 gap-8 relative z-10">
-                <!-- Soft Limits (Muted) -->
-                <div class="rounded-xl p-6 border border-white/5 bg-white/[0.02] transition-colors transition-shadow duration-300 hover:border-white/10 hover:bg-white/[0.03]">
-                    <div class="flex items-center gap-3 mb-5">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF5F57" stroke-width="2" class="opacity-80"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                        <span class="text-[14px] font-semibold text-slate-300">Soft limits (alerts only)</span>
-                    </div>
-                    <ul class="space-y-4 text-[13px] text-slate-400">
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> "Budget exceeded" — but the call still goes through</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Slack alert fires after the damage is done</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Usage keeps climbing past the "limit"</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> You discover the overage on the invoice</li>
-                    </ul>
-                </div>
-                <!-- Glowing Hard Caps Card -->
-                <div class="rounded-xl p-6 border border-[var(--blue)]/30 bg-[var(--blue)]/5 relative overflow-hidden hover:border-[var(--blue)]/60 transition-colors transition-shadow duration-300 hover:-translate-y-1 hover:shadow-[0_0_40px_rgba(88,166,255,0.15)]">
-                    
-                    <div class="flex items-center gap-3 mb-5 relative z-10">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)]"><path d="M5 13l4 4L19 7"/></svg>
-                        <span class="text-[14px] font-bold text-white drop-shadow-[0_0_10px_rgba(88,166,255,0.4)]">Hard caps (AgentWatch)</span>
-                    </div>
-                    <ul class="space-y-4 text-[13px] text-slate-200 relative z-10 font-medium">
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Call is blocked before the first token burns</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> 402 response — the request never reaches the provider</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> No overage possible — the ceiling is absolute</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> You see the block in real-time, not on the invoice</li>
-                    </ul>
-                </div>
-            </div>
-            <p class="text-center text-[13px] text-slate-500 mt-10 relative z-10 italic">"Production agents need controls before execution." — Reddit engineer</p>
-        </div>
-
-        <!-- Why not build it yourself? -->
-        <div class="mt-12 glass rounded-xl p-8 md:p-10 border border-white/5 bg-slate-900/40 backdrop-blur-xl relative overflow-hidden group">
-            <h3 class="text-[1.1rem] font-bold mb-8 text-center text-white relative z-10">Why not build budget enforcement yourself?</h3>
-            <div class="grid md:grid-cols-2 gap-8 relative z-10">
-                <!-- DIY Middleware (Muted) -->
-                <div class="rounded-xl p-6 border border-white/5 bg-white/[0.02] transition-colors transition-shadow duration-300 hover:border-white/10 hover:bg-white/[0.03]">
-                    <div class="flex items-center gap-3 mb-5">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF5F57" stroke-width="2" class="opacity-80"><path d="M18 6L6 18M6 6l12 12"/></svg>
-                        <span class="text-[14px] font-semibold text-slate-300">DIY Middleware</span>
-                    </div>
-                    <ul class="space-y-4 text-[13px] text-slate-400">
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Write and maintain counter logic per session</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Handle edge cases (streaming, retries, nested calls)</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Deploy and scale your own infrastructure</li>
-                        <li class="flex items-start gap-3"><span style="color:#FF5F57;" class="opacity-60 mt-0.5">&#x2022;</span> Debug when it breaks at 3am</li>
-                    </ul>
-                </div>
-                <!-- Glowing AgentWatch Card -->
-                <div class="rounded-xl p-6 border border-[var(--blue)]/30 bg-[var(--blue)]/5 relative overflow-hidden hover:border-[var(--blue)]/60 transition-colors transition-shadow duration-300 hover:-translate-y-1 hover:shadow-[0_0_40px_rgba(88,166,255,0.15)]">
-                    
-                    <div class="flex items-center gap-3 mb-5 relative z-10">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)]"><path d="M5 13l4 4L19 7"/></svg>
-                        <span class="text-[14px] font-bold text-white drop-shadow-[0_0_10px_rgba(88,166,255,0.4)]">AgentWatch</span>
-                    </div>
-                    <ul class="space-y-4 text-[13px] text-slate-200 relative z-10 font-medium">
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Change your base URL. Combine your keys.</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Budget enforced at the edge in &lt;1ms</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Loop detection, kill switch, audit trails included</li>
-                        <li class="flex items-start gap-3"><span style="color:var(--blue);" class="drop-shadow-[0_0_5px_rgba(88,166,255,0.5)] mt-0.5">&#x2022;</span> Free tier: 50K requests/mo, no credit card</li>
-                    </ul>
-                </div>
-            </div>
-            <p class="text-center text-[13px] text-slate-500 mt-10 relative z-10 italic">Most teams build their own middleware. Then spend months maintaining it. AgentWatch is 2 lines of code.</p>
-        </div>
     </div>
 </section>
 
 <style>
     .feature-card {
-        background: rgba(255,255,255,0.02);
-        border: 1px solid rgba(255,255,255,0.06);
+        background: var(--glass-bg-02);
+        border: 1px solid var(--glass-border-06);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+        box-shadow: inset 0 1px 0 var(--glass-border-06);
         transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
     }
     @media (hover: hover) {
         .feature-card:hover {
-            background: rgba(255,255,255,0.04);
-            border-color: rgba(255,255,255,0.1);
-            box-shadow: 0 0 0 1px rgba(88,166,255,0.12), 0 20px 60px -10px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.08);
+            background: var(--glass-bg-04);
+            border-color: var(--glass-border-10);
+            box-shadow: 0 0 0 1px rgba(var(--blue-rgb),0.12), 0 20px 60px -10px var(--glass-border-15), inset 0 1px 0 var(--glass-border-08);
         }
     }
 </style>
@@ -255,8 +165,8 @@
         animation: warningPulse 1.5s ease-in-out infinite;
     }
     @keyframes glowPulse {
-        0%, 100% { filter: drop-shadow(0 0 4px rgba(239,68,68,0.6)); }
-        50% { filter: drop-shadow(0 0 10px rgba(239,68,68,1)); }
+        0%, 100% { filter: drop-shadow(0 0 4px rgba(var(--red-rgb),0.6)); }
+        50% { filter: drop-shadow(0 0 10px rgba(var(--red-rgb),1)); }
     }
     .gauge-dot-active {
         animation: glowPulse 2s ease-in-out infinite;
@@ -350,7 +260,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
 
-if (!window.matchMedia('(max-width: 768px)').matches &&
+if (!window.matchMedia('(max-width: 1024px)').matches &&
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
     const track = document.querySelector('[data-features-cards]');
@@ -366,6 +276,7 @@ if (!window.matchMedia('(max-width: 768px)').matches &&
                 end: () => `+=${track.scrollWidth - wrapper.offsetWidth}`,
                 scrub: 1,
                 pin: true,
+                pinType: 'transform',
                 anticipatePin: 1,
                 invalidateOnRefresh: true,
                 onUpdate: (self) => {
@@ -374,8 +285,22 @@ if (!window.matchMedia('(max-width: 768px)').matches &&
                     cards.forEach(card => {
                         const rect = card.getBoundingClientRect();
                         const cardCenter = rect.left + rect.width / 2;
-                        const dist = Math.abs(cardCenter - centerX);
-                        if (dist < rect.width / 2) {
+                        const dist = cardCenter - centerX;
+                        const maxDist = window.innerWidth * 0.6;
+                        const normalizedDist = Math.max(-1, Math.min(1, dist / maxDist));
+
+                        // 3D carousel: cards tilt away from center
+                        const rotateY = normalizedDist * -25;
+                        const scale = 0.85 + (1 - Math.abs(normalizedDist)) * 0.45; // 1.3 at center, 0.85 at edges
+                        const opacity = 0.5 + (1 - Math.abs(normalizedDist)) * 0.5; // 1.0 at center, 0.5 at edges
+                        const translateZ = -Math.abs(normalizedDist) * 120;
+                        const zIndex = Math.round((1 - Math.abs(normalizedDist)) * 100);
+
+                        card.style.transform = `perspective(1400px) rotateY(${rotateY}deg) scale(${scale}) translateZ(${translateZ}px)`;
+                        card.style.opacity = opacity;
+                        card.style.zIndex = zIndex;
+
+                        if (Math.abs(dist) < rect.width / 2) {
                             card.classList.add('in-view');
                         } else {
                             card.classList.remove('in-view');
