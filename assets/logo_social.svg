@@ -1,0 +1,10 @@
+<svg viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" fill="#080A12" />
+  <!-- Logo -->
+  <g transform="translate(150, 165) scale(3)">
+    <path d="M50 12 L64 40 L36 40 Z" fill="#FFFFFF" />
+    <path d="M15 48 L48 48 L50 52 L52 48 L85 48 L85 60 L74 60 L86 84 L70 84 L58 60 L42 60 L30 84 L14 84 L26 60 L15 60 Z" fill="#FFFFFF" />
+  </g>
+  <!-- Text -->
+  <text x="500" y="410" font-family="'Inter', sans-serif" font-weight="800" font-size="160" letter-spacing="-0.03em" fill="#FFFFFF">Agent<tspan fill="#58A6FF">Watch</tspan></text>
+</svg>

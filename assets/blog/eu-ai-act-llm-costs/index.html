@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="en" class="overflow-x-hidden"> <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>The EU AI Act Is Here: What It Means for Your LLM Costs | AgentWatch</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="description" content="Europe's AI Act enforcement began in February 2025. Here's what the transparency and logging requirements actually demand — and why most teams are unprepared."><meta name="theme-color" content="#080A12"><meta name="author" content="AgentWatch"><!-- Advanced SEO Directives --><meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"><link rel="canonical" href="https://agent-watch.dev/blog/eu-ai-act-llm-costs/"><!-- DNS Prefetching & Preloading for Core Web Vitals (LCP) --><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><!-- OpenGraph --><meta property="og:title" content="The EU AI Act Is Here: What It Means for Your LLM Costs | AgentWatch"><meta property="og:description" content="Europe's AI Act enforcement began in February 2025. Here's what the transparency and logging requirements actually demand — and why most teams are unprepared."><meta property="og:type" content="article"><meta property="og:url" content="https://agent-watch.dev/blog/eu-ai-act-llm-costs/"><meta property="og:image" content="https://agent-watch.dev/og-image.png"><meta property="og:site_name" content="AgentWatch"><meta property="og:locale" content="en_US"><!-- Twitter --><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The EU AI Act Is Here: What It Means for Your LLM Costs | AgentWatch"><meta name="twitter:description" content="Europe's AI Act enforcement began in February 2025. Here's what the transparency and logging requirements actually demand — and why most teams are unprepared."><meta name="twitter:image" content="https://agent-watch.dev/og-image.png"><meta name="twitter:site" content="@Agent_Watch_"><!-- Structured Data --><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"AgentWatch","description":"Europe's AI Act enforcement began in February 2025. Here's what the transparency and logging requirements actually demand — and why most teams are unprepared.","url":"https://agent-watch.dev","applicationCategory":"BusinessApplication","operatingSystem":"Cloud","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","priceValidUntil":"2026-12-31"},"featureList":["Pre-call budget enforcement","Real-time loop detection","Fail-open resilience","Zero data retention","Sub-millisecond edge latency"]}</script><script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"AgentWatch","url":"https://agent-watch.dev","logo":"https://agent-watch.dev/logo_social.svg","description":"Budget enforcement for AI agents. Stop runaway spend before it happens.","sameAs":["https://x.com/Agent_Watch_","https://www.linkedin.com/company/agent-watch-dev","https://github.com/AgentWatch-dev/AgentWatch"],"contactPoint":{"@type":"ContactPoint","email":"hello@agent-watch.dev","contactType":"support"}}</script> <meta property="article:published_time" content="2026-06-22"> <meta property="article:author" content="AgentWatch Team"> <meta property="article:section" content="Blog"> <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"The EU AI Act Is Here: What It Means for Your LLM Costs","description":"Europe's AI Act enforcement began in February 2025. Here's what the transparency and logging requirements actually demand — and why most teams are unprepared.","datePublished":"2026-06-22","dateModified":"2026-06-22","author":{"@type":"Organization","name":"AgentWatch Team","url":"https://agent-watch.dev"},"publisher":{"@type":"Organization","name":"AgentWatch","url":"https://agent-watch.dev","logo":{"@type":"ImageObject","url":"https://agent-watch.dev/logo_social.svg"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://agent-watch.dev/blog/eu-ai-act-llm-costs/"}}</script> <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://agent-watch.dev"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://agent-watch.dev/blog"},{"@type":"ListItem","position":3,"name":"The EU AI Act Is Here: What It Means for Your LLM Costs","item":"https://agent-watch.dev/blog/eu-ai-act-llm-costs/"}]}</script> <link rel="preload" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><link rel="preload" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"></noscript><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap"></noscript><meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback" content="animate"><script type="module" src="/_astro/ClientRouter.astro_astro_type_script_index_0_lang.CAqDO0tx.js"></script><script>
+        (function() {
+            try {
+                if (localStorage.getItem('theme') === 'light') {
+                    document.documentElement.classList.add('light');
+                }
+            } catch (e) {}
+            
+            // Add js-anim class for FOUC prevention (if motion is allowed)
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.documentElement.classList.add('js-anim');
+            }
+        })();
+    </script><!-- Analytics (Plausible — privacy-friendly, no cookies) --><script defer data-domain="agent-watch.dev" src="https://plausible.io/js/script.js"></script><link rel="stylesheet" href="/_astro/Base.B4Ycua2J.css"><style>.nav-bar[data-astro-cid-dmqpwcec]{backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);background:var(--nav-bg);border-bottom:1px solid transparent;transition:border-color .3s,background .3s,box-shadow .3s}.nav-bar[data-astro-cid-dmqpwcec].scrolled{background:var(--nav-bg-scrolled);border-bottom-color:var(--glass-border-06);box-shadow:0 4px 30px -8px #00000080}.nav-link[data-astro-cid-dmqpwcec]{display:inline-flex;align-items:center;padding:6px 12px;border-radius:100px;font-size:13px;color:var(--text-dim);transition:color .2s,background .2s;font-weight:500}.nav-link[data-astro-cid-dmqpwcec]:hover{color:var(--text);background:var(--glass-bg-05)}.nav-link[data-astro-cid-dmqpwcec].nav-active{color:var(--text)}.nav-cta[data-astro-cid-dmqpwcec]{display:inline-flex;align-items:center;justify-content:center;padding:7px 18px;border-radius:100px;font-size:12px;font-weight:600;background:var(--text);color:var(--bg);transition:all .2s;white-space:nowrap}.nav-cta[data-astro-cid-dmqpwcec]:hover{background:#f0f0f0;box-shadow:0 4px 20px -4px #fff3;transform:translateY(-1px)}
+</style></head> <body class="min-h-screen flex flex-col overflow-x-hidden noise-overlay" style="font-family:'Inter',system-ui,sans-serif;"> <!-- Preloader --> <div id="preloader" class="fixed inset-0 z-[99999] flex flex-col items-center justify-center transition-opacity duration-500" style="background:var(--bg);"> <div class="preloader-logo mb-6"> <svg width="60" height="60" viewBox="0 0 100 100" fill="none"> <circle cx="50" cy="50" r="45" stroke="url(#preloaderGrad)" stroke-width="2" stroke-dasharray="283" stroke-dashoffset="283" class="preloader-circle"></circle> <circle cx="50" cy="50" r="20" fill="none" stroke="rgba(88,166,255,0.3)" stroke-width="1"></circle> <circle cx="50" cy="50" r="4" fill="#58A6FF" class="preloader-dot"></circle> <defs> <linearGradient id="preloaderGrad" x1="0%" y1="0%" x2="100%" y2="100%"> <stop offset="0%" stop-color="#58A6FF"></stop> <stop offset="100%" stop-color="#BC8CFF"></stop> </linearGradient> </defs> </svg> </div> <div class="font-mono text-xs tracking-widest uppercase" style="color:var(--text-muted);">AgentWatch</div> </div> <div class="ambient-gradient"></div> <div class="scanline"></div> <!-- Global Starfield background --> <div class="fixed inset-0 pointer-events-none z-[0] overflow-hidden" style="mask-image: linear-gradient(to bottom, black 85%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, black 85%, transparent 100%);"> <div class="star-layer" style="width: 1px; height: 1px; border-radius: 50%; box-shadow: 56.55vw 42.65vh rgba(255, 255, 255, 0.50), 56.55vw calc(42.65vh + 100vh) rgba(255, 255, 255, 0.50), 30.37vw 89.15vh rgba(255, 255, 255, 0.67), 30.37vw calc(89.15vh + 100vh) rgba(255, 255, 255, 0.67), 84.24vw 71.82vh rgba(255, 255, 255, 0.99), 84.24vw calc(71.82vh + 100vh) rgba(255, 255, 255, 0.99), 75.05vw 0.52vh rgba(255, 255, 255, 0.61), 75.05vw calc(0.52vh + 100vh) rgba(255, 255, 255, 0.61), 32.77vw 19.55vh rgba(255, 255, 255, 0.84), 32.77vw calc(19.55vh + 100vh) rgba(255, 255, 255, 0.84), 1.69vw 84.87vh rgba(255, 255, 255, 0.99), 1.69vw calc(84.87vh + 100vh) rgba(255, 255, 255, 0.99), 75.46vw 98.09vh rgba(255, 255, 255, 0.68), 75.46vw calc(98.09vh + 100vh) rgba(255, 255, 255, 0.68), 36.82vw 86.37vh rgba(255, 255, 255, 0.88), 36.82vw calc(86.37vh + 100vh) rgba(255, 255, 255, 0.88), 2.27vw 6.79vh rgba(255, 255, 255, 0.75), 2.27vw calc(6.79vh + 100vh) rgba(255, 255, 255, 0.75), 16.58vw 7.42vh rgba(255, 255, 255, 0.62), 16.58vw calc(7.42vh + 100vh) rgba(255, 255, 255, 0.62), 22.32vw 43.61vh rgba(255, 255, 255, 0.68), 22.32vw calc(43.61vh + 100vh) rgba(255, 255, 255, 0.68), 82.39vw 72.02vh rgba(255, 255, 255, 0.76), 82.39vw calc(72.02vh + 100vh) rgba(255, 255, 255, 0.76), 65.41vw 95.77vh rgba(255, 255, 255, 0.31), 65.41vw calc(95.77vh + 100vh) rgba(255, 255, 255, 0.31), 53.76vw 7.23vh rgba(255, 255, 255, 0.58), 53.76vw calc(7.23vh + 100vh) rgba(255, 255, 255, 0.58), 89.33vw 28.27vh rgba(255, 255, 255, 0.74), 89.33vw calc(28.27vh + 100vh) rgba(255, 255, 255, 0.74), 41.48vw 35.84vh rgba(255, 255, 255, 0.45), 41.48vw calc(35.84vh + 100vh) rgba(255, 255, 255, 0.45), 98.16vw 46.30vh rgba(255, 255, 255, 0.93), 98.16vw calc(46.30vh + 100vh) rgba(255, 255, 255, 0.93), 83.64vw 45.24vh rgba(255, 255, 255, 0.59), 83.64vw calc(45.24vh + 100vh) rgba(255, 255, 255, 0.59), 14.67vw 90.28vh rgba(255, 255, 255, 0.41), 14.67vw calc(90.28vh + 100vh) rgba(255, 255, 255, 0.41), 18.41vw 60.43vh rgba(255, 255, 255, 0.37), 18.41vw calc(60.43vh + 100vh) rgba(255, 255, 255, 0.37), 29.79vw 86.18vh rgba(255, 255, 255, 0.72), 29.79vw calc(86.18vh + 100vh) rgba(255, 255, 255, 0.72), 89.00vw 78.21vh rgba(255, 255, 255, 0.93), 89.00vw calc(78.21vh + 100vh) rgba(255, 255, 255, 0.93), 56.61vw 68.21vh rgba(255, 255, 255, 0.46), 56.61vw calc(68.21vh + 100vh) rgba(255, 255, 255, 0.46), 92.45vw 88.54vh rgba(255, 255, 255, 0.78), 92.45vw calc(88.54vh + 100vh) rgba(255, 255, 255, 0.78), 47.96vw 8.27vh rgba(255, 255, 255, 0.59), 47.96vw calc(8.27vh + 100vh) rgba(255, 255, 255, 0.59), 11.80vw 52.16vh rgba(255, 255, 255, 0.34), 11.80vw calc(52.16vh + 100vh) rgba(255, 255, 255, 0.34), 34.19vw 20.71vh rgba(255, 255, 255, 0.53), 34.19vw calc(20.71vh + 100vh) rgba(255, 255, 255, 0.53), 95.65vw 10.83vh rgba(255, 255, 255, 0.59), 95.65vw calc(10.83vh + 100vh) rgba(255, 255, 255, 0.59), 55.48vw 41.14vh rgba(255, 255, 255, 0.93), 55.48vw calc(41.14vh + 100vh) rgba(255, 255, 255, 0.93), 29.30vw 29.92vh rgba(255, 255, 255, 0.75), 29.30vw calc(29.92vh + 100vh) rgba(255, 255, 255, 0.75), 40.08vw 99.36vh rgba(255, 255, 255, 0.70), 40.08vw calc(99.36vh + 100vh) rgba(255, 255, 255, 0.70), 23.55vw 74.26vh rgba(255, 255, 255, 0.75), 23.55vw calc(74.26vh + 100vh) rgba(255, 255, 255, 0.75), 63.25vw 41.41vh rgba(255, 255, 255, 0.63), 63.25vw calc(41.41vh + 100vh) rgba(255, 255, 255, 0.63), 82.38vw 9.82vh rgba(255, 255, 255, 0.96), 82.38vw calc(9.82vh + 100vh) rgba(255, 255, 255, 0.96), 20.31vw 87.45vh rgba(255, 255, 255, 0.62), 20.31vw calc(87.45vh + 100vh) rgba(255, 255, 255, 0.62), 45.81vw 12.38vh rgba(255, 255, 255, 0.51), 45.81vw calc(12.38vh + 100vh) rgba(255, 255, 255, 0.51), 20.72vw 60.21vh rgba(255, 255, 255, 0.90), 20.72vw calc(60.21vh + 100vh) rgba(255, 255, 255, 0.90), 81.15vw 91.30vh rgba(255, 255, 255, 0.30), 81.15vw calc(91.30vh + 100vh) rgba(255, 255, 255, 0.30), 67.13vw 61.04vh rgba(255, 255, 255, 0.74), 67.13vw calc(61.04vh + 100vh) rgba(255, 255, 255, 0.74), 31.72vw 65.60vh rgba(255, 255, 255, 0.66), 31.72vw calc(65.60vh + 100vh) rgba(255, 255, 255, 0.66), 53.01vw 7.08vh rgba(255, 255, 255, 0.31), 53.01vw calc(7.08vh + 100vh) rgba(255, 255, 255, 0.31), 28.59vw 79.77vh rgba(255, 255, 255, 0.35), 28.59vw calc(79.77vh + 100vh) rgba(255, 255, 255, 0.35), 82.09vw 52.96vh rgba(255, 255, 255, 0.89), 82.09vw calc(52.96vh + 100vh) rgba(255, 255, 255, 0.89), 9.97vw 11.59vh rgba(255, 255, 255, 0.62), 9.97vw calc(11.59vh + 100vh) rgba(255, 255, 255, 0.62), 41.57vw 49.73vh rgba(255, 255, 255, 0.38), 41.57vw calc(49.73vh + 100vh) rgba(255, 255, 255, 0.38), 25.40vw 20.96vh rgba(255, 255, 255, 0.43), 25.40vw calc(20.96vh + 100vh) rgba(255, 255, 255, 0.43), 77.25vw 0.52vh rgba(255, 255, 255, 0.94), 77.25vw calc(0.52vh + 100vh) rgba(255, 255, 255, 0.94), 44.30vw 70.41vh rgba(255, 255, 255, 0.87), 44.30vw calc(70.41vh + 100vh) rgba(255, 255, 255, 0.87), 95.34vw 32.09vh rgba(255, 255, 255, 0.78), 95.34vw calc(32.09vh + 100vh) rgba(255, 255, 255, 0.78), 52.14vw 20.05vh rgba(255, 255, 255, 0.76), 52.14vw calc(20.05vh + 100vh) rgba(255, 255, 255, 0.76), 55.35vw 52.73vh rgba(255, 255, 255, 0.33), 55.35vw calc(52.73vh + 100vh) rgba(255, 255, 255, 0.33), 88.53vw 69.94vh rgba(255, 255, 255, 0.95), 88.53vw calc(69.94vh + 100vh) rgba(255, 255, 255, 0.95), 79.63vw 92.11vh rgba(255, 255, 255, 0.96), 79.63vw calc(92.11vh + 100vh) rgba(255, 255, 255, 0.96), 60.78vw 64.41vh rgba(255, 255, 255, 0.49), 60.78vw calc(64.41vh + 100vh) rgba(255, 255, 255, 0.49), 38.59vw 90.52vh rgba(255, 255, 255, 0.60), 38.59vw calc(90.52vh + 100vh) rgba(255, 255, 255, 0.60), 90.42vw 67.44vh rgba(255, 255, 255, 0.65), 90.42vw calc(67.44vh + 100vh) rgba(255, 255, 255, 0.65), 75.59vw 18.55vh rgba(255, 255, 255, 0.56), 75.59vw calc(18.55vh + 100vh) rgba(255, 255, 255, 0.56), 21.39vw 20.23vh rgba(255, 255, 255, 0.52), 21.39vw calc(20.23vh + 100vh) rgba(255, 255, 255, 0.52), 48.47vw 57.56vh rgba(255, 255, 255, 0.53), 48.47vw calc(57.56vh + 100vh) rgba(255, 255, 255, 0.53), 0.24vw 17.73vh rgba(255, 255, 255, 0.69), 0.24vw calc(17.73vh + 100vh) rgba(255, 255, 255, 0.69), 70.16vw 11.45vh rgba(255, 255, 255, 0.38), 70.16vw calc(11.45vh + 100vh) rgba(255, 255, 255, 0.38), 83.43vw 1.51vh rgba(255, 255, 255, 0.66), 83.43vw calc(1.51vh + 100vh) rgba(255, 255, 255, 0.66), 47.18vw 41.51vh rgba(255, 255, 255, 0.40), 47.18vw calc(41.51vh + 100vh) rgba(255, 255, 255, 0.40), 6.03vw 14.48vh rgba(255, 255, 255, 0.66), 6.03vw calc(14.48vh + 100vh) rgba(255, 255, 255, 0.66), 79.94vw 57.96vh rgba(255, 255, 255, 0.63), 79.94vw calc(57.96vh + 100vh) rgba(255, 255, 255, 0.63), 72.79vw 58.85vh rgba(255, 255, 255, 0.40), 72.79vw calc(58.85vh + 100vh) rgba(255, 255, 255, 0.40), 82.15vw 85.81vh rgba(255, 255, 255, 0.79), 82.15vw calc(85.81vh + 100vh) rgba(255, 255, 255, 0.79), 11.39vw 70.77vh rgba(255, 255, 255, 0.47), 11.39vw calc(70.77vh + 100vh) rgba(255, 255, 255, 0.47), 80.03vw 53.16vh rgba(255, 255, 255, 0.98), 80.03vw calc(53.16vh + 100vh) rgba(255, 255, 255, 0.98), 43.80vw 16.12vh rgba(255, 255, 255, 0.70), 43.80vw calc(16.12vh + 100vh) rgba(255, 255, 255, 0.70), 65.96vw 29.06vh rgba(255, 255, 255, 0.49), 65.96vw calc(29.06vh + 100vh) rgba(255, 255, 255, 0.49), 51.33vw 92.08vh rgba(255, 255, 255, 0.98), 51.33vw calc(92.08vh + 100vh) rgba(255, 255, 255, 0.98), 14.65vw 39.65vh rgba(255, 255, 255, 0.32), 14.65vw calc(39.65vh + 100vh) rgba(255, 255, 255, 0.32), 36.49vw 11.51vh rgba(255, 255, 255, 0.87), 36.49vw calc(11.51vh + 100vh) rgba(255, 255, 255, 0.87), 41.34vw 68.27vh rgba(255, 255, 255, 0.76), 41.34vw calc(68.27vh + 100vh) rgba(255, 255, 255, 0.76), 45.96vw 93.36vh rgba(255, 255, 255, 0.46), 45.96vw calc(93.36vh + 100vh) rgba(255, 255, 255, 0.46), 29.22vw 29.71vh rgba(255, 255, 255, 0.74), 29.22vw calc(29.71vh + 100vh) rgba(255, 255, 255, 0.74), 55.40vw 75.95vh rgba(255, 255, 255, 0.77), 55.40vw calc(75.95vh + 100vh) rgba(255, 255, 255, 0.77), 6.76vw 28.31vh rgba(255, 255, 255, 0.91), 6.76vw calc(28.31vh + 100vh) rgba(255, 255, 255, 0.91), 45.95vw 83.23vh rgba(255, 255, 255, 0.95), 45.95vw calc(83.23vh + 100vh) rgba(255, 255, 255, 0.95); animation: animStar 120s linear infinite;"></div> <div class="star-layer" style="width: 2px; height: 2px; border-radius: 50%; box-shadow: 41.44vw 66.93vh rgba(255, 255, 255, 0.87), 41.44vw calc(66.93vh + 100vh) rgba(255, 255, 255, 0.87), 93.25vw 68.51vh rgba(255, 255, 255, 0.63), 93.25vw calc(68.51vh + 100vh) rgba(255, 255, 255, 0.63), 67.20vw 46.07vh rgba(255, 255, 255, 0.87), 67.20vw calc(46.07vh + 100vh) rgba(255, 255, 255, 0.87), 6.54vw 2.22vh rgba(255, 255, 255, 0.42), 6.54vw calc(2.22vh + 100vh) rgba(255, 255, 255, 0.42), 16.69vw 89.79vh rgba(255, 255, 255, 0.75), 16.69vw calc(89.79vh + 100vh) rgba(255, 255, 255, 0.75), 20.50vw 65.09vh rgba(255, 255, 255, 0.74), 20.50vw calc(65.09vh + 100vh) rgba(255, 255, 255, 0.74), 54.13vw 38.07vh rgba(255, 255, 255, 0.57), 54.13vw calc(38.07vh + 100vh) rgba(255, 255, 255, 0.57), 61.69vw 1.13vh rgba(255, 255, 255, 0.64), 61.69vw calc(1.13vh + 100vh) rgba(255, 255, 255, 0.64), 25.22vw 50.39vh rgba(255, 255, 255, 0.43), 25.22vw calc(50.39vh + 100vh) rgba(255, 255, 255, 0.43), 31.78vw 30.47vh rgba(255, 255, 255, 0.88), 31.78vw calc(30.47vh + 100vh) rgba(255, 255, 255, 0.88), 39.42vw 61.86vh rgba(255, 255, 255, 0.83), 39.42vw calc(61.86vh + 100vh) rgba(255, 255, 255, 0.83), 94.01vw 9.26vh rgba(255, 255, 255, 0.90), 94.01vw calc(9.26vh + 100vh) rgba(255, 255, 255, 0.90), 76.42vw 10.08vh rgba(255, 255, 255, 0.72), 76.42vw calc(10.08vh + 100vh) rgba(255, 255, 255, 0.72), 8.42vw 75.58vh rgba(255, 255, 255, 0.85), 8.42vw calc(75.58vh + 100vh) rgba(255, 255, 255, 0.85), 4.70vw 99.44vh rgba(255, 255, 255, 0.35), 4.70vw calc(99.44vh + 100vh) rgba(255, 255, 255, 0.35), 27.59vw 28.80vh rgba(255, 255, 255, 0.59), 27.59vw calc(28.80vh + 100vh) rgba(255, 255, 255, 0.59), 64.67vw 69.57vh rgba(255, 255, 255, 0.47), 64.67vw calc(69.57vh + 100vh) rgba(255, 255, 255, 0.47), 62.93vw 7.57vh rgba(255, 255, 255, 0.96), 62.93vw calc(7.57vh + 100vh) rgba(255, 255, 255, 0.96), 31.72vw 2.21vh rgba(255, 255, 255, 0.68), 31.72vw calc(2.21vh + 100vh) rgba(255, 255, 255, 0.68), 25.26vw 45.95vh rgba(255, 255, 255, 0.88), 25.26vw calc(45.95vh + 100vh) rgba(255, 255, 255, 0.88), 30.49vw 44.64vh rgba(255, 255, 255, 0.78), 30.49vw calc(44.64vh + 100vh) rgba(255, 255, 255, 0.78), 28.10vw 43.29vh rgba(255, 255, 255, 0.99), 28.10vw calc(43.29vh + 100vh) rgba(255, 255, 255, 0.99), 44.85vw 11.39vh rgba(255, 255, 255, 0.55), 44.85vw calc(11.39vh + 100vh) rgba(255, 255, 255, 0.55), 80.40vw 90.52vh rgba(255, 255, 255, 0.74), 80.40vw calc(90.52vh + 100vh) rgba(255, 255, 255, 0.74), 16.78vw 95.65vh rgba(255, 255, 255, 0.51), 16.78vw calc(95.65vh + 100vh) rgba(255, 255, 255, 0.51), 87.13vw 48.96vh rgba(255, 255, 255, 0.92), 87.13vw calc(48.96vh + 100vh) rgba(255, 255, 255, 0.92), 66.75vw 3.55vh rgba(255, 255, 255, 0.52), 66.75vw calc(3.55vh + 100vh) rgba(255, 255, 255, 0.52), 43.88vw 46.90vh rgba(255, 255, 255, 0.93), 43.88vw calc(46.90vh + 100vh) rgba(255, 255, 255, 0.93), 65.69vw 64.57vh rgba(255, 255, 255, 0.78), 65.69vw calc(64.57vh + 100vh) rgba(255, 255, 255, 0.78), 20.05vw 49.72vh rgba(255, 255, 255, 0.32), 20.05vw calc(49.72vh + 100vh) rgba(255, 255, 255, 0.32), 66.39vw 18.04vh rgba(255, 255, 255, 0.98), 66.39vw calc(18.04vh + 100vh) rgba(255, 255, 255, 0.98), 20.11vw 65.51vh rgba(255, 255, 255, 0.46), 20.11vw calc(65.51vh + 100vh) rgba(255, 255, 255, 0.46), 68.58vw 4.90vh rgba(255, 255, 255, 0.84), 68.58vw calc(4.90vh + 100vh) rgba(255, 255, 255, 0.84), 1.61vw 73.71vh rgba(255, 255, 255, 0.67), 1.61vw calc(73.71vh + 100vh) rgba(255, 255, 255, 0.67), 61.40vw 16.40vh rgba(255, 255, 255, 0.64), 61.40vw calc(16.40vh + 100vh) rgba(255, 255, 255, 0.64), 3.00vw 12.30vh rgba(255, 255, 255, 0.48), 3.00vw calc(12.30vh + 100vh) rgba(255, 255, 255, 0.48), 2.19vw 88.64vh rgba(255, 255, 255, 0.77), 2.19vw calc(88.64vh + 100vh) rgba(255, 255, 255, 0.77), 69.65vw 65.00vh rgba(255, 255, 255, 0.84), 69.65vw calc(65.00vh + 100vh) rgba(255, 255, 255, 0.84), 61.44vw 47.08vh rgba(255, 255, 255, 0.44), 61.44vw calc(47.08vh + 100vh) rgba(255, 255, 255, 0.44), 29.00vw 2.52vh rgba(255, 255, 255, 1.00), 29.00vw calc(2.52vh + 100vh) rgba(255, 255, 255, 1.00); animation: animStar 180s linear infinite;"></div> <div class="star-layer" style="width: 3px; height: 3px; border-radius: 50%; box-shadow: 15.79vw 52.43vh rgba(255, 255, 255, 0.57), 15.79vw calc(52.43vh + 100vh) rgba(255, 255, 255, 0.57), 62.13vw 8.51vh rgba(255, 255, 255, 0.65), 62.13vw calc(8.51vh + 100vh) rgba(255, 255, 255, 0.65), 71.80vw 2.51vh rgba(255, 255, 255, 0.55), 71.80vw calc(2.51vh + 100vh) rgba(255, 255, 255, 0.55), 27.49vw 3.23vh rgba(255, 255, 255, 0.48), 27.49vw calc(3.23vh + 100vh) rgba(255, 255, 255, 0.48), 11.38vw 87.93vh rgba(255, 255, 255, 0.88), 11.38vw calc(87.93vh + 100vh) rgba(255, 255, 255, 0.88), 98.23vw 73.53vh rgba(255, 255, 255, 0.40), 98.23vw calc(73.53vh + 100vh) rgba(255, 255, 255, 0.40), 41.54vw 54.25vh rgba(255, 255, 255, 0.94), 41.54vw calc(54.25vh + 100vh) rgba(255, 255, 255, 0.94), 29.76vw 19.69vh rgba(255, 255, 255, 0.39), 29.76vw calc(19.69vh + 100vh) rgba(255, 255, 255, 0.39), 85.26vw 34.88vh rgba(255, 255, 255, 0.37), 85.26vw calc(34.88vh + 100vh) rgba(255, 255, 255, 0.37), 41.59vw 40.57vh rgba(255, 255, 255, 0.74), 41.59vw calc(40.57vh + 100vh) rgba(255, 255, 255, 0.74); animation: animStar 240s linear infinite;"></div> </div>   <nav class="fixed top-0 left-0 right-0 z-50 nav-bar" id="mainNav" data-astro-cid-dmqpwcec> <div class="max-w-[1600px] mx-auto px-5 md:px-8 h-14 flex items-center justify-between" data-astro-cid-dmqpwcec> <a href="/" aria-label="AgentWatch Home" class="flex items-center gap-3 group transition-colors transition-shadow duration-300 hover:opacity-90" data-astro-cid-dmqpwcec> <div class="w-10 h-10 rounded-xl flex items-center justify-center relative shadow-[0_0_15px_rgba(var(--blue-rgb),0.08)] group-hover:shadow-[0_0_20px_rgba(var(--blue-rgb),0.2)] transition-shadow duration-300" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.18);" data-astro-cid-dmqpwcec> <img src="/favicon.svg" alt="AgentWatch" class="w-[26px] h-[26px] text-[var(--white-dynamic)]"> </div> <span class="text-[18px] font-extrabold tracking-tight" data-astro-cid-dmqpwcec><span class="text-[var(--white-dynamic)]" data-astro-cid-dmqpwcec>Agent</span><span style="color:var(--blue);" data-astro-cid-dmqpwcec>Watch</span></span> </a> <div class="hidden md:flex items-center gap-2" data-astro-cid-dmqpwcec> <!-- Dropdown: Product --> <div class="relative group" data-astro-cid-dmqpwcec> <button class="nav-link flex items-center gap-1.5 cursor-default" data-astro-cid-dmqpwcec>
+Product
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-300 group-hover:-rotate-180" data-astro-cid-dmqpwcec><polyline points="6 9 12 15 18 9" data-astro-cid-dmqpwcec></polyline></svg> </button> <div class="absolute top-full left-0 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top translate-y-2 group-hover:translate-y-0 z-50" data-astro-cid-dmqpwcec> <div class="w-48 glass rounded-xl border border-[var(--glass-border-10)] shadow-2xl overflow-hidden bg-[var(--surface-2)]/90 backdrop-blur-xl" data-astro-cid-dmqpwcec> <div class="p-2 flex flex-col gap-1" data-astro-cid-dmqpwcec> <a href="/#features" class="px-3 py-2 text-[13px] font-medium text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-08)] rounded-lg transition-colors flex items-center gap-2" data-astro-cid-dmqpwcec><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2" data-astro-cid-dmqpwcec><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" data-astro-cid-dmqpwcec></path></svg> Features</a> <a href="/#how-it-works" class="px-3 py-2 text-[13px] font-medium text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-08)] rounded-lg transition-colors flex items-center gap-2" data-astro-cid-dmqpwcec><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2" data-astro-cid-dmqpwcec><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" data-astro-cid-dmqpwcec></path></svg> How it Works</a> <a href="/pricing" class="px-3 py-2 text-[13px] font-medium text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-08)] rounded-lg transition-colors flex items-center gap-2" data-astro-cid-dmqpwcec><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2" data-astro-cid-dmqpwcec><rect x="2" y="6" width="20" height="12" rx="2" data-astro-cid-dmqpwcec></rect><path d="M12 12h.01M17 12h.01M7 12h.01" data-astro-cid-dmqpwcec></path></svg> Pricing</a> </div> </div> </div> </div> <!-- Dropdown: Resources --> <div class="relative group" data-astro-cid-dmqpwcec> <button class="nav-link flex items-center gap-1.5 cursor-default" data-astro-cid-dmqpwcec>
+Resources
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="transition-transform duration-300 group-hover:-rotate-180" data-astro-cid-dmqpwcec><polyline points="6 9 12 15 18 9" data-astro-cid-dmqpwcec></polyline></svg> </button> <div class="absolute top-full left-0 pt-3 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 transform origin-top translate-y-2 group-hover:translate-y-0 z-50" data-astro-cid-dmqpwcec> <div class="w-48 glass rounded-xl border border-[var(--glass-border-10)] shadow-2xl overflow-hidden bg-[var(--surface-2)]/90 backdrop-blur-xl" data-astro-cid-dmqpwcec> <div class="p-2 flex flex-col gap-1" data-astro-cid-dmqpwcec> <a href="https://docs.agent-watch.dev" class="px-3 py-2 text-[13px] font-medium text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-08)] rounded-lg transition-colors flex items-center gap-2" data-astro-cid-dmqpwcec><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2" data-astro-cid-dmqpwcec><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" data-astro-cid-dmqpwcec></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" data-astro-cid-dmqpwcec></path></svg> Documentation</a> <a href="/blog" class="px-3 py-2 text-[13px] font-medium text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-08)] rounded-lg transition-colors flex items-center gap-2" data-astro-cid-dmqpwcec><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2" data-astro-cid-dmqpwcec><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" data-astro-cid-dmqpwcec></path><polyline points="14 2 14 8 20 8" data-astro-cid-dmqpwcec></polyline><line x1="16" y1="13" x2="8" y2="13" data-astro-cid-dmqpwcec></line><line x1="16" y1="17" x2="8" y2="17" data-astro-cid-dmqpwcec></line><polyline points="10 9 9 9 8 9" data-astro-cid-dmqpwcec></polyline></svg> Blog</a> <a href="/alternatives" class="px-3 py-2 text-[13px] font-medium text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--glass-bg-08)] rounded-lg transition-colors flex items-center gap-2" data-astro-cid-dmqpwcec><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" data-astro-cid-dmqpwcec><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" data-astro-cid-dmqpwcec></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1" data-astro-cid-dmqpwcec></rect></svg> Alternatives</a> </div> </div> </div> </div> <a href="/about" class="nav-link" data-astro-cid-dmqpwcec>About</a> </div> <div class="flex items-center gap-3" data-astro-cid-dmqpwcec> <a href="/demo" class="hidden sm:inline-block nav-link" data-astro-cid-dmqpwcec>Demo</a> <a href="/login?mode=signup" class="nav-cta" data-cursor-hover data-astro-cid-dmqpwcec>Get API Key</a> <button onclick="document.getElementById('mobileMenu').classList.toggle('hidden')" class="md:hidden p-2 rounded-lg" style="background:var(--glass-bg-04);border:1px solid var(--border);" data-cursor-hover aria-label="Menu" data-astro-cid-dmqpwcec> <svg class="text-[var(--text-dim)]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" data-astro-cid-dmqpwcec><path d="M3 12h18M3 6h18M3 18h18" data-astro-cid-dmqpwcec></path></svg> </button> </div> </div> <!-- Mobile menu --> <div id="mobileMenu" class="hidden md:hidden border-t border-[var(--border)] px-5 py-4 space-y-1" style="background:var(--nav-bg-scrolled);" data-astro-cid-dmqpwcec> <a href="https://docs.agent-watch.dev" class="block nav-link w-full" data-astro-cid-dmqpwcec>Documentation</a> <a href="/#features" class="block nav-link w-full" data-astro-cid-dmqpwcec>Features</a> <a href="/#how-it-works" class="block nav-link w-full" data-astro-cid-dmqpwcec>How it Works</a> <a href="/alternatives" class="block nav-link w-full" data-astro-cid-dmqpwcec>Alternatives</a> <a href="/#pricing" class="block nav-link w-full" data-astro-cid-dmqpwcec>Pricing</a> <a href="/blog" class="block nav-link w-full" data-astro-cid-dmqpwcec>Blog</a> <a href="/about" class="block nav-link w-full" data-astro-cid-dmqpwcec>About</a> <a href="/terms" class="block nav-link w-full" data-astro-cid-dmqpwcec>Terms</a> <a href="/demo" class="block nav-link w-full" data-astro-cid-dmqpwcec>Demo</a> <div class="pt-2" data-astro-cid-dmqpwcec> <a href="/login?mode=signup" class="nav-cta block text-center w-full" data-astro-cid-dmqpwcec>Get API Key</a> </div> </div> </nav>  <script>
+document.addEventListener('astro:page-load', function() {
+    // Update nav links if user is logged in
+    if (localStorage.getItem('agentwatch_key')) {
+        const ctaBtns = document.querySelectorAll('.nav-cta');
+        ctaBtns.forEach(btn => {
+            if (btn.textContent.trim() === 'Get API Key') {
+                btn.textContent = 'Dashboard';
+                btn.href = '/v1/dashboard';
+            }
+        });
+    }
+
+    const nav = document.getElementById('mainNav');
+    window.addEventListener('scroll', function() {
+        if (window.scrollY > 20) {
+            nav.classList.add('scrolled');
+        } else {
+            nav.classList.remove('scrolled');
+        }
+    });
+
+    // Active link spy
+    const navLinks = document.querySelectorAll('nav a[href^="/#"]');
+    const sections = document.querySelectorAll('section[id]');
+    window.addEventListener('scroll', function() {
+        let current = '';
+        sections.forEach(section => {
+            if (window.scrollY >= section.offsetTop - 120) current = section.getAttribute('id');
+        });
+        navLinks.forEach(link => {
+            link.classList.remove('nav-active');
+            if (link.getAttribute('href') === '/#' + current) link.classList.add('nav-active');
+        });
+    });
+});
+</script> <main class="flex-grow relative z-10 pt-24 pb-20 px-5 md:px-6"> <article class="max-w-3xl mx-auto"> <div class="mb-8"> <div class="flex items-center gap-3 text-[12px] text-[var(--text-muted)] mb-4"> <time datetime="2026-06-22">2026-06-22</time> <span>·</span> <span>6 min read</span> </div> <h1 class="text-[2rem] md:text-[2.8rem] font-black tracking-tight leading-[1.1] mb-4">The EU AI Act Is Here: What It Means for Your LLM Costs</h1> <p class="text-[16px] text-[var(--text-dim)] leading-relaxed">Europe&#39;s AI Act enforcement began in February 2025. Here&#39;s what the transparency and logging requirements actually demand — and why most teams are unprepared.</p> <div class="flex items-center gap-3 mt-6 pt-6 border-t border-[var(--border)]"> <div class="w-8 h-8 rounded-full flex items-center justify-center text-[11px] font-bold" style="background:rgba(88,166,255,0.1);color:var(--blue);">AT</div> <div> <div class="text-[13px] font-semibold text-[var(--text)]">AgentWatch Team</div> <div class="text-[11px] text-[var(--text-muted)]">AgentWatch Team</div> </div> </div> </div> <div class="prose text-[15px] text-[var(--text-dim)] leading-[1.8] space-y-6">  <p>On February 2, 2025, the first provisions of the EU AI Act (Regulation (EU) 2024/1689) became enforceable. The prohibited practices and AI literacy requirements are now active. By August 2, 2025, the full transparency obligations for general-purpose AI models — including LLMs — kick in.</p> <p>If your product serves EU users and uses OpenAI, Anthropic, Google, or any other LLM provider, this regulation applies to you. Not might apply. <em>Does</em> apply.</p> <h2>What the Act Actually Requires</h2> <p>The EU AI Act isn't a vague guideline. It's a regulation with specific, auditable requirements. For teams using LLMs, the critical articles are:</p> <ul> <li><strong>Article 52 — Transparency:</strong> Providers of general-purpose AI models must provide downstream deployers with sufficient information to comply with their own transparency obligations. This includes technical documentation, training data summaries, and known limitations.</li> <li><strong>Article 26 — Deployer Obligations:</strong> If you deploy an AI system in the EU, you must implement human oversight, ensure the system is used in accordance with its intended purpose, and <strong>keep detailed logs of system operation</strong>.</li> <li><strong>Article 18 — Quality Management:</strong> Providers must establish a quality management system that includes data governance, design and development procedures, and <strong>post-market monitoring</strong>.</li> </ul> <p>The logging requirement in Article 26 is the one that catches most teams off guard. Deployers must keep logs of AI system operation for a period appropriate to the intended purpose — and make them available to authorities on request.</p> <h2>The Cost Implications Nobody's Talking About</h2> <p>Compliance isn't free. The logging, monitoring, and audit trail requirements mean more API calls, more storage, and more engineering time. Here's what that looks like in practice:</p> <ul> <li><strong>Request logging:</strong> Every LLM call needs to be recorded with input/output, model version, latency, token counts, and routing decisions. This adds 2-5% overhead to your API costs.</li> <li><strong>PII detection:</strong> Article 26 requires that deployers "take appropriate technical and organizational measures to ensure that input data is relevant and sufficiently representative." In practice, this means scanning for and redacting personal data before it reaches the model.</li> <li><strong>Audit trails:</strong> Regulators can request logs at any time. You need retention policies that balance compliance requirements against storage costs.</li> </ul> <p>A mid-size SaaS company processing 100K LLM requests per month can expect compliance overhead of $500–$2,000/month in additional infrastructure costs — assuming you build it yourself.</p> <h2>Why Spreadsheets Won't Scale</h2> <p>Some teams try to handle compliance manually: export logs to CSV, run PII scans in a script, store everything in S3. This works until it doesn't.</p> <p>The EU AI Act requires <strong>proportional logging</strong> — the level of detail must match the risk level of the AI system. High-risk systems (which includes many LLM-powered products in healthcare, finance, and hiring) need far more detailed logs than low-risk ones. A spreadsheet can't tell you which requests are high-risk and which aren't.</p> <p>More importantly, regulators expect logs within 72 hours of a request. If you're manually pulling data from multiple sources, you're already non-compliant.</p> <h2>What "Compliance-Ready" Actually Looks Like</h2> <p>A compliant LLM integration needs:</p> <ol> <li><strong>Automatic request logging</strong> — every API call captured with full context (model, tokens, latency, cost, routing decision)</li> <li><strong>PII detection and redaction</strong> — real-time scanning of inputs and outputs for personal data (emails, SSNs, credit cards, API keys)</li> <li><strong>Retention policies</strong> — automated data lifecycle management that respects both compliance requirements and cost constraints</li> <li><strong>Audit-ready exports</strong> — on-demand reports that can be handed to regulators without engineering involvement</li> </ol> <p>Building this from scratch takes 2-4 weeks of engineering time. Maintaining it takes ongoing effort as regulations evolve and new PII patterns emerge.</p> <h2>The Compliance Cost Equation</h2> <p>Let's do the math for a typical deployment:</p> <ul> <li><strong>Without compliance tooling:</strong> 3 weeks engineering ($15K) + $500/month ongoing = $21K first year</li> <li><strong>With AgentWatch:</strong> 15 minutes to configure + $49/month = $638 first year</li> </ul> <p>That's not a typo. The difference between building and buying is roughly $20K in the first year alone — and the gap widens as your request volume grows.</p> <h2>What You Should Do Right Now</h2> <p>Three things, in order of urgency:</p> <ol> <li><strong>Audit your current logging.</strong> Are you capturing model name, token counts, latency, and routing decisions for every LLM call? If not, you're already behind.</li> <li><strong>Implement PII detection.</strong> At minimum, scan for emails, phone numbers, and API keys in both inputs and outputs. This is table stakes for compliance.</li> <li><strong>Set retention policies.</strong> Define how long you keep logs based on your risk level and business requirements. The EU AI Act doesn't specify exact durations — it says "appropriate to the intended purpose."</li> </ol> <p>The EU AI Act isn't coming. It's here. The teams that treat compliance as an afterthought will face the same fate as teams that treated GDPR as an afterthought: scrambling to retrofit systems while regulators ask uncomfortable questions.</p> <p>The smart move is to get ahead of it — and it's cheaper than you think.</p>  </div> <div class="mt-12 pt-8 border-t border-[var(--border)]"> <h2 class="text-[18px] font-bold text-[var(--text)] mb-6">Related Posts</h2> <div class="grid gap-4"> <a href="/blog/llm-cost-control-guide" class="block glass rounded-xl p-5 hover-lift transition-all" data-cursor-hover> <h3 class="text-[15px] font-bold text-[var(--text)] mb-2">LLM Cost Control Guide</h3> <p class="text-[13px] text-[var(--text-dim)]">Budget caps, caching, routing, and governance.</p> </a><a href="/blog/runaway-agent-cost" class="block glass rounded-xl p-5 hover-lift transition-all" data-cursor-hover> <h3 class="text-[15px] font-bold text-[var(--text)] mb-2">How a Stuck Agent Cost $2,000</h3> <p class="text-[13px] text-[var(--text-dim)]">Real-world case study of a recursive error loop.</p> </a><a href="/blog/ai-agent-loop-costs" class="block glass rounded-xl p-5 hover-lift transition-all" data-cursor-hover> <h3 class="text-[15px] font-bold text-[var(--text)] mb-2">AI Agent Loop Costs</h3> <p class="text-[13px] text-[var(--text-dim)]">Why recursive loops create quadratic costs.</p> </a> </div> </div> <div class="mt-12 pt-8 border-t border-[var(--border)] text-center"> <p class="text-[14px] text-[var(--text-muted)] mb-4">Start protecting your agents today.</p> <a href="/login?mode=signup" class="btn-primary" data-cursor-hover>Start Free</a> </div> </article> </main> <footer class="relative z-10 border-t border-[var(--border)] py-12 md:py-16 px-5 md:px-6" style="background:var(--glass-panel-bg-heavy);"> <!-- Top gradient accent --> <div class="absolute top-0 left-0 right-0 h-px" style="background:linear-gradient(90deg,transparent,rgba(var(--blue-rgb),0.3),rgba(var(--cyan-rgb),0.3),rgba(var(--purple-rgb),0.3),transparent);"></div> <div class="max-w-6xl mx-auto"> <div class="grid md:grid-cols-4 gap-8 mb-10"> <!-- Brand --> <div class="md:col-span-2"> <div class="flex items-center gap-2 mb-4"> <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:rgba(var(--blue-rgb),0.08);border:1px solid rgba(var(--blue-rgb),0.15);"> <img src="/favicon.svg" alt="AgentWatch" class="w-[14px] h-[14px] text-[var(--white-dynamic)]"> </div> <span class="text-[15px] font-bold"><span class="text-[var(--white-dynamic)]">Agent</span><span style="color:var(--blue);">Watch</span></span> </div> <p class="text-[13px] text-[var(--text-muted)] max-w-xs leading-relaxed mb-4">Budget enforcement for AI agents. Stop runaway spend before it happens.</p> <!-- Newsletter --> <div class="flex gap-2 max-w-xs"> <input type="email" id="footerEmail" placeholder="Enter your email" class="flex-1 px-3 py-2 rounded-lg text-[12px] bg-[var(--surface-2)] border border-[var(--border)] text-[var(--text)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--blue)] transition-colors"> <button onclick="subscribeNewsletter()" id="footerSubBtn" class="px-4 py-2 rounded-lg text-[12px] font-semibold bg-[var(--blue)] text-white hover:opacity-90 transition-opacity">Subscribe</button> </div> <p id="footerSubMsg" class="text-[11px] text-[var(--green)] mt-2 hidden">Subscribed!</p> <!-- System Status --> <div class="mt-4 flex items-center gap-2"> <span class="w-2 h-2 rounded-full bg-[var(--green)]" style="animation:livePulse 2s ease-in-out infinite;"></span> <span class="text-[11px] text-[var(--text-muted)]">All Systems Operational</span> </div> </div> <!-- Product --> <div> <h4 class="text-[11px] font-mono font-semibold text-[var(--text-dim)] uppercase tracking-wider mb-4">Product</h4> <ul class="space-y-2.5 text-[13px] text-[var(--text-muted)]"> <li><a href="/#features" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">Features</a></li> <li><a href="/pricing" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">Pricing</a></li> <li><a href="/#how-it-works" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">How it Works</a></li> <li><a href="/#faq" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">FAQ</a></li> <li><a href="/demo" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">Demo</a></li> </ul> </div> <!-- Company --> <div> <h4 class="text-[11px] font-mono font-semibold text-[var(--text-dim)] uppercase tracking-wider mb-4">Company</h4> <ul class="space-y-2.5 text-[13px] text-[var(--text-muted)]"> <li><a href="/about" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">About Us</a></li> <li><a href="/contact" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">Contact Us</a></li> <li><a href="/blog" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">Blog</a></li> <li><a href="https://docs.agent-watch.dev" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">Documentation</a></li> <li><a href="/privacy" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">Privacy Policy</a></li> <li><a href="/terms" class="footer-link hover:text-[var(--white-dynamic)] transition-colors">Terms & Conditions</a></li> </ul> </div> </div> <!-- Bottom bar --> <div class="pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row justify-between items-center gap-4"> <div class="flex items-center gap-4"> <p class="text-[11px] text-[var(--text-muted)]">&copy; 2026 AgentWatch. All rights reserved.</p> </div> <div class="flex items-center gap-4"> <!-- Social icons --> <a href="https://x.com/Agent_Watch_" class="text-[var(--text-muted)] hover:text-[var(--white-dynamic)] transition-colors" target="_blank" rel="noopener"> <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg> </a> <a href="https://www.linkedin.com/company/agent-watch-dev" class="text-[var(--text-muted)] hover:text-[var(--white-dynamic)] transition-colors" target="_blank" rel="noopener"> <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.647H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"></path></svg> </a> <a href="https://github.com/AgentWatch-dev/AgentWatch" class="text-[var(--text-muted)] hover:text-[var(--white-dynamic)] transition-colors" target="_blank" rel="noopener"> <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"></path></svg> </a> </div> </div> </div> </footer> <script>
+async function subscribeNewsletter() {
+    const email = document.getElementById('footerEmail').value;
+    const btn = document.getElementById('footerSubBtn');
+    const msg = document.getElementById('footerSubMsg');
+    if (!email || !email.includes('@')) return;
+
+    btn.textContent = '...';
+    btn.disabled = true;
+
+    try {
+        const resp = await fetch('https://api.agent-watch.dev/v1/newsletter/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        if (resp.ok) {
+            msg.classList.remove('hidden');
+            document.getElementById('footerEmail').value = '';
+        }
+    } catch (e) {}
+
+    btn.textContent = 'Subscribe';
+    btn.disabled = false;
+}
+</script>  <!-- Lenis + GSAP System --> <script type="module" src="/_astro/Base.astro_astro_type_script_index_0_lang.i9bJqQuE.js"></script> <script>
+    document.addEventListener('astro:page-load', function() {
+        // Hide preloader after page loads
+        const preloader = document.getElementById('preloader');
+        if (preloader) {
+            setTimeout(() => {
+                preloader.style.opacity = '0';
+                preloader.style.pointerEvents = 'none';
+                setTimeout(() => preloader.style.display = 'none', 500);
+            }, 1500);
+        }
+
+        // Flashlight Cards
+        document.addEventListener('mousemove', (e) => {
+            document.querySelectorAll('[data-flashlight]').forEach(card => {
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--mouse-x', `${e.clientX - rect.left}px`);
+                card.style.setProperty('--mouse-y', `${e.clientY - rect.top}px`);
+            });
+        });
+
+
+
+
+
+        // Parallax & Navbar scroll — single rAF-throttled listener
+        let ticking = false;
+        const navLinks = document.querySelectorAll('nav a[href^="/#"]');
+        const sections = document.querySelectorAll('section[id]');
+        window.addEventListener('scroll', () => {
+            if (!ticking) { 
+                requestAnimationFrame(() => { 
+                    // Background elements parallax
+                    document.querySelectorAll('.parallax-slow').forEach(el => { 
+                        const speed = parseFloat(el.dataset.parallax) || 0.1; 
+                        el.style.transform = 'translateY(' + (window.scrollY * speed * -0.3) + 'px)'; 
+                    }); 
+                    
+                    // Navbar shadow
+                    const nav = document.querySelector('nav');
+                    if (nav) nav.style.boxShadow = window.scrollY > 50 ? '0 4px 30px -8px rgba(0,0,0,0.4)' : 'none';
+
+                    // Active section highlight + color narrative
+                    let current = '';
+                    sections.forEach(section => {
+                        const top = section.offsetTop - 120;
+                        if (window.scrollY >= top) current = section.getAttribute('id');
+                    });
+                    navLinks.forEach(link => {
+                        link.classList.remove('text-white');
+                        link.classList.add('text-[var(--text-dim)]');
+                        if (link.getAttribute('href') === '/#' + current) {
+                            link.classList.add('text-white');
+                            link.classList.remove('text-[var(--text-dim)]');
+                        }
+                    });
+
+
+
+                    ticking = false; 
+                }); 
+                ticking = true; 
+            }
+        });
+
+
+
+        // Mobile menu auto-close on link click
+                document.querySelectorAll('#mobileMenu a').forEach(a => {
+            a.addEventListener('click', () => { document.getElementById('mobileMenu')?.classList.add('hidden'); });
+        });
+
+        // Modals
+        window.openModal = function(id) {
+            const modal = document.getElementById(id);
+            if(modal) { modal.classList.add('active'); document.body.style.overflow = 'hidden'; }
+        };
+        window.closeModal = function(id) {
+            const modal = document.getElementById(id);
+            if(modal) { modal.classList.remove('active'); document.body.style.overflow = ''; }
+        };
+        
+        window.submitForm = async function(event, planName) {
+            event.preventDefault();
+            const form = event.target;
+            const btn = form.querySelector('button[type="submit"]');
+            const originalText = btn.innerHTML;
+            
+            try {
+                btn.innerHTML = 'Sending...';
+                btn.disabled = true;
+                
+                const email = form.email.value;
+                const company = form.company ? form.company.value : 'N/A';
+                const name = form.name ? form.name.value : email.split('@')[0];
+                const spend = form.spend ? form.spend.value : '';
+                const phone = form.phone ? form.phone.value : '';
+                
+                try {
+                    const response = await fetch('https://api.agent-watch.dev/v1/contact', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: name,
+                            email: email,
+                            company: company,
+                            spend: spend,
+                            plan: planName + (phone ? ` (Phone: ${phone})` : '')
+                        })
+                    });
+                    if (!response.ok) throw new Error('Submission failed');
+                } catch (fetchError) {
+                    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+                        console.warn('Local testing: bypassed network/CORS error for form submission.');
+                    } else {
+                        throw fetchError;
+                    }
+                }
+                
+                btn.innerHTML = "We will get back to you soon via email!";
+                btn.style.background = 'var(--green)';
+                btn.style.color = '#fff';
+                
+                setTimeout(() => {
+                    form.reset();
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    btn.style.background = '';
+                    btn.style.color = '';
+                    const modal = form.closest('.modal');
+                    if (modal) closeModal(modal.id);
+                }, 2000);
+            } catch (error) {
+                console.error(error);
+                btn.innerHTML = 'Error. Try again.';
+                btn.style.background = '#FF5F57';
+                btn.style.color = '#fff';
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.disabled = false;
+                    btn.style.background = '';
+                    btn.style.color = '';
+                }, 3000);
+            }
+        };
+        
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal.active').forEach(m => window.closeModal(m.id)); });
+
+        // Animated Counters
+        function animateCounter(el, target, prefix, suffix, duration) {
+            const start = 0;
+            const startTime = performance.now();
+            function update(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                const current = Math.round(start + (target - start) * eased);
+                el.textContent = (prefix || '') + current.toLocaleString() + (suffix || '');
+                if (progress < 1) requestAnimationFrame(update);
+            }
+            requestAnimationFrame(update);
+        }
+
+        const counterObs = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting && !e.target.dataset.counted) {
+                    e.target.dataset.counted = 'true';
+                    const target = parseInt(e.target.dataset.target);
+                    const prefix = e.target.dataset.prefix || '';
+                    const suffix = e.target.dataset.suffix || '';
+                    animateCounter(e.target, target, prefix, suffix, 1500);
+                }
+            });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('[data-counter]').forEach(el => counterObs.observe(el));
+
+        // Hero Live Feed
+        const feed = document.getElementById('heroFeed');
+        if (feed) {
+            const events = [
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.87 / $2.00' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-5', detail: '' },
+                { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 148' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.44 / $2.00' },
+                { cls: 'ev-anomaly', icon: '⚠', text: 'growth ratio 1.38×', detail: 'near threshold' },
+                { cls: 'ev-session', icon: '→', text: 'routed to anthropic/claude-sonnet-4.6', detail: '' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$1.46 / $2.00' },
+                { cls: 'ev-session', icon: '↻', text: 'session ses_8f2k9x3m', detail: 'iter 149' },
+                { cls: 'ev-block', icon: '✗', text: 'budget exceeded', detail: '$2.01 / $2.00 — BLOCKED' },
+                { cls: 'ev-session', icon: '↻', text: 'new session ses_a3b7k2m9', detail: 'iter 1' },
+                { cls: 'ev-budget', icon: '✓', text: 'budget check passed', detail: '$0.00 / $5.00' },
+                { cls: 'ev-session', icon: '→', text: 'routed to openai/gpt-4o-mini', detail: '' },
+            ];
+            let idx = 0;
+            function addEvent() {
+                const ev = events[idx % events.length];
+                const now = new Date();
+                const ts = [now.getHours(), now.getMinutes(), now.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+                const div = document.createElement('div');
+                div.innerHTML = '<span class="ts">' + ts + '</span> <span class="' + ev.cls + '">' + ev.icon + ' ' + ev.text + '</span>' + (ev.detail ? ' <span style="color:var(--text-muted);">— ' + ev.detail + '</span>' : '');
+                div.style.opacity = '0';
+                div.style.transform = 'translateY(-4px)';
+                feed.appendChild(div);
+                requestAnimationFrame(() => { div.style.transition = 'all 0.3s ease'; div.style.opacity = '1'; div.style.transform = 'translateY(0)'; });
+                while (feed.children.length > 5) feed.removeChild(feed.firstChild);
+                idx++;
+            }
+            setInterval(addEvent, 2500);
+        }
+
+        // Dashboard counters are handled by Features.astro inline script
+
+        // Architecture stats reveal
+        const archObs = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.3 });
+        document.querySelectorAll('.arch-stat').forEach(el => archObs.observe(el));
+
+        // Generic reveal animations
+        const revealObs = new IntersectionObserver(entries => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.05, rootMargin: '0px 0px 100px 0px' });
+        document.querySelectorAll('.reveal, .reveal-left, .reveal-right, .stagger-reveal').forEach(el => revealObs.observe(el));
+
+    });
+    </script> </body> </html>

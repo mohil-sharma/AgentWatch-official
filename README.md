@@ -1,4 +1,4 @@
-# AgentWatch: Proactive LLM Governance Platform
+# AgentWatch: Kill the loop before it burns the budget.
 
 **Prevent runaway agent loops from burning your cloud budget.**
 

@@ -3519,9 +3519,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       } catch { /* best-effort */ }
     }
 
-    if (balanceOk === "false") {
-      return jsonError(402, "Insufficient credits. Please add credits in the billing dashboard.");
-    }
+
 
     const customerApiKey = authResult.customerApiKey;
     const team = authResult.teamId || "default";
@@ -3562,6 +3560,16 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
     // Governance mode: read from settings (default: "hard") — single KV read reused later
     const proxyTenantSettings = proxySettingsRaw ? JSON.parse(proxySettingsRaw) : {};
+    const shadowMode = proxyTenantSettings.shadow_mode === true;
+    let shadowBlocked = false;
+
+    if (balanceOk === "false") {
+      if (!shadowMode) {
+        return jsonError(402, "Insufficient credits. Please add credits in the billing dashboard.");
+      }
+      console.warn(`SHADOW MODE: Would have blocked for insufficient credits.`);
+      shadowBlocked = true;
+    }
     const tenantGovernanceMode = proxyTenantSettings.governance_mode || "hard";
     const headerGovernanceMode = request.headers.get("x-agentwatch-governance-mode");
     // M9 fix: client header can only make governance stricter, never weaker
@@ -3602,9 +3610,6 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       }
     }
 
-    // Shadow mode: detect but don't block. Log what would have been blocked.
-    const shadowMode = proxyTenantSettings.shadow_mode === true;
-
     // Re-capture payload since we consumed it for rule evaluation
     const requestForProxy = request.clone();
 
@@ -3633,6 +3638,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
           }
           // Shadow mode: log but don't block
           console.warn(`SHADOW MODE: Would have blocked auto-killed session ${streamSessionId} for tenant ${tenantId}`);
+          shadowBlocked = true;
         }
       } catch (err) {
         console.error("Auto-kill check failed, allowing request", err);
@@ -3688,7 +3694,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
             );
 
             if (!agentBudget.allowed) {
-              return jsonError(402, `Agent budget exceeded for '${agentName}'. Monthly limit reached.`);
+              if (!shadowMode) {
+                return jsonError(402, `Agent budget exceeded for '${agentName}'. Monthly limit reached.`);
+              }
+              console.warn(`SHADOW MODE: Would have blocked agent budget for '${agentName}'`);
+              shadowBlocked = true;
             }
             agentBudgetReservation = { tenantId, team: agentTeam, agent: agentName, month: agentMonth, reservationId: agentReservationId };
           }
@@ -3704,6 +3714,7 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         }
         // Shadow mode: log but don't block
         console.warn(`SHADOW MODE: Would have blocked session budget exceeded for session ${streamSessionId}`);
+        shadowBlocked = true;
       }
       
       const doId = env.SESSION_TRACKER.idFromName(`t:${tenantId}:s:${streamSessionId}`);
@@ -3842,7 +3853,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
           if (!toolCheck.allowed) {
             if (shouldBlock(governanceMode)) {
-              return jsonError(402, `Tool budget exceeded for '${toolName}': $${toolCheck.spentUsd.toFixed(4)} spent of $${toolBudgetHeader.toFixed(4)} per-call limit`);
+              if (!shadowMode) {
+                return jsonError(402, `Tool budget exceeded for '${toolName}': $${toolCheck.spentUsd.toFixed(4)} spent of $${toolBudgetHeader.toFixed(4)} per-call limit`);
+              }
+              console.warn(`SHADOW MODE: Would have blocked tool budget for '${toolName}'`);
+              shadowBlocked = true;
             } else if (shouldWarn(governanceMode)) {
               ctx.waitUntil(writeAuditLog(
                 env, tenantId, "tool_budget_warning", "system", streamSessionId ?? "unknown", "WARNED",
@@ -3868,7 +3883,11 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
 
           if (!workflowCheck.allowed) {
             if (shouldBlock(governanceMode)) {
-              return jsonError(402, `Workflow budget exceeded for '${workflowId}': $${workflowCheck.spentUsd.toFixed(4)} spent of $${workflowBudgetHeader.toFixed(4)} limit`);
+              if (!shadowMode) {
+                return jsonError(402, `Workflow budget exceeded for '${workflowId}': $${workflowCheck.spentUsd.toFixed(4)} spent of $${workflowBudgetHeader.toFixed(4)} limit`);
+              }
+              console.warn(`SHADOW MODE: Would have blocked workflow budget for '${workflowId}'`);
+              shadowBlocked = true;
             } else if (shouldWarn(governanceMode)) {
               ctx.waitUntil(writeAuditLog(
                 env, tenantId, "workflow_budget_warning", "system", streamSessionId ?? "unknown", "WARNED",
@@ -3942,10 +3961,14 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
             );
 
             if (!reservation.allowed) {
-              return jsonError(
-                402,
-                `Session budget exceeded: $${(reservation.spentUsd + reservation.reservedUsd).toFixed(4)} committed of $${reservation.budgetUsd.toFixed(4)} limit`,
-              );
+              if (!shadowMode) {
+                return jsonError(
+                  402,
+                  `Session budget exceeded: $${(reservation.spentUsd + reservation.reservedUsd).toFixed(4)} committed of $${reservation.budgetUsd.toFixed(4)} limit`,
+                );
+              }
+              console.warn(`SHADOW MODE: Would have blocked session budget reservation: $${(reservation.spentUsd + reservation.reservedUsd).toFixed(4)}`);
+              shadowBlocked = true;
             }
             budgetReservation = { sessionId: streamSessionId, reservationId };
           } catch (error) {
@@ -4056,6 +4079,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
         proxyHeaders.set("x-agentwatch-enforcement", "degraded");
         console.warn(`ENFORCEMENT DEGRADED: Budget/check enforcement bypassed for tenant ${tenantId} — infrastructure failure detected. Request proceeded without enforcement.`);
       }
+      if (shadowBlocked) {
+        proxyHeaders.set("x-agentwatch-shadow-blocked", "true");
+      }
       proxyHeaders.set("x-request-id", requestId);
       return new Response(body, {
         status: upstreamResponse.status,
@@ -4072,6 +4098,9 @@ function go(n){document.querySelectorAll('.step').forEach(s=>s.classList.remove(
       if (enforcementDegraded) {
         proxyHeaders.set("x-agentwatch-enforcement", "degraded");
         console.warn(`ENFORCEMENT DEGRADED: Budget/check enforcement bypassed for tenant ${tenantId} — infrastructure failure detected. Request proceeded without enforcement.`);
+      }
+      if (shadowBlocked) {
+        proxyHeaders.set("x-agentwatch-shadow-blocked", "true");
       }
       proxyHeaders.set("x-request-id", requestId);
 
