@@ -31,37 +31,51 @@ export const dashboardHtml = `<!DOCTYPE html>
             --accent: #58A6FF;
             --green: #3FB950; --red: #F85149; --amber: #D29922; --cyan: #39D2C0; --purple: #BC8CFF;
         }
-        body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; position: relative; overflow-x: hidden; }
-        body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse 70% 40% at 50% -5%, rgba(88,166,255,0.12), transparent 55%), radial-gradient(ellipse 50% 30% at 80% 90%, rgba(168,85,247,0.05), transparent 50%); z-index: -1; pointer-events: none; }
-        ::-webkit-scrollbar { width: 6px; }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; position: relative; overflow-x: hidden; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+        body::before { content: ""; position: fixed; inset: 0; background: radial-gradient(ellipse 70% 40% at 50% -5%, rgba(88,166,255,0.14), transparent 55%), radial-gradient(ellipse 50% 30% at 80% 90%, rgba(168,85,247,0.06), transparent 50%), radial-gradient(ellipse 40% 40% at 10% 80%, rgba(57,210,192,0.05), transparent 50%); z-index: -1; pointer-events: none; }
+        body::after { content: ""; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.018'/%3E%3C/svg%3E"); z-index: -1; pointer-events: none; }
+        ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(88,166,255,0.15); border-radius: 3px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(88,166,255,0.25); }
+        ::-webkit-scrollbar-thumb { background: rgba(88,166,255,0.12); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(88,166,255,0.22); }
+        @keyframes borderGlow { 0%,100% { opacity: 0.3; } 50% { opacity: 0.7; } }
         .stat-card {
-            background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(88,166,255,0.02) 50%, rgba(255,255,255,0.01) 100%);
-            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(88,166,255,0.025) 50%, rgba(255,255,255,0.01) 100%);
+            backdrop-filter: blur(24px) saturate(1.2); -webkit-backdrop-filter: blur(24px) saturate(1.2);
             border: 1px solid rgba(88,166,255,0.08);
             border-radius: 16px; padding: 24px;
-            transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
-            box-shadow: 0 4px 24px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.02) inset, 0 1px 0 rgba(255,255,255,0.05) inset;
+            transition: all 0.5s cubic-bezier(0.16,1,0.3,1);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.25), 0 0 0 1px rgba(255,255,255,0.02) inset, 0 1px 0 rgba(255,255,255,0.06) inset;
             position: relative; overflow: hidden;
         }
         .stat-card::before {
-            content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(88,166,255,0.3), transparent);
-            opacity: 0; transition: opacity 0.4s ease;
+            content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; top: auto;
+            background: linear-gradient(90deg, transparent 5%, var(--accent) 50%, transparent 95%);
+            opacity: 0; transition: opacity 0.5s ease, height 0.2s ease;
         }
-        .stat-card:hover { border-color: rgba(88,166,255,0.3); transform: translateY(-3px); box-shadow: 0 12px 40px rgba(88,166,255,0.12), 0 0 0 1px rgba(88,166,255,0.1) inset; }
-        .stat-card:hover::before { opacity: 1; }
+        .stat-card::after {
+            content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent 20%, rgba(255,255,255,0.06) 50%, transparent 80%);
+            opacity: 1; transition: opacity 0.3s ease;
+        }
+        .stat-card:hover { border-color: rgba(88,166,255,0.3); transform: translateY(-4px); box-shadow: 0 16px 48px rgba(88,166,255,0.14), 0 0 0 1px rgba(88,166,255,0.12) inset, 0 1px 0 rgba(255,255,255,0.08) inset; }
+        .stat-card:hover::before { opacity: 1; height: 2px; box-shadow: 0 -4px 16px rgba(88,166,255,0.3); }
+        .stat-card:hover::after { opacity: 0; }
+        .stat-card svg { transition: transform 0.35s cubic-bezier(0.16,1,0.3,1), filter 0.35s ease, color 0.35s ease; }
+        .stat-card:hover svg { transform: scale(1.12); filter: drop-shadow(0 0 6px rgba(88,166,255,0.4)); color: var(--accent) !important; }
         .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-        .data-table th { text-align: left; padding: 14px 16px; border-bottom: 1px solid rgba(88,166,255,0.06); color: var(--text-muted); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; cursor: pointer; user-select: none; transition: color 0.2s; }
+        .data-table th { text-align: left; padding: 14px 16px; border-bottom: 1px solid rgba(88,166,255,0.08); color: var(--text-muted); font-weight: 600; font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; cursor: pointer; user-select: none; transition: color 0.25s ease; position: relative; }
+        .data-table th::after { content: ""; position: absolute; bottom: 0; left: 16px; right: 16px; height: 1px; background: linear-gradient(90deg, transparent, rgba(88,166,255,0.15), transparent); opacity: 0; transition: opacity 0.3s; }
         .data-table th:hover { color: var(--accent); }
-        .data-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.03); transition: background 0.2s; }
-        .data-table tr { transition: background 0.2s ease; }
-        .data-table tbody tr:hover td { background: rgba(88,166,255,0.03); }
+        .data-table th:hover::after { opacity: 1; }
+        .data-table td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.025); transition: background 0.25s ease, color 0.2s ease; }
+        .data-table tbody tr { transition: background 0.25s ease, transform 0.2s ease; }
+        .data-table tbody tr:nth-child(even) td { background: rgba(255,255,255,0.012); }
+        .data-table tbody tr:hover td { background: rgba(88,166,255,0.04); }
         .data-table tbody tr:hover td:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
         .data-table tbody tr:hover td:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
-        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.03em; }
+        .provider-badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 8px; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; transition: transform 0.25s cubic-bezier(0.16,1,0.3,1), box-shadow 0.25s ease; backdrop-filter: blur(8px); }
+        .provider-badge:hover { transform: scale(1.06); box-shadow: 0 2px 12px rgba(0,0,0,0.2); }
         .provider-openai { background: rgba(63,185,80,0.12); color: var(--green); border: 1px solid rgba(63,185,80,0.2); }
         .provider-anthropic { background: rgba(188,140,255,0.12); color: var(--purple); border: 1px solid rgba(188,140,255,0.2); }
         .provider-groq { background: rgba(88,166,255,0.12); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
@@ -70,49 +84,57 @@ export const dashboardHtml = `<!DOCTYPE html>
         .provider-azure { background: rgba(88,166,255,0.12); color: var(--accent); border: 1px solid rgba(88,166,255,0.2); }
         .provider-bedrock { background: rgba(255,153,0,0.12); color: #FF9900; border: 1px solid rgba(255,153,0,0.2); }
         .anomaly-card {
-            background: linear-gradient(145deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
-            backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.06);
-            border-radius: 12px; padding: 16px 20px;
-            transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+            background: linear-gradient(145deg, rgba(255,255,255,0.035), rgba(255,255,255,0.012));
+            backdrop-filter: blur(20px) saturate(1.1); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 14px; padding: 16px 20px;
+            transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), box-shadow 0.3s ease, border-color 0.3s ease;
         }
-        .anomaly-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); border-color: rgba(255,255,255,0.1); }
-        .anomaly-runaway { border-left: 3px solid var(--red); box-shadow: -2px 0 16px rgba(248,81,73,0.12), 0 4px 20px rgba(0,0,0,0.2); }
-        .anomaly-warning { border-left: 3px solid var(--amber); box-shadow: -2px 0 16px rgba(210,153,34,0.12), 0 4px 20px rgba(0,0,0,0.2); }
+        .anomaly-card:hover { transform: translateY(-3px); box-shadow: 0 12px 36px rgba(0,0,0,0.35); border-color: rgba(255,255,255,0.12); }
+        .anomaly-runaway { border-left: 3px solid var(--red); box-shadow: -2px 0 20px rgba(248,81,73,0.15), 0 4px 24px rgba(0,0,0,0.25); }
+        .anomaly-warning { border-left: 3px solid var(--amber); box-shadow: -2px 0 20px rgba(210,153,34,0.15), 0 4px 24px rgba(0,0,0,0.25); }
         .chart-container {
-            background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(88,166,255,0.015) 50%, rgba(255,255,255,0.01) 100%);
+            background: linear-gradient(145deg, rgba(255,255,255,0.04) 0%, rgba(88,166,255,0.02) 50%, rgba(255,255,255,0.012) 100%);
             border: 1px solid rgba(88,166,255,0.08);
             border-radius: 16px; padding: 24px;
-            backdrop-filter: blur(20px);
-            box-shadow: 0 4px 24px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.02) inset, 0 1px 0 rgba(255,255,255,0.05) inset;
-            transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+            backdrop-filter: blur(24px) saturate(1.15);
+            box-shadow: 0 4px 28px rgba(0,0,0,0.22), 0 0 0 1px rgba(255,255,255,0.02) inset, 0 1px 0 rgba(255,255,255,0.06) inset;
+            transition: all 0.5s cubic-bezier(0.16,1,0.3,1);
             position: relative; overflow: hidden;
         }
         .chart-container::before {
             content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-            background: linear-gradient(90deg, transparent, rgba(88,166,255,0.25), transparent);
-            opacity: 0; transition: opacity 0.4s ease;
+            background: linear-gradient(90deg, transparent 10%, rgba(88,166,255,0.2) 50%, transparent 90%);
+            opacity: 0; transition: opacity 0.5s ease;
+        }
+        .chart-container::after {
+            content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+            background: linear-gradient(90deg, transparent 20%, rgba(255,255,255,0.05) 50%, transparent 80%);
+            opacity: 1; transition: opacity 0.3s ease;
         }
         .chart-container:hover {
             border-color: rgba(88,166,255,0.2);
-            box-shadow: 0 12px 40px rgba(0,0,0,0.3), 0 0 0 1px rgba(88,166,255,0.08) inset;
-            transform: translateY(-2px);
+            box-shadow: 0 16px 48px rgba(0,0,0,0.32), 0 0 0 1px rgba(88,166,255,0.08) inset, 0 1px 0 rgba(255,255,255,0.08) inset;
+            transform: translateY(-3px);
         }
         .chart-container:hover::before { opacity: 1; }
+        .chart-container:hover::after { opacity: 0; }
         .bar-chart-bar { transition: height 0.8s cubic-bezier(0.16,1,0.3,1), opacity 0.3s; }
         .bar-chart-bar:hover { opacity: 0.8; }
         .loading { opacity: 0.5; pointer-events: none; transition: opacity 0.3s; }
-        .sidebar-link { display: flex; align-items: center; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; transition: all 0.2s ease; margin-bottom: 2px; }
-        .sidebar-link:hover { color: var(--text); background: rgba(88,166,255,0.06); }
-        .sidebar-link.active { color: #fff; background: rgba(88,166,255,0.1); font-weight: 600; border-left: 2px solid var(--accent); padding-left: 12px; box-shadow: 0 0 12px rgba(88,166,255,0.05); }
-        @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .sidebar-link { display: flex; align-items: center; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 500; color: var(--text-dim); cursor: pointer; transition: all 0.25s cubic-bezier(0.16,1,0.3,1); margin-bottom: 2px; position: relative; }
+        .sidebar-link:hover { color: var(--text); background: rgba(88,166,255,0.07); transform: translateX(3px); }
+        .sidebar-link.active { color: #fff; background: linear-gradient(90deg, rgba(88,166,255,0.12), rgba(88,166,255,0.02)); font-weight: 600; border-left: 2px solid var(--accent); padding-left: 12px; box-shadow: 0 0 16px rgba(88,166,255,0.06); }
+        .sidebar-link.active svg { filter: drop-shadow(0 0 5px rgba(88,166,255,0.5)); color: var(--accent); }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes pulseGlow { 0% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0.5); } 70% { box-shadow: 0 0 0 6px rgba(63, 185, 80, 0); } 100% { box-shadow: 0 0 0 0 rgba(63, 185, 80, 0); } }
-        .fade-in { animation: fadeInUp 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
-        .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulseGlow 2s infinite; box-shadow: 0 0 8px rgba(63,185,80,0.4); }
+        .fade-in { animation: fadeInUp 0.55s cubic-bezier(0.16,1,0.3,1) forwards; }
+        .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulseGlow 2.5s infinite; box-shadow: 0 0 10px rgba(63,185,80,0.4); }
         @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
-        .skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, rgba(255,255,255,0.04) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 8px; }
+        .skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, rgba(255,255,255,0.05) 50%, var(--surface-2) 75%); background-size: 200% 100%; animation: shimmer 1.8s ease-in-out infinite; border-radius: 8px; }
         .skeleton-text { height: 14px; width: 80px; }
         .skeleton-number { height: 28px; width: 60px; }
         .skeleton-bar { height: 200px; width: 100%; }
+        .stat-value { background: linear-gradient(135deg, #ffffff 0%, #E6EDF3 50%, #c9d1d9 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
         
         body.pro-theme { --accent: #D29922; }
         body.pro-theme .stat-card {
@@ -133,34 +155,53 @@ export const dashboardHtml = `<!DOCTYPE html>
         body.starter-theme .stat-card::before { background: linear-gradient(90deg, transparent, rgba(57,210,192,0.35), transparent); }
         body.starter-theme header { border-bottom: 1px solid rgba(57,210,192,0.15) !important; box-shadow: 0 4px 30px rgba(57,210,192,0.04); }
         body.starter-theme .logo-icon { background: rgba(57,210,192,0.08) !important; border: 1px solid rgba(57,210,192,0.2) !important; }
-        body.enterprise-theme { --accent: #A855F7; }
+        body.enterprise-theme { --accent: #BC8CFF; }
         body.enterprise-theme .stat-card {
-            background: linear-gradient(145deg, rgba(168,85,247,0.05) 0%, rgba(255,255,255,0.01) 100%);
-            border-color: rgba(168,85,247,0.18);
+            background: linear-gradient(145deg, rgba(188,140,255,0.1) 0%, rgba(88,166,255,0.02) 100%);
+            border-color: rgba(188,140,255,0.3);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.05);
+            backdrop-filter: blur(12px);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
         }
-        body.enterprise-theme .stat-card:hover { border-color: rgba(168,85,247,0.35); box-shadow: 0 12px 40px rgba(168,85,247,0.12); }
-        body.enterprise-theme .stat-card::before { background: linear-gradient(90deg, transparent, rgba(168,85,247,0.4), transparent); }
-        body.enterprise-theme header { border-bottom: 1px solid rgba(168,85,247,0.3) !important; box-shadow: 0 4px 30px rgba(168,85,247,0.08); }
+        body.enterprise-theme .stat-card:hover {
+            border-color: rgba(188,140,255,0.6);
+            box-shadow: 0 12px 40px rgba(188,140,255,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+            transform: translateY(-2px);
+        }
+        body.enterprise-theme .stat-card::before {
+            background: linear-gradient(90deg, transparent, rgba(188,140,255,0.8), transparent);
+            box-shadow: 0 0 15px rgba(188,140,255,0.5);
+        }
+        body.enterprise-theme header {
+            border-bottom: 1px solid rgba(188,140,255,0.4) !important;
+            box-shadow: 0 4px 30px rgba(188,140,255,0.15);
+            background: rgba(10, 14, 20, 0.8) !important;
+            backdrop-filter: blur(16px);
+        }
         body.enterprise-theme .logo-icon {
-            background: rgba(168,85,247,0.15) !important;
-            border: 1px solid rgba(168,85,247,0.4) !important;
+            background: linear-gradient(135deg, rgba(188,140,255,0.2), rgba(88,166,255,0.2)) !important;
+            border: 1px solid rgba(188,140,255,0.5) !important;
+            box-shadow: 0 0 20px rgba(188,140,255,0.2);
         }
         body.enterprise-theme .pro-badge {
             display: inline-flex !important;
-            background: rgba(168,85,247,0.15) !important;
-            border: 1px solid rgba(168,85,247,0.4) !important;
-            color: #A855F7 !important;
+            background: linear-gradient(135deg, rgba(188,140,255,0.2), rgba(88,166,255,0.1)) !important;
+            border: 1px solid rgba(188,140,255,0.5) !important;
+            color: #BC8CFF !important;
+            text-shadow: 0 0 10px rgba(188,140,255,0.5);
+            box-shadow: 0 0 10px rgba(188,140,255,0.2);
         }
         .pro-badge { display: none; }
         body.pro-theme .pro-badge, body.starter-theme .pro-badge, body.enterprise-theme .pro-badge { display: inline-flex; }
         body:not(.pro-theme) .pro-feature { display: none !important; }
 
         /* Badges */
-        .badge { display: inline-flex; align-items: center; justify-content: center; padding: 3px 10px; border-radius: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; border: 1px solid transparent; }
-        .badge-safe { background: rgba(63,185,80,0.12); color: var(--green); border-color: rgba(63,185,80,0.25); }
-        .badge-blocked { background: rgba(248,81,73,0.12); color: var(--red); border-color: rgba(248,81,73,0.25); }
-        .badge-warning { background: rgba(210,153,34,0.12); color: var(--amber); border-color: rgba(210,153,34,0.25); }
-        .badge-info { background: rgba(88,166,255,0.12); color: var(--accent); border-color: rgba(88,166,255,0.25); }
+        .badge { display: inline-flex; align-items: center; justify-content: center; padding: 3px 11px; border-radius: 12px; font-size: 10px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; border: 1px solid transparent; backdrop-filter: blur(6px); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+        .badge:hover { transform: scale(1.05); }
+        .badge-safe { background: rgba(63,185,80,0.12); color: var(--green); border-color: rgba(63,185,80,0.25); box-shadow: 0 0 8px rgba(63,185,80,0.08); }
+        .badge-blocked { background: rgba(248,81,73,0.12); color: var(--red); border-color: rgba(248,81,73,0.25); box-shadow: 0 0 8px rgba(248,81,73,0.08); }
+        .badge-warning { background: rgba(210,153,34,0.12); color: var(--amber); border-color: rgba(210,153,34,0.25); box-shadow: 0 0 8px rgba(210,153,34,0.08); }
+        .badge-info { background: rgba(88,166,255,0.12); color: var(--accent); border-color: rgba(88,166,255,0.25); box-shadow: 0 0 8px rgba(88,166,255,0.08); }
 
         /* Toast Notifications */
 
@@ -168,14 +209,14 @@ export const dashboardHtml = `<!DOCTYPE html>
         .unsaved-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); display: inline-block; animation: pulseGlow 2s infinite; }
 
         /* Confirmation modal */
-        .confirm-overlay { position: fixed; inset: 0; z-index: 9998; background: rgba(5,7,10,0.85); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; animation: fadeInUp 0.2s ease; }
-        .confirm-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 28px; max-width: 400px; width: 90%; box-shadow: 0 24px 64px rgba(0,0,0,0.5); }
+        .confirm-overlay { position: fixed; inset: 0; z-index: 9998; background: rgba(5,7,10,0.88); backdrop-filter: blur(12px) saturate(0.8); display: flex; align-items: center; justify-content: center; animation: fadeInUp 0.25s ease; }
+        .confirm-box { background: linear-gradient(145deg, rgba(20,26,36,0.98), rgba(14,20,30,0.95)); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 28px; max-width: 400px; width: 90%; box-shadow: 0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.03) inset; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col md:flex-row text-[13px] bg-[var(--bg)]">
     <div id="toastContainer" class="toast-container"></div>
     <!-- Sidebar -->
-    <aside class="w-full md:w-64 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-[var(--border)] relative md:sticky top-0 md:h-screen h-auto z-40" style="background:var(--surface);">
+    <aside class="w-full md:w-64 shrink-0 flex flex-col border-b md:border-b-0 md:border-r border-[var(--border)] relative md:sticky top-0 md:h-screen h-auto z-40" style="background:rgba(10,14,22,0.97);backdrop-filter:blur(20px);">
         <div class="h-14 flex items-center justify-between px-4 border-b border-[var(--border)]">
             <a href="/" class="flex items-center gap-2 hover:opacity-80 transition-opacity" style="text-decoration:none;">
                 <div class="logo-icon flex items-center justify-center rounded-lg" style="width:28px;height:28px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.2);">
@@ -234,7 +275,7 @@ export const dashboardHtml = `<!DOCTYPE html>
 
     <!-- Main Content -->
     <main class="flex-1 flex flex-col min-w-0">
-        <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--border)] sticky top-0 z-50" style="background:rgba(8,10,18,0.95);backdrop-filter:blur(12px);">
+        <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--border)] sticky top-0 z-50" style="background:rgba(8,10,18,0.96);backdrop-filter:blur(16px) saturate(1.2);box-shadow:0 1px 0 rgba(255,255,255,0.03) inset;">
             <div class="flex items-center gap-3">
                 <span class="text-[10px] font-mono px-2 py-0.5 rounded" style="background:rgba(63,185,80,0.1);border:1px solid rgba(63,185,80,0.2);color:var(--green);">DASHBOARD / <span id="currentSectionTitle">SESSIONS</span></span>
                 <span id="govModeIndicator" class="text-[10px] font-mono px-2 py-0.5 rounded hidden" style="border:1px solid;"></span>
@@ -771,13 +812,13 @@ export const dashboardHtml = `<!DOCTYPE html>
                     <p class="text-[13px] text-[var(--text-dim)] mb-6">Upgrade to the Pro tier for Advanced Analytics, 500,000 requests/mo, caching, and failover routing.</p>
                     
                     <div class="flex gap-4 mb-6">
-                        <label class="flex-1 border border-[var(--border)] rounded-xl p-4 cursor-pointer hover:bg-[rgba(255,255,255,0.02)] transition-all plan-option" id="card-starter" onclick="selectPlan('starter')">
+                        <label class="flex-1 border border-[var(--border)] rounded-xl p-4 cursor-pointer hover:bg-[rgba(255,255,255,0.03)] transition-all plan-option" id="card-starter" onclick="selectPlan('starter')">
                             <input type="radio" name="plan" value="starter" class="hidden">
                             <h4 class="text-lg font-bold text-[var(--text)]">Starter</h4>
                             <p class="text-xs text-[var(--text-muted)] mb-2">150K reqs/mo</p>
                             <span class="text-xl font-bold text-[var(--text)]" id="dashboardStarterPrice">$39<span class="text-xs font-normal">/mo</span></span>
                         </label>
-                        <label class="flex-1 border border-[var(--accent)] rounded-xl p-4 cursor-pointer hover:bg-[rgba(255,255,255,0.02)] transition-all plan-option" id="card-pro" onclick="selectPlan('pro')">
+                        <label class="flex-1 border border-[var(--accent)] rounded-xl p-4 cursor-pointer hover:bg-[rgba(255,255,255,0.03)] transition-all plan-option relative" id="card-pro" onclick="selectPlan('pro')">
                             <input type="radio" name="plan" value="pro" class="hidden" checked>
                             <h4 class="text-lg font-bold text-[var(--text)]">Pro</h4>
                             <p class="text-xs text-[var(--text-muted)] mb-2">500K reqs/mo</p>
@@ -907,6 +948,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                 </div>
             </div>
 
+            <div id="advancedAnalyticsContent">
             <!-- Charts Row 1 -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div class="chart-container">
@@ -969,6 +1011,7 @@ export const dashboardHtml = `<!DOCTYPE html>
                     </div>
                 </div>
             </div>
+            </div><!-- /advancedAnalyticsContent -->
         </div>
 
         <!-- AI Tool Discovery Tab -->
@@ -2487,14 +2530,21 @@ export const dashboardHtml = `<!DOCTYPE html>
         suffix = suffix || '';
         decimals = decimals || 0;
         var start = 0;
-        var duration = 800;
+        var duration = 1000;
         var startTime = null;
         function step(timestamp) {
             if (!startTime) startTime = timestamp;
             var progress = Math.min((timestamp - startTime) / duration, 1);
-            var eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+            var eased = 1 - Math.pow(1 - progress, 4); // ease-out quartic
             var current = start + (target - start) * eased;
-            el.textContent = prefix + current.toFixed(decimals) + suffix;
+            
+            // Format number with commas
+            var currentStr = current.toFixed(decimals);
+            var parts = currentStr.split('.');
+            parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+            currentStr = parts.join('.');
+            
+            el.textContent = prefix + currentStr + suffix;
             if (progress < 1) requestAnimationFrame(step);
         }
         requestAnimationFrame(step);
@@ -3319,7 +3369,12 @@ export const dashboardHtml = `<!DOCTYPE html>
             }
         });
 
-        tryApi('/dashboard/analytics/advanced?days=' + days).then(data => {
+        Promise.all([
+            tryApi('/dashboard/analytics/advanced?days=' + days),
+            tryApi('/dashboard/teams?days=' + days),
+            tryApi('/dashboard/agent-spend?days=' + days)
+        ]).then(function(results) {
+            var data = results[0];
             const paywall = document.getElementById('advancedPaywall');
             if (!data || data.error) {
                 paywall.classList.remove('hidden');
@@ -3385,7 +3440,14 @@ export const dashboardHtml = `<!DOCTYPE html>
                 return;
             }
 
+            data.costByTeam = Array.isArray(results[1]) ? results[1] : [];
+            data.costByAgent = Array.isArray(results[2]) ? results[2] : [];
+
             if (!data.traffic || data.traffic.length === 0) {
+                var container = document.getElementById('advancedAnalyticsContent');
+                if (container) {
+                    container.innerHTML = '<div class="text-center py-16"><div class="text-2xl mb-2" style="color:var(--text-dim);">No Advanced Analytics Data Yet</div><div style="color:var(--text-muted);">It may take a few hours for data to populate here once you start processing requests.</div></div>';
+                }
                 return;
             }
             
@@ -3841,10 +3903,10 @@ export const dashboardHtml = `<!DOCTYPE html>
 
             // Cost by Team — refined gradient bars
             initOrUpdateChart('chartCostByTeam', 'bar', {
-                labels: data.costByTeam.map(function(d) { return d.team; }),
+                labels: data.costByTeam.map(function(d) { return d.team || 'unattributed'; }),
                 datasets: [{
                     label: 'Cost ($)',
-                    data: [totalCost],
+                    data: data.costByTeam.map(function(d) { return d.estimated_cost_usd || d.cost_usd || 0; }),
                     backgroundColor: function(ctx) {
                         var chart = ctx.chart;
                         var area = chart.chartArea;
@@ -3915,6 +3977,85 @@ export const dashboardHtml = `<!DOCTYPE html>
                     easing: 'easeOutQuart' 
                 } 
             });
+
+            // Cost by Agent — refined gradient bars
+            if (isEnt && document.getElementById('chartCostByAgent')) {
+                initOrUpdateChart('chartCostByAgent', 'bar', {
+                    labels: data.costByAgent.map(function(d) { return d.agent || 'unattributed'; }),
+                    datasets: [{
+                        label: 'Cost ($)',
+                        data: data.costByAgent.map(function(d) { return d.estimated_cost_usd || d.cost_usd || 0; }),
+                        backgroundColor: function(ctx) {
+                            var chart = ctx.chart;
+                            var area = chart.chartArea;
+                            if (!area) return chartColors.costByTeam.bars[0].hex;
+                            var colorIndex = ctx.dataIndex % chartColors.costByTeam.bars.length;
+                            var baseColor = chartColors.costByTeam.bars[colorIndex];
+                            var gradient = chart.ctx.createLinearGradient(0, area.bottom, 0, area.top);
+                            gradient.addColorStop(0, rgba(baseColor, 0.2));
+                            gradient.addColorStop(0.5, rgba(baseColor, 0.55));
+                            gradient.addColorStop(1, rgba(baseColor, 0.85));
+                            return gradient;
+                        },
+                        borderColor: function(ctx) {
+                            var colorIndex = ctx.dataIndex % chartColors.costByTeam.bars.length;
+                            return chartColors.costByTeam.bars[colorIndex].hex;
+                        },
+                        borderWidth: 1,
+                        borderRadius: 6,
+                        borderSkipped: false,
+                        hoverBackgroundColor: function(ctx) {
+                            var colorIndex = ctx.dataIndex % chartColors.costByTeam.bars.length;
+                            return rgba(chartColors.costByTeam.bars[colorIndex], 0.95);
+                        }
+                    }]
+                }, { 
+                    responsive: true, 
+                    maintainAspectRatio: false, 
+                    plugins: { 
+                        legend: { display: false }, 
+                        tooltip: { 
+                            backgroundColor: 'rgba(13,17,23,0.95)', 
+                            titleColor: '#F0F6FC', 
+                            bodyColor: '#8B949E', 
+                            borderColor: 'rgba(255,255,255,0.1)', 
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: { 
+                                label: function(ctx) { 
+                                    return '$' + ctx.parsed.y.toFixed(4); 
+                                } 
+                            } 
+                        } 
+                    }, 
+                    scales: { 
+                        y: { 
+                            beginAtZero: true, 
+                            grid: { 
+                                color: 'rgba(255,255,255,0.03)'
+                            }, 
+                            ticks: { 
+                                color: '#484F58',
+                                font: { size: 11 }
+                            },
+                            border: { display: false }
+                        }, 
+                        x: { 
+                            grid: { display: false }, 
+                            ticks: { 
+                                color: '#484F58',
+                                font: { size: 11 }
+                            },
+                            border: { display: false }
+                        } 
+                    }, 
+                    animation: { 
+                        duration: 1200, 
+                        easing: 'easeOutQuart' 
+                    } 
+                });
+            }
         });
     }
 
