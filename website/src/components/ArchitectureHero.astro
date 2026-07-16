@@ -1,0 +1,299 @@
+---
+import Logo from './Logo.astro';
+---
+<section id="architecture" class="relative z-10 py-24 md:py-32 overflow-hidden hidden lg:block">
+    
+    <!-- Background Grid Overlay -->
+    <div class="absolute inset-0 z-0 opacity-[0.03]" style="background-image: linear-gradient(var(--glass-border-40) 1px, transparent 1px), linear-gradient(90deg, var(--glass-border-40) 1px, transparent 1px); background-size: 40px 40px;"></div>
+
+    <div class="w-full relative z-10">
+        <!-- Diagram Container -->
+        <div class="w-full overflow-x-auto overflow-y-hidden no-scrollbar relative z-10" style="-webkit-overflow-scrolling: touch;">
+            
+            <div class="relative w-[1200px] h-[640px] mx-auto font-mono text-[10px] tracking-widest text-[var(--text-muted)] uppercase">
+                
+                <!-- Typography Header -->
+                <div class="absolute top-[20px] left-[0px]">SOURCES &bull; CLIENTS</div>
+                <div class="absolute top-[20px] left-[50%] -translate-x-1/2">AGENTWATCH &bull; EDGE GATEWAY</div>
+                <div class="absolute top-[20px] right-[0px]">DESTINATIONS &bull; MODELS &amp; AGENTS</div>
+
+                <!-- Typography Footer -->
+                <div class="absolute bottom-[20px] left-[0px] flex items-center gap-2">REQUEST &bull; INBOUND <span class="text-white opacity-20">&rarr;</span></div>
+                <div class="absolute bottom-[20px] left-[50%] -translate-x-1/2 flex items-center gap-2 text-[var(--blue)] font-bold">ROUTE &bull; SECURE &bull; OBSERVE &bull; GOVERN <span class="opacity-50">&rarr;</span></div>
+                <div class="absolute bottom-[20px] right-[0px] flex items-center gap-2">RESPONSE &bull; OUTBOUND <span class="text-white opacity-20">&rarr;</span></div>
+
+                <!-- SVG Connectors Background Layer -->
+                <div class="absolute inset-0 pointer-events-none z-10">
+                    <svg class="w-full h-full" style="overflow:visible;">
+                        <!-- Filter removed for performance, using box-shadow on particles instead -->
+                        
+                        <!-- Base Paths (Thin Grey) -->
+                        <g fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5">
+                            <!-- Left to Center -->
+                            <path id="path-l1" d="M 240 200 C 370 200, 370 260, 500 260" />
+                            <path id="path-l2" d="M 240 320 L 500 320" />
+                            <path id="path-l3" d="M 240 440 C 370 440, 370 380, 500 380" />
+
+                            <!-- Center to Right -->
+                            <path id="path-r1" d="M 700 240 C 830 240, 830 120, 960 120" />
+                            <path id="path-r2" d="M 700 280 C 830 280, 830 220, 960 220" />
+                            <path id="path-r3" d="M 700 320 L 960 320" />
+                            <path id="path-r4" d="M 700 360 C 830 360, 830 420, 960 420" />
+                            <path id="path-r5" d="M 700 400 C 830 400, 830 520, 960 520" />
+                        </g>
+
+                        <!-- Dotted lines to satellites -->
+                        <g fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1" stroke-dasharray="2 4">
+                            <line x1="550" y1="270" x2="450" y2="180" />
+                            <line x1="650" y1="270" x2="750" y2="180" />
+                            <line x1="550" y1="370" x2="450" y2="460" />
+                            <line x1="650" y1="370" x2="750" y2="460" />
+                        </g>
+
+                        <!-- Animated Glow Paths (Purple) -->
+                        <g fill="none" stroke="#BC8CFF" stroke-width="2" style="opacity:0;">
+                            <path id="glow-l1" d="M 240 200 C 370 200, 370 260, 500 260" />
+                            <path id="glow-l2" d="M 240 320 L 500 320" />
+                            <path id="glow-l3" d="M 240 440 C 370 440, 370 380, 500 380" />
+                            <path id="glow-r1" d="M 700 240 C 830 240, 830 120, 960 120" />
+                            <path id="glow-r2" d="M 700 280 C 830 280, 830 220, 960 220" />
+                            <path id="glow-r3" d="M 700 320 L 960 320" />
+                            <path id="glow-r4" d="M 700 360 C 830 360, 830 420, 960 420" />
+                            <path id="glow-r5" d="M 700 400 C 830 400, 830 520, 960 520" />
+                        </g>
+                    </svg>
+
+                    <!-- Animated Particles (Purple Dots) -->
+                    <div id="particle-l1" class="absolute w-2 h-2 rounded-full shadow-[0_0_8px_#BC8CFF] z-20 pointer-events-none" style="background:#BC8CFF; opacity:0; top:0; left:0; transform:translate(-50%, -50%); will-change: transform, opacity;"></div>
+                    <div id="particle-l2" class="absolute w-2 h-2 rounded-full shadow-[0_0_8px_#BC8CFF] z-20 pointer-events-none" style="background:#BC8CFF; opacity:0; top:0; left:0; transform:translate(-50%, -50%); will-change: transform, opacity;"></div>
+                    <div id="particle-l3" class="absolute w-2 h-2 rounded-full shadow-[0_0_8px_#BC8CFF] z-20 pointer-events-none" style="background:#BC8CFF; opacity:0; top:0; left:0; transform:translate(-50%, -50%); will-change: transform, opacity;"></div>
+                    
+                    <div id="particle-r1" class="absolute w-2 h-2 rounded-full shadow-[0_0_8px_#BC8CFF] z-20 pointer-events-none" style="background:#BC8CFF; opacity:0; top:0; left:0; transform:translate(-50%, -50%); will-change: transform, opacity;"></div>
+                    <div id="particle-r2" class="absolute w-2 h-2 rounded-full shadow-[0_0_8px_#BC8CFF] z-20 pointer-events-none" style="background:#BC8CFF; opacity:0; top:0; left:0; transform:translate(-50%, -50%); will-change: transform, opacity;"></div>
+                    <div id="particle-r3" class="absolute w-2 h-2 rounded-full shadow-[0_0_8px_#BC8CFF] z-20 pointer-events-none" style="background:#BC8CFF; opacity:0; top:0; left:0; transform:translate(-50%, -50%); will-change: transform, opacity;"></div>
+                    <div id="particle-r4" class="absolute w-2 h-2 rounded-full shadow-[0_0_8px_#BC8CFF] z-20 pointer-events-none" style="background:#BC8CFF; opacity:0; top:0; left:0; transform:translate(-50%, -50%); will-change: transform, opacity;"></div>
+                    <div id="particle-r5" class="absolute w-2 h-2 rounded-full shadow-[0_0_8px_#BC8CFF] z-20 pointer-events-none" style="background:#BC8CFF; opacity:0; top:0; left:0; transform:translate(-50%, -50%); will-change: transform, opacity;"></div>
+                </div>
+
+                <!-- ================= LEFT COLUMN ================= -->
+                <!-- Box 1 -->
+                <div class="absolute left-0 top-[200px] -translate-y-1/2 w-[240px] z-20 arch-card">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-[var(--glass-bg-05)] border border-[var(--glass-border-10)] flex items-center justify-center text-[var(--text-muted)]">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 17l6-6-6-6M12 19h8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-[14px] text-white font-sans font-semibold normal-case tracking-normal leading-tight">CLI / IDE</div>
+                            <div class="text-[10px] text-[var(--text-dim)] font-sans normal-case tracking-normal">Claude, Codex, OpenCode</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box 2 -->
+                <div class="absolute left-0 top-[320px] -translate-y-1/2 w-[240px] z-20 arch-card">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-[var(--glass-bg-05)] border border-[var(--glass-border-10)] flex items-center justify-center text-[var(--text-muted)]">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-[14px] text-white font-sans font-semibold normal-case tracking-normal leading-tight">AI agents</div>
+                            <div class="text-[10px] text-[var(--text-dim)] font-sans normal-case tracking-normal">LangGraph, CrewAI, AutoGen</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Box 3 -->
+                <div class="absolute left-0 top-[440px] -translate-y-1/2 w-[240px] z-20 arch-card">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-[var(--glass-bg-05)] border border-[var(--glass-border-10)] flex items-center justify-center text-[var(--text-muted)]">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </div>
+                        <div>
+                            <div class="text-[14px] text-white font-sans font-semibold normal-case tracking-normal leading-tight">Apps & clients</div>
+                            <div class="text-[10px] text-[var(--text-dim)] font-sans normal-case tracking-normal">Node.js, Python, Go, Browser</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= CENTER AREA ================= -->
+                <!-- Ambient Central Glow -->
+                <div class="absolute left-[600px] top-[320px] -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full pointer-events-none z-10" style="background: radial-gradient(circle, rgba(188,140,255,0.15) 0%, transparent 65%);"></div>
+
+                <!-- Center Core (AgentWatch) -->
+                <div class="absolute left-[500px] top-[220px] w-[200px] h-[200px] z-30 rounded-[32px] overflow-hidden" style="background:#0F111A; box-shadow: 0 0 0 1px rgba(255,255,255,0.05), 0 20px 40px -10px rgba(0,0,0,0.8), inset 0 0 80px rgba(188,140,255,0.05);">
+                    <!-- Corner reticles -->
+                    <div class="absolute top-4 left-4 w-2 h-2 border-t border-l border-[rgba(255,255,255,0.2)]"></div>
+                    <div class="absolute top-4 right-4 w-2 h-2 border-t border-r border-[rgba(255,255,255,0.2)]"></div>
+                    <div class="absolute bottom-4 left-4 w-2 h-2 border-b border-l border-[rgba(255,255,255,0.2)]"></div>
+                    <div class="absolute bottom-4 right-4 w-2 h-2 border-b border-r border-[rgba(255,255,255,0.2)]"></div>
+                    
+                    <div class="w-full h-full flex items-center justify-center relative">
+                        <!-- Custom AgentWatch Glowing Logo -->
+                        <div class="relative w-16 h-16 group">
+                            <!-- Inner glow -->
+                            <div class="absolute inset-0 transition-opacity duration-700" style="background: radial-gradient(circle, rgba(188,140,255,0.4) 0%, transparent 70%);"></div>
+                            <Logo class="w-full h-full relative z-10 text-[#BC8CFF]" style="filter: drop-shadow(0 0 8px rgba(188,140,255,0.8));" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Satellites -->
+                <div class="absolute left-[450px] top-[160px] -translate-x-1/2 -translate-y-1/2 z-20 arch-pill">Budget Enforcement</div>
+                <div class="absolute left-[750px] top-[160px] -translate-x-1/2 -translate-y-1/2 z-20 arch-pill">PII &amp; Secret Scan</div>
+                <div class="absolute left-[450px] top-[480px] -translate-x-1/2 -translate-y-1/2 z-20 arch-pill">Anomaly Detection</div>
+                <div class="absolute left-[750px] top-[480px] -translate-x-1/2 -translate-y-1/2 z-20 arch-pill">Smart Routing</div>
+
+                <!-- ================= RIGHT COLUMN ================= -->
+                <!-- Dest 1 -->
+                <div class="absolute left-[960px] top-[120px] -translate-y-1/2 w-[240px] z-20 arch-card">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-[var(--glass-bg-05)] border border-[var(--glass-border-10)] flex items-center justify-center text-white">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M22.28 11.2a10.87 10.87 0 00-1.78-7.85 1.5 1.5 0 00-1.57-.6 10.83 10.83 0 00-5.83 2 10.8 10.8 0 00-3.32-1.34 1.5 1.5 0 00-1.5.34l-1.07 1.07a10.8 10.8 0 00-2 5.84 1.5 1.5 0 00.34 1.5l1.07 1.07a10.8 10.8 0 001.34 3.32 10.83 10.83 0 00-2 5.83 1.5 1.5 0 00.6 1.57 10.87 10.87 0 007.85 1.78 1.5 1.5 0 001.27-.85 10.85 10.85 0 004.5-4.5 1.5 1.5 0 00.85-1.27 10.87 10.87 0 001.78-7.85zM12 18.2a6.2 6.2 0 110-12.4 6.2 6.2 0 010 12.4z"/></svg>
+                        </div>
+                        <div class="text-[14px] text-white font-sans font-semibold normal-case tracking-normal">OpenAI</div>
+                    </div>
+                </div>
+
+                <!-- Dest 2 -->
+                <div class="absolute left-[960px] top-[220px] -translate-y-1/2 w-[240px] z-20 arch-card">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-[var(--glass-bg-05)] border border-[var(--glass-border-10)] flex items-center justify-center text-white font-serif font-black text-xl italic leading-none">
+                            A
+                        </div>
+                        <div class="text-[14px] text-white font-sans font-semibold normal-case tracking-normal">Anthropic</div>
+                    </div>
+                </div>
+
+                <!-- Dest 3 -->
+                <div class="absolute left-[960px] top-[320px] -translate-y-1/2 w-[240px] z-20 arch-card">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-[var(--glass-bg-05)] border border-[var(--glass-border-10)] flex items-center justify-center text-[var(--blue)] font-black text-xl leading-none">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M4.9 4.9l14.2 14.2M4.9 19.1L19.1 4.9" stroke-linecap="round"/></svg>
+                        </div>
+                        <div class="text-[14px] text-white font-sans font-semibold normal-case tracking-normal">Gemini</div>
+                    </div>
+                </div>
+
+                <!-- Dest 4 -->
+                <div class="absolute left-[960px] top-[420px] -translate-y-1/2 w-[240px] z-20 arch-card">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-[var(--glass-bg-05)] border border-[var(--glass-border-10)] flex items-center justify-center text-[var(--text-muted)]">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/></svg>
+                        </div>
+                        <div class="text-[14px] text-white font-sans font-semibold normal-case tracking-normal">Custom Models</div>
+                    </div>
+                </div>
+
+                <!-- Dest 5 -->
+                <div class="absolute left-[960px] top-[520px] -translate-y-1/2 w-[240px] z-20 arch-card">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-lg bg-[var(--glass-bg-05)] border border-[var(--glass-border-10)] flex items-center justify-center text-[var(--text-muted)]">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7V4h16v3M9 20h6M12 4v16" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </div>
+                        <div class="text-[14px] text-white font-sans font-semibold normal-case tracking-normal">Local Models (Ollama)</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .arch-card {
+        background: rgba(15, 17, 26, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        border-radius: 20px;
+        padding: 12px 16px;
+        transition: all 0.3s ease;
+        transform: translateZ(0);
+        will-change: transform;
+    }
+    .arch-card:hover {
+        background: rgba(255, 255, 255, 0.04);
+        border-color: rgba(255, 255, 255, 0.1);
+        transform: translateY(-2px);
+    }
+
+    .arch-pill {
+        background: rgba(15, 17, 26, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 100px;
+        padding: 10px 24px;
+        font-family: 'Inter', sans-serif;
+        font-weight: 500;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.9);
+        letter-spacing: normal;
+        text-transform: none;
+        box-shadow: 0 4px 15px -5px rgba(0, 0, 0, 0.5);
+        transform: translateZ(0);
+        will-change: transform;
+    }
+</style>
+
+<script>
+    import { gsap } from 'gsap';
+    import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
+    import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+    gsap.registerPlugin(MotionPathPlugin, ScrollTrigger);
+
+    document.addEventListener('astro:page-load', () => {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const archSection = document.getElementById('architecture');
+        if (!archSection) return;
+
+        const createPacketAnimation = (pathId, particleId, glowId, delay, duration) => {
+            const path = document.getElementById(pathId);
+            const particle = document.getElementById(particleId);
+            const glow = document.getElementById(glowId);
+            
+            if (!path || !particle || !glow) return;
+
+            const tl = gsap.timeline({ repeat: -1, delay: delay, repeatDelay: Math.random() * 2 + 1 });
+            
+            tl.set(particle, { opacity: 1 })
+              .to(glow, { opacity: 1, duration: 0.3 }, 0)
+              .to(particle, {
+                  duration: duration,
+                  ease: "power1.inOut",
+                  motionPath: {
+                      path: path,
+                      align: path,
+                      alignOrigin: [0.5, 0.5]
+                  }
+              }, 0)
+              .to(glow, { opacity: 0, duration: 0.5 }, duration - 0.2)
+              .to(particle, { opacity: 0, duration: 0.2 }, duration);
+        };
+
+        // Left Side Animations
+        createPacketAnimation('path-l1', 'particle-l1', 'glow-l1', 0, 1.5);
+        createPacketAnimation('path-l2', 'particle-l2', 'glow-l2', 0.5, 1.2);
+        createPacketAnimation('path-l3', 'particle-l3', 'glow-l3', 1.0, 1.5);
+
+        // Right Side Animations
+        createPacketAnimation('path-r1', 'particle-r1', 'glow-r1', 1.5, 1.8);
+        createPacketAnimation('path-r2', 'particle-r2', 'glow-r2', 1.7, 1.6);
+        createPacketAnimation('path-r3', 'particle-r3', 'glow-r3', 1.2, 1.3);
+        createPacketAnimation('path-r4', 'particle-r4', 'glow-r4', 2.0, 1.6);
+        createPacketAnimation('path-r5', 'particle-r5', 'glow-r5', 2.5, 1.8);
+
+        // Enter animation for elements
+        ScrollTrigger.batch('#architecture .arch-card, #architecture .arch-pill', {
+            onEnter: (batch) => {
+                gsap.fromTo(batch, 
+                    { opacity: 0, scale: 0.95, y: 20 },
+                    { opacity: 1, scale: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.1, clearProps: 'all' }
+                );
+            },
+            start: 'top 85%',
+            once: true
+        });
+    });
+</script>

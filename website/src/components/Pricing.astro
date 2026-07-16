@@ -217,6 +217,13 @@
 <style>
     .pricing-card:hover .check-icon { color: var(--blue); transition: color 0.3s ease; }
     .check-icon { color: var(--text-muted); transition: color 0.3s ease; flex-shrink: 0; }
+    
+    @media (prefers-reduced-motion: no-preference) {
+        [data-pricing-header], [data-pricing-card], [data-pricing-footer] {
+            opacity: 0;
+            visibility: hidden;
+        }
+    }
 </style>
 
 <script>
@@ -229,29 +236,29 @@ if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const pricingSection = document.getElementById('pricing');
     if (pricingSection) {
         gsap.fromTo('[data-pricing-header]', 
-            { opacity: 0, y: 30 },
+            { autoAlpha: 0, y: 30 },
             {
                 scrollTrigger: { trigger: pricingSection, start: 'top 75%' },
-                opacity: 1, y: 0, stagger: 0.1, duration: 0.6, ease: 'power2.out',
-                clearProps: 'all'
+                autoAlpha: 1, y: 0, stagger: 0.1, duration: 0.6, ease: 'power2.out',
+                clearProps: 'transform'
             }
         );
 
         gsap.fromTo('[data-pricing-card]', 
-            { opacity: 0 },
+            { autoAlpha: 0 },
             {
                 scrollTrigger: { trigger: pricingSection, start: 'top 75%' },
-                opacity: 1, stagger: 0.1, duration: 0.7, delay: 0.3,
-                clearProps: 'all'
+                autoAlpha: 1, stagger: 0.1, duration: 0.7, delay: 0.3,
+                clearProps: 'transform'
             }
         );
 
         gsap.fromTo('[data-pricing-footer]', 
-            { opacity: 0, y: 20 },
+            { autoAlpha: 0, y: 20 },
             {
                 scrollTrigger: { trigger: pricingSection, start: 'top 75%' },
-                opacity: 1, y: 0, duration: 0.5, delay: 0.6,
-                clearProps: 'all'
+                autoAlpha: 1, y: 0, duration: 0.5, delay: 0.6,
+                clearProps: 'transform'
             }
         );
     }

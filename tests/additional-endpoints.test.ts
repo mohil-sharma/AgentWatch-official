@@ -209,7 +209,8 @@ describe("Contact Form & Additional Endpoints", () => {
     });
 
     it("should return 404 for proxy path with no upstream path", async () => {
-      const res = await call("/v1/proxy/openai", { token: "aw_test_token_1" });
+      await env.KV.put("tenant:balance_ok:tenant_a", "false");
+      const res = await call("/v1/proxy/openai", { token: "aw_test_token_1:sk-fake-key" });
       // 402 because balance check fails before proxy routing
       expect(res.status).toBe(402);
     });

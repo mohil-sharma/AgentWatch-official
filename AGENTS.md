@@ -46,6 +46,9 @@ Single monolith entrypoint at `src/index.ts` (~5000 lines). All route handling, 
 | `src/dashboard.ts` | HTML for `/v1/dashboard` SPA |
 | `src/utils.ts` | `escapeHtml` and helpers |
 | `src/types.ts` | `Provider` type union, `Env` interface (all bindings) |
+| `src/demo.ts` | Demo page HTML template |
+| `src/login.ts` | Login page HTML template |
+| `src/seo.ts` | `robots.txt` and `sitemap.xml` generation |
 
 Durable Objects are exported from `src/index.ts` via `export { SessionTracker } from "./session_do"` etc. and registered in `wrangler.toml` migrations (v1/v2/v3).
 

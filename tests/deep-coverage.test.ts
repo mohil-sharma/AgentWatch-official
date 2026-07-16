@@ -224,7 +224,8 @@ describe("Proxy Route Matching", () => {
   });
 
   it("should return 402 for proxy with no credits", async () => {
-    const res = await call("/v1/proxy/openai", { token: "aw_test_token_1" });
+    await env.KV.put("tenant:balance_ok:tenant_a", "false");
+    const res = await call("/v1/proxy/openai", { token: "aw_test_token_1:sk-fake-key" });
     expect(res.status).toBe(402);
   });
 });

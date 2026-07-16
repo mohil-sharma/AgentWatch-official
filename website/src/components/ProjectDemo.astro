@@ -16,6 +16,15 @@
     </div>
 </section>
 
+<style>
+    /* Prevent FOUC and Safari backdrop-filter flicker */
+    @media (prefers-reduced-motion: no-preference) {
+        #demo-video-wrapper {
+            visibility: hidden;
+        }
+    }
+</style>
+
 <style is:global>
     /* Fix Lenis smooth scroll lag when hovering over iframe */
     html.lenis-scrolling iframe {
@@ -37,13 +46,13 @@
                     scale: 0.8, 
                     rotateX: 15, 
                     y: 40,
-                    opacity: 0.5
+                    autoAlpha: 0.5
                 },
                 {
                     scale: 1,
                     rotateX: 0,
                     y: 0,
-                    opacity: 1,
+                    autoAlpha: 1,
                     ease: "power2.out",
                     scrollTrigger: {
                         trigger: wrapper,

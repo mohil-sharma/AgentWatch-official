@@ -122,6 +122,18 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_write": 3.75,
     "prompt_cache_read": 0.3
   },
+  "claude-sonnet-5": {
+    "prompt": 2,
+    "completion": 10,
+    "prompt_cache_write": 2.5,
+    "prompt_cache_read": 0.2
+  },
+  "claude-fable-5": {
+    "prompt": 10,
+    "completion": 50,
+    "prompt_cache_write": 12.5,
+    "prompt_cache_read": 1
+  },
   "claude-v1": {
     "prompt": 8,
     "completion": 24,
@@ -255,8 +267,8 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "chatgpt-4o-latest": {
-    "prompt": 5,
-    "completion": 15,
+    "prompt": 2.5,
+    "completion": 10,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0.125
   },
@@ -303,8 +315,8 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "gpt-3.5-turbo": {
-    "prompt": 1.5,
-    "completion": 2,
+    "prompt": 0.5,
+    "completion": 1.5,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
@@ -1011,16 +1023,16 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "o1-mini": {
-    "prompt": 1.1,
-    "completion": 4.4,
+    "prompt": 3,
+    "completion": 12,
     "prompt_cache_write": 0,
-    "prompt_cache_read": 0.55
+    "prompt_cache_read": 1.5
   },
   "o1-mini-2024-09-12": {
-    "prompt": 1.1,
-    "completion": 4.4,
+    "prompt": 3,
+    "completion": 12,
     "prompt_cache_write": 0,
-    "prompt_cache_read": 0.55
+    "prompt_cache_read": 1.5
   },
   "o1-mini-2024-09-12-batch": {
     "prompt": 0.55,
@@ -1251,8 +1263,8 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "deepseek-chat": {
-    "prompt": 0.014,
-    "completion": 0.028,
+    "prompt": 0.14,
+    "completion": 0.28,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
@@ -1443,8 +1455,8 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_read": 0
   },
   "gemma-7b-it": {
-    "prompt": 0.07,
-    "completion": 0.07,
+    "prompt": 0.1,
+    "completion": 0.1,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
@@ -4934,6 +4946,264 @@ export const EXACT_MATCH_PRICING: Record<string, ModelPricing> = {
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
+  "computer-use-preview": {
+    "prompt": 3,
+    "completion": 12,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "computer-use-preview-2025-03-11": {
+    "prompt": 3,
+    "completion": 12,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "o3-deep-research": {
+    "prompt": 10,
+    "completion": 40,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 2.5
+  },
+  "o3-deep-research-2025-06-26": {
+    "prompt": 10,
+    "completion": 40,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 2.5
+  },
+  "gpt-audio": {
+    "prompt": 2.5,
+    "completion": 10,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "gpt-audio-mini": {
+    "prompt": 0.6,
+    "completion": 2.4,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "gpt-realtime": {
+    "prompt": 4,
+    "completion": 16,
+    "prompt_cache_write": 0.5,
+    "prompt_cache_read": 16
+  },
+  "gpt-realtime-2025-08-28": {
+    "prompt": 4,
+    "completion": 16,
+    "prompt_cache_write": 0.5,
+    "prompt_cache_read": 16
+  },
+  "gpt-realtime-mini": {
+    "prompt": 0.6,
+    "completion": 2.4,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.06
+  },
+  "gpt-realtime-2025-12-15": {
+    "prompt": 4,
+    "completion": 24,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.4
+  },
+  "chatgpt-image-latest": {
+    "prompt": 5,
+    "completion": 10,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 1.25
+  },
+  "gpt-image-1-mini": {
+    "prompt": 2,
+    "completion": 0,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.2
+  },
+  "gpt-3.5-0301": {
+    "prompt": 1.5,
+    "completion": 2,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "deepseek-reasoner": {
+    "prompt": 0.14,
+    "completion": 0.28,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "deepseek-v4-flash": {
+    "prompt": 0.14,
+    "completion": 0.28,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "deepseek-v4-pro": {
+    "prompt": 0.43,
+    "completion": 0.87,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "llama-3.1-70b-versatile": {
+    "prompt": 0.59,
+    "completion": 0.79,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "gemini-3.5-flash": {
+    "prompt": 1.5,
+    "completion": 9,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.15
+  },
+  "gemini-3.1-flash-lite": {
+    "prompt": 0.25,
+    "completion": 1.5,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.03
+  },
+  "gemini-3.1-flash-image": {
+    "prompt": 0.5,
+    "completion": 3,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "deep-research-pro-preview": {
+    "prompt": 2,
+    "completion": 12,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.2
+  },
+  "gpt-chat-latest": {
+    "prompt": 5,
+    "completion": 30,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.5
+  },
+  "deepseek.r1-v1:0": {
+    "prompt": 1.35,
+    "completion": 5.4,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "deepseek.v3-v1:0": {
+    "prompt": 0.58,
+    "completion": 1.68,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "deepseek.v3.2": {
+    "prompt": 0.62,
+    "completion": 1.85,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "meta.llama3-3-70b-instruct-v1:0": {
+    "prompt": 0.72,
+    "completion": 0.72,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "meta.llama4-scout-17b-instruct-v1:0": {
+    "prompt": 0.17,
+    "completion": 0.66,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "meta.llama4-maverick-17b-instruct-v1:0": {
+    "prompt": 0.24,
+    "completion": 0.97,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "anthropic.claude-sonnet-5": {
+    "prompt": 2,
+    "completion": 10,
+    "prompt_cache_write": 2.5,
+    "prompt_cache_read": 0.2
+  },
+  "anthropic.claude-fable-5": {
+    "prompt": 10,
+    "completion": 50,
+    "prompt_cache_write": 12.5,
+    "prompt_cache_read": 1
+  },
+  "mistral.mistral-large-3-675b-instruct": {
+    "prompt": 0.5,
+    "completion": 1.5,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "mistral.magistral-small-2509": {
+    "prompt": 0.5,
+    "completion": 1.5,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "moonshot.kimi-k2-thinking": {
+    "prompt": 0.6,
+    "completion": 2.5,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "qwen.qwen3-32b-v1:0": {
+    "prompt": 0.15,
+    "completion": 0.6,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "qwen.qwen3-coder-30b-a3b-v1:0": {
+    "prompt": 0.15,
+    "completion": 0.6,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "llama-4-scout-17b-16e-instruct": {
+    "prompt": 0.65,
+    "completion": 0.85,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "llama-4-maverick-17b-128e-instruct": {
+    "prompt": 0.2,
+    "completion": 0.6,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "qwen-3-32b": {
+    "prompt": 0.4,
+    "completion": 0.8,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "qwen-3-235b-a22b-instruct-2507": {
+    "prompt": 0.6,
+    "completion": 1.2,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "gpt-oss-120b": {
+    "prompt": 0.35,
+    "completion": 0.75,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "command-r-plus": {
+    "prompt": 2.5,
+    "completion": 10,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "command-r7b": {
+    "prompt": 0.04,
+    "completion": 0.15,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  "gpt-realtime-2": {
+    "prompt": 4,
+    "completion": 24,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.4
+  },
   "default": {
     "prompt": 0.5,
     "completion": 1.5,
@@ -4954,6 +5224,22 @@ export const FUZZY_MATCH_PRICING: FuzzyModelPricing[] = [
   {
     "operator": "includes",
     "model": "claude-opus-4-6",
+    "prompt": 5,
+    "completion": 25,
+    "prompt_cache_write": 6.25,
+    "prompt_cache_read": 0.5
+  },
+  {
+    "operator": "includes",
+    "model": "claude-opus-4-7",
+    "prompt": 5,
+    "completion": 25,
+    "prompt_cache_write": 6.25,
+    "prompt_cache_read": 0.5
+  },
+  {
+    "operator": "includes",
+    "model": "claude-opus-4-8",
     "prompt": 5,
     "completion": 25,
     "prompt_cache_write": 6.25,
@@ -5066,8 +5352,8 @@ export const FUZZY_MATCH_PRICING: FuzzyModelPricing[] = [
   {
     "operator": "includes",
     "model": "grok-3-mini",
-    "prompt": 0.25,
-    "completion": 1.27,
+    "prompt": 0.3,
+    "completion": 0.5,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
   },
@@ -5470,6 +5756,70 @@ export const FUZZY_MATCH_PRICING: FuzzyModelPricing[] = [
     "completion": 1.5,
     "prompt_cache_write": 0,
     "prompt_cache_read": 0
+  },
+  {
+    "operator": "includes",
+    "model": "gemini-3-pro-image",
+    "prompt": 2,
+    "completion": 12,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  {
+    "operator": "includes",
+    "model": "grok-4",
+    "prompt": 3,
+    "completion": 15,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  {
+    "operator": "includes",
+    "model": "grok-4-fast-non-reasoning",
+    "prompt": 0.2,
+    "completion": 0.5,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.05
+  },
+  {
+    "operator": "includes",
+    "model": "grok-4-fast-reasoning",
+    "prompt": 0.2,
+    "completion": 0.5,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.05
+  },
+  {
+    "operator": "includes",
+    "model": "gemini-3-pro-image",
+    "prompt": 2,
+    "completion": 12,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  {
+    "operator": "includes",
+    "model": "grok-4",
+    "prompt": 3,
+    "completion": 15,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0
+  },
+  {
+    "operator": "includes",
+    "model": "grok-4-fast-non-reasoning",
+    "prompt": 0.2,
+    "completion": 0.5,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.05
+  },
+  {
+    "operator": "includes",
+    "model": "grok-4-fast-reasoning",
+    "prompt": 0.2,
+    "completion": 0.5,
+    "prompt_cache_write": 0,
+    "prompt_cache_read": 0.05
   }
 ];
 

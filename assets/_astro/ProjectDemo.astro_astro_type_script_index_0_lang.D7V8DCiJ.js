@@ -1,1 +1,0 @@
-import{g as r,S as t}from"./ScrollTrigger.a3sj5zmn.js";r.registerPlugin(t);if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){const e=document.getElementById("demo-video-wrapper");e&&r.fromTo(e,{scale:.8,rotateX:15,y:40,opacity:.5},{scale:1,rotateX:0,y:0,opacity:1,ease:"power2.out",scrollTrigger:{trigger:e,start:"top 95%",end:"top 30%",scrub:1.5}})}
