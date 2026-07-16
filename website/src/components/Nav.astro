@@ -76,16 +76,16 @@ import Logo from './Logo.astro';
 
 <style>
     .nav-bar {
-        backdrop-filter: blur(20px) saturate(1.8);
-        -webkit-backdrop-filter: blur(20px) saturate(1.8);
+        backdrop-filter: blur(24px) saturate(1.8);
+        -webkit-backdrop-filter: blur(24px) saturate(1.8);
         background: var(--nav-bg);
         border-bottom: 1px solid transparent;
-        transition: border-color 0.3s, background 0.3s, box-shadow 0.3s;
+        transition: border-color 0.35s, background 0.35s, box-shadow 0.35s;
     }
     .nav-bar.scrolled {
         background: var(--nav-bg-scrolled);
         border-bottom-color: var(--glass-border-06);
-        box-shadow: 0 4px 30px -8px rgba(0,0,0,0.5);
+        box-shadow: 0 4px 30px -8px rgba(0,0,0,0.5), 0 1px 0 rgba(255,255,255,0.03) inset;
     }
     .nav-link {
         display: inline-flex;
@@ -94,7 +94,7 @@ import Logo from './Logo.astro';
         border-radius: 100px;
         font-size: 13px;
         color: var(--text-dim);
-        transition: color 0.2s, background 0.2s;
+        transition: color 0.25s cubic-bezier(0.16,1,0.3,1), background 0.25s cubic-bezier(0.16,1,0.3,1);
         font-weight: 500;
     }
     .nav-link:hover {
@@ -114,13 +114,13 @@ import Logo from './Logo.astro';
         font-weight: 600;
         background: var(--text);
         color: var(--bg);
-        transition: all 0.2s;
+        transition: all 0.3s cubic-bezier(0.16,1,0.3,1);
         white-space: nowrap;
     }
     .nav-cta:hover {
         background: #f0f0f0;
-        box-shadow: 0 4px 20px -4px rgba(255,255,255,0.2);
-        transform: translateY(-1px);
+        box-shadow: 0 6px 24px -4px rgba(255,255,255,0.2);
+        transform: translateY(-2px);
     }
 </style>
 
